@@ -18,6 +18,6 @@
 - 格式：支持 H.264 / HEVC 的 MP4、MOV；WebM、VP9、AV1、ProRes 会直接提示不支持。
 - 批量：可以一次选多个视频，各自按 4 秒转换，逐项下载 `.pvt.zip`。
 - 保存：iPhone 上在「文件」App 解压 `.pvt.zip`，点开 `.pvt` 后选「存储到照片」；不会新建相册，照片在「最近项目」里。
-- 引擎缓存：第一次转换下载约 31 MB 的 ffmpeg.wasm，存在浏览器 Cache Storage，可在隐私说明里清除。页面字体自托管，约 635 KB。
+- 引擎缓存：第一次转换下载约 31 MB 的 ffmpeg.wasm，存在浏览器 Cache Storage，可在隐私说明里清除。页面字体自托管，约 600 KB。
 - 限制：单文件不超过 2 GB；长视频需先裁短；不伪造运动传感器与 vitality 评分；网页不能直接写入 iPhone 相册，最后一步要在「文件」里解压并存储到照片。
 - 作者：sysyqy（https://github.com/sysyqy）。网站托管在 GitHub Pages。

@@ -97,7 +97,11 @@ function baseNameFromTime(capture, now) {
  * @param {(p:{step:string, ratio?:number, label:string, detail?:string})=>void} o.onProgress
  */
 export async function convert({ file, analysis, keyStart, length, coverTime, probe, onProgress }) {
-  const report = (step, label, ratio, detail) => onProgress?.({ step, label, ratio, detail });
+  let currentStep = 'engine';
+  const report = (step, label, ratio, detail) => {
+    currentStep = step;
+    onProgress?.({ step, label, ratio, detail });
+  };
   const uuid = makeUuid();
   const now = new Date();
   const capture = resolveCaptureTime(analysis.metadata);
@@ -111,6 +115,8 @@ export async function convert({ file, analysis, keyStart, length, coverTime, pro
   const ff = await getFFmpeg((label, ratio) => report('engine', label, ratio));
   const offProgress = onProgress ? onProgress : null;
   const progressHandler = ({ progress }) => {
+    // ffmpeg 的 progress 事件是全局的：进入自检后 hash 命令也会触发，不能把阶段标题拉回「无损转换」
+    if (currentStep !== 'copy') return;
     if (progress >= 0 && progress <= 1) report('copy', '无损封装成 MOV（不重新编码）', progress);
   };
   ff.on('progress', progressHandler);

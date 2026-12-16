@@ -21,7 +21,7 @@
 <meta name="twitter:title" content="视频无损转实况照片：原理与技术论文">
 <meta name="twitter:description" content="容器重封装、元数据配对、封面清晰度评分与端侧抽帧工程实测。">
 <meta name="twitter:image" content="https://sysyqy.github.io/livephoto/assets/og-cover.png">
-<meta name="theme-color" content="#F4F0E8">
+<meta name="theme-color" content="#F2F5FA">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
@@ -55,12 +55,11 @@
 <header class="nav">
   <div class="nav-inner">
     <a class="brand" href="index.html" aria-label="LivePhoto 首页">
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="60 15.4"/><circle cx="16" cy="16" r="5.4" fill="currentColor"/><circle cx="24" cy="8.6" r="2.1" fill="currentColor"/></svg>
       <span>LivePhoto</span>
     </a>
     <nav class="nav-links" aria-label="页面导航">
       <a href="index.html">工具</a>
-      <a href="index.html#howto">怎么用</a>
+      <a href="index.html?to=howto">怎么用</a>
       <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">GitHub</a>
     </nav>
   </div>
@@ -104,8 +103,8 @@
         <ul class="key-list">
           <li><strong>无损有硬证据。</strong> 视频轨和音频轨分别做 SHA-256，与源视频剪出的片段逐字节比对，一致才算通过。</li>
           <li><strong>原理可以复核。</strong> 配对编号、<code>still-image-time</code>、EXIF GPS/时间与 <code>.pvt</code> 结构都有代码和自检项对应。</li>
-          <li><strong>速度来自取舍。</strong> 封面边抽边显示，手机上少抽帧、推迟时间轴，转换开始时取消未完成任务。</li>
-          <li><strong>隐私靠架构保证。</strong> 没有后端、没有统计、没有第三方字体或脚本 CDN，处理引擎缓存在本机且可随时清除。</li>
+          <li><strong>速度来自取舍。</strong> 封面抽到第一帧就先放大显示，手机只抽 4 帧；挑完封面直接进入转换，时间轴推迟到点「改片段」时才启动。</li>
+          <li><strong>隐私靠架构保证。</strong> 没有后端、没有统计、没有第三方字体或脚本 CDN，处理引擎缓存在本机且可随时清除；站点托管在 GitHub Pages，访问日志由 GitHub 按常规记录。</li>
         </ul>
       </section>
 
@@ -150,7 +149,7 @@
         <p>容器生成后，<code>mp4.js</code> 直接改 MP4 盒子结构：把 <code>mvhd</code> 的创建时间改成源视频的拍摄时间，在元数据里写入配对 UUID 和 ISO 6709 坐标，并追加一条带样本表的 <code>still-image-time</code> 轨道。改写只在盒子层追加和移动索引，不碰 <code>mdat</code> 里的码流字节。</p>
         <div class="paper-callout"><strong>无损的边界：</strong>这里说的无损指视频轨与音频轨的压缩码流逐字节一致。MOV 容器、元数据轨和索引会变化，封面 JPEG 也是新编码出来的静态图，这三样不属于码流。</div>
         <h3>自检最多八项</h3>
-        <p>转换末尾按源文件实际带有的信息逐项核对，最多八项：JPG 与 MOV 的配对编号一致；<code>still-image-time</code> 已写入且时间点有效；输出视频/音频编码与源相同；视频轨 SHA-256 一致；音频轨 SHA-256 一致；拍摄地点保留；封面 EXIF 的 GPS 与视频一致；拍摄时间保留。源文件没有音频、位置或拍摄时间时，对应项不生成；任何一项不过，结果页的「自检明细」会直接标出来。</p>
+        <p>转换末尾按源文件实际带有的信息逐项核对，最多八项：JPG 与 MOV 的配对编号一致；<code>still-image-time</code> 已写入且时间点有效；输出视频/音频编码与源相同；视频轨 SHA-256 一致；音频轨 SHA-256 一致；拍摄地点保留；封面 EXIF 的 GPS 与视频一致；拍摄时间保留。源文件没有音频、位置或拍摄时间时，对应项不生成，所以实际项数在三到八项之间；任何一项不过，结果页会把「校验明细」摊开并标出来。</p>
       </section>
 
       <section id="metadata">
@@ -189,12 +188,12 @@
           <caption>抽帧参数与渐进显示策略</caption>
           <thead><tr><th>场景</th><th>封面候选</th><th>时间轴缩略图</th><th>行为</th></tr></thead>
           <tbody>
-            <tr><td>电脑 &lt;video&gt;</td><td>10 帧</td><td>12 帧</td><td>边抽边显示，可随时点选</td></tr>
-            <tr><td>手机 &lt;video&gt;</td><td>6 帧</td><td>8 帧，点「改片段」才抽</td><td>选完自动转换优先</td></tr>
-            <tr><td>ffmpeg 回退</td><td>电脑 8 / 手机 4</td><td>同左</td><td>转换开始时取消未完成任务</td></tr>
+            <tr><td>电脑 &lt;video&gt;</td><td>6 帧</td><td>12 帧</td><td>第一帧立刻放大显示，其余边抽边填</td></tr>
+            <tr><td>手机 &lt;video&gt;</td><td>4 帧</td><td>8 帧，点「改片段」后抽</td><td>挑完封面直接转换</td></tr>
+            <tr><td>ffmpeg 回退</td><td>电脑 6 / 手机 4</td><td>桌面 8 帧 / 手机 8 帧</td><td>转换开始时取消未完成任务</td></tr>
           </tbody>
         </table>
-        <p>每个候选抽出来就立即填入占位格，第一张出现时进度提示会变成「已选这一帧，其余帧还在抽」，此时点任意一帧会取消手机自动转换并改为手动选帧。点击「开始无损转换」会立刻取消还在跑的封面和时间轴任务，把解码资源让给转换。</p>
+        <p>大图预览不设占位格：抽到第一帧就先显示，状态文字提示「正在挑最清楚的一帧 1/N」，全部抽完后自动选中得分最高的一帧并直接进入转换，所以小图在自动流程里只作预览。想换封面或改片段，点结果页的「改片段」回到截取页；那里点小图可以换帧，拖动时长或起点滑块会停在手动模式。点击「开始转换」会立刻取消还在跑的封面和时间轴任务，把解码资源让给转换。</p>
       </section>
 
       <section id="performance">
@@ -204,14 +203,14 @@
           <caption>改版前后关键耗时（秒，越小越好）</caption>
           <thead><tr><th>阶段</th><th>旧版</th><th>现版</th><th>做法</th></tr></thead>
           <tbody>
-            <tr><td>进入截取页</td><td>0.91</td><td>0.84</td><td>先显示骨架，不阻塞界面</td></tr>
-            <tr><td>第一张封面出现</td><td>6.20</td><td>1.27</td><td>逐帧回调，先出先显示</td></tr>
-            <tr><td>全部 6 张封面</td><td>6.22</td><td>2.41</td><td>手机只抽 6 帧</td></tr>
-            <tr><td>自动转换出结果</td><td>7.34</td><td>3.35</td><td>不抽时间轴，转换优先</td></tr>
-            <tr><td>8 张时间轴缩略图</td><td>6.24</td><td>5.95</td><td>点「改片段」后再按需抽</td></tr>
+            <tr><td>进入截取页</td><td>0.91</td><td>0.46</td><td>先显示骨架，不阻塞界面</td></tr>
+            <tr><td>大图先出第一帧</td><td>6.20</td><td>0.67</td><td>抽到第一帧就放大显示</td></tr>
+            <tr><td>全部封面抽完</td><td>6.22</td><td>1.33</td><td>手机只抽 4 帧</td></tr>
+            <tr><td>自动转换出结果</td><td>7.34</td><td>2.18</td><td>挑完封面直接进入转换</td></tr>
+            <tr><td>8 张时间轴缩略图</td><td>6.24</td><td>2.03</td><td>点「改片段」后再按需抽</td></tr>
           </tbody>
         </table>
-        <p>真正带来体感提升的是顺序变化：旧版要等十张封面全部抽完才显示，手机自动流程还要把时间轴也抽完才转换；现在第一张封面约一秒出头就出现，手机上直接进入转换，时间轴推迟到用户主动修改片段时才启动。</p>
+        <p>真正带来体感提升的是顺序变化：旧版要等十张封面全部抽完才显示，自动流程还要把时间轴也抽完才转换；现在第一张封面 0.67 秒就出现，挑完封面直接进入转换，时间轴推迟到用户点「改片段」时才启动。</p>
         <h3>引擎缓存与单线程取舍</h3>
         <p>ffmpeg.wasm 核心约 30.7 MB（32,232,419 字节）。首次使用会显示下载进度，下载完写入浏览器 Cache Storage 的 <code>livephoto-engine-v1</code>；之后打开页面直接读本地，实测第二次转换的 wasm 网络请求为 0 次。隐私说明底部提供「清除引擎缓存」按钮，点击后删除缓存并在下次转换时重新下载。GitHub Pages 不能自定义 COOP/COEP 响应头，缺少 <code>SharedArrayBuffer</code>，因此引擎采用单线程 core，这是托管环境的硬限制。</p>
       </section>
@@ -226,7 +225,7 @@
         <h2><span class="sec-no">08</span>局限与适用边界</h2>
         <ul class="dot-list">
           <li><strong>编码范围。</strong>只接受 H.264 / HEVC 的 MP4、MOV；WebM、VP9、AV1、ProRes 不装进 QuickTime，会直接拒绝，不会偷偷转码。</li>
-          <li><strong>不能用网页直接写相册。</strong>iOS Safari 没有向「照片」App 写入实况照片的 Web API，只能导出 <code>.pvt.zip</code>，在「文件」App 里解压后点开 <code>.pvt</code> 选择「存储到照片」。</li>
+          <li><strong>不能用网页直接写相册。</strong>iOS Safari 没有向「照片」App 写入实况照片的 Web API，只能导出 <code>.pvt.zip</code>，在「文件」App 里点一下 ZIP 解压，再点开 <code>.pvt</code> 选择「存储到照片」。照片会出现在「最近项目」，不会新建相册。</li>
           <li><strong>关键帧对齐。</strong>不重新编码意味着剪切点落在关键帧上，起点和时长可能与滑块有小偏差。</li>
           <li><strong>内存上限。</strong>文件全程放在内存里，几百 MB 没问题，超过 2 GB 会被拒绝；更长的视频需要先裁短。</li>
           <li><strong>封面与锁屏。</strong>封面 JPEG 是 SDR；不写运动传感器数据，不保证能设为锁屏动态壁纸。</li>
@@ -236,7 +235,7 @@
       <section id="conclusion">
         <h2><span class="sec-no">09</span>结语与复现</h2>
         <p>把「视频转实况照片」做轻的关键，是把问题拆回它本来的样子：一次容器重封装、一串配对字段、一条时间轨和一张挑得足够清楚的封面。只要码流不动，无损就不是宣传词，而是可以拿 SHA-256 复核的结果。</p>
-        <p>在线工具：<a href="https://sysyqy.github.io/livephoto/" target="_blank" rel="noopener">sysyqy.github.io/livephoto</a>。源码、页面与测试脚本都在 GitHub 仓库，MIT 许可；本地运行只需把 <code>web/</code> 目录用任意静态服务器打开，例如 <code>python -m http.server 8000</code>。</p>
+        <p>在线工具：<a href="https://sysyqy.github.io/livephoto/" target="_blank" rel="noopener">sysyqy.github.io/livephoto</a>。页面源码在 GitHub 仓库，MIT 许可；本地运行只需把 <code>web/</code> 目录用任意静态服务器打开，例如 <code>python -m http.server 8000</code>。</p>
         <p class="paper-note">说明：本文是工程实现与实测记录，不是经同行评审的学术论文。文中数值来自本地测试环境，真机表现以实际设备为准。</p>
       </section>
     </article>
@@ -244,20 +243,19 @@
 </main>
 
 <footer class="footer">
-  <div class="footer-brand">
-    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="60 15.4"/><circle cx="16" cy="16" r="5.4" fill="currentColor"/><circle cx="24" cy="8.6" r="2.1" fill="currentColor"/></svg>
-    <span>LivePhoto</span>
+  <div class="footer-inner">
+    <p class="footer-brand">LivePhoto</p>
+    <p class="footer-credit">设计与开发 <a href="https://github.com/sysyqy" target="_blank" rel="noopener">sysyqy</a></p>
+    <p class="footer-links">
+      <a href="./">在线工具</a>
+      <span>·</span>
+      <button class="link-btn" type="button" id="btnShare">分享给朋友</button>
+      <span>·</span>
+      <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">源代码</a>
+      <span>·</span>
+      <span>MIT License</span>
+    </p>
   </div>
-  <p class="footer-credit">设计与开发 <a href="https://github.com/sysyqy" target="_blank" rel="noopener">sysyqy</a></p>
-  <p class="footer-links">
-    <a href="./">在线工具</a>
-    <span>·</span>
-    <button class="link-btn" type="button" id="btnShare">分享给朋友</button>
-    <span>·</span>
-    <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">源代码</a>
-    <span>·</span>
-    <span>MIT License</span>
-  </p>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

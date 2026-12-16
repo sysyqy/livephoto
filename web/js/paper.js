@@ -50,11 +50,13 @@ function updateReading() {
     if (on) a.setAttribute('aria-current', 'true');
     else a.removeAttribute('aria-current');
   }
-  // 手机端横向目录：把当前项滚到中间
+  // 手机端横向目录：把当前项滚到容器正中（按元素实际位置算，不受容器 padding 影响）
   if (tocNav && tocNav.scrollWidth > tocNav.clientWidth + 4) {
     const link = tocLinks.find((a) => a.getAttribute('href') === `#${id}`);
     if (link) {
-      const target = link.offsetLeft - (tocNav.clientWidth - link.offsetWidth) / 2;
+      const navRect = tocNav.getBoundingClientRect();
+      const linkRect = link.getBoundingClientRect();
+      const target = tocNav.scrollLeft + (linkRect.left - navRect.left) - (tocNav.clientWidth - linkRect.width) / 2;
       tocNav.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
     }
   }
@@ -98,4 +100,8 @@ function initReveal() {
 }
 
 initReveal();
-initShare($('#btnShare'), $('#toast'));
+initShare($('#btnShare'), $('#toast'), {
+  title: '视频无损转实况照片：原理与技术论文 · LivePhoto',
+  text: '一篇讲清视频怎么无损变成实况照片的技术论文：',
+  copiedMsg: '论文链接已复制，可以发给朋友了',
+});

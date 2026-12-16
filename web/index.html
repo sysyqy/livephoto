@@ -24,7 +24,7 @@
 <meta name="twitter:title" content="视频无损转实况照片 · 免费免登录">
 <meta name="twitter:description" content="不重新编码，保留拍摄时间、GPS、声音；自动挑封面、支持批量，浏览器本地完成。">
 <meta name="twitter:image" content="https://sysyqy.github.io/livephoto/assets/og-cover.png">
-<meta name="theme-color" content="#F4F0E8">
+<meta name="theme-color" content="#F2F5FA">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
@@ -65,10 +65,7 @@
 
 <header class="nav">
   <div class="nav-inner">
-    <a class="brand" href="#top" aria-label="LivePhoto 首页">
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="60 15.4"/><circle cx="16" cy="16" r="5.4" fill="currentColor"/><circle cx="24" cy="8.6" r="2.1" fill="currentColor"/></svg>
-      <span>LivePhoto</span>
-    </a>
+    <a class="brand" href="#top" aria-label="LivePhoto 首页">LivePhoto</a>
     <nav class="nav-links" aria-label="页面导航">
       <a href="#howto">怎么用</a>
       <a href="paper.html">原理</a>
@@ -79,42 +76,33 @@
 
 <main id="top">
   <section class="hero">
-    <div class="hero-mark" aria-hidden="true">
-      <svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="37" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="176 56"/><circle class="hero-dot" cx="48" cy="48" r="15" fill="currentColor"/><circle class="hero-spark" cx="72" cy="24" r="5" fill="currentColor"/></svg>
-    </div>
-    <h1>视频无损转<span class="hero-em">实况照片<svg class="underline" viewBox="0 0 260 14" preserveAspectRatio="none" aria-hidden="true"><path d="M4 9.4C48 4.6 108 3.2 166 6.2c32 1.6 58 2.8 90 1.2"/></svg></span></h1>
-    <p class="lead">免费、免登录、不上传。选一段视频，自动留 4 秒、挑最清楚的封面，不重新编码，拍摄时间、位置、声音都原样保留。</p>
+    <h1>视频无损转<span class="hero-em">实况照片</span></h1>
+    <p class="lead">选一段视频，自动留 4 秒、挑最清楚的封面。</p>
   </section>
 
   <section class="workbench" id="workbench" aria-live="polite">
 
-    <!-- 选择文件 -->
     <div class="stage active" data-stage="pick">
       <label class="drop" id="drop">
         <input type="file" id="fileInput" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" multiple>
         <span class="drop-icon" aria-hidden="true">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/><path d="M4 15.5v2.5A2 2 0 0 0 6 20h12a2 2 0 0 0 2-2v-2.5"/></svg>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/><path d="M4 15.5v2.5A2 2 0 0 0 6 20h12a2 2 0 0 0 2-2v-2.5"/></svg>
         </span>
-        <span class="drop-title">把视频放进来</span>
-        <span class="drop-sub">MP4 / MOV · 可多选 · 免费免登录不上传</span>
+        <span class="drop-title">选视频</span>
+        <span class="drop-sub">MP4 / MOV，可以多选</span>
       </label>
     </div>
 
-    <!-- 分析中 -->
     <div class="stage" data-stage="analyzing">
       <div class="loading-block">
         <span class="spinner" aria-hidden="true"></span>
-        <p class="loading-title" id="analyzingTitle">正在读视频…</p>
-        <p class="loading-sub" id="analyzingSub">解析编码、时长和元数据</p>
+        <p class="loading-title" id="analyzingTitle">正在读取视频</p>
+        <p class="loading-sub" id="analyzingSub">正在准备封面</p>
       </div>
     </div>
 
-    <!-- 不支持 -->
     <div class="stage" data-stage="error">
       <div class="error-block">
-        <span class="error-icon" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5v.01"/></svg>
-        </span>
         <h2 id="errorTitle">这个视频转不了</h2>
         <p id="errorText"></p>
         <p class="error-tip" id="errorTip"></p>
@@ -124,7 +112,6 @@
       </div>
     </div>
 
-    <!-- 截取 & 封面 -->
     <div class="stage" data-stage="trim">
       <div class="filehead">
         <div class="filehead-text">
@@ -133,22 +120,21 @@
         </div>
         <button class="btn ghost small" type="button" id="btnReset">换一个</button>
       </div>
-      <ul class="chips" id="tChips"></ul>
 
       <div class="block">
         <div class="block-head">
-          <h2>截哪一段</h2>
+          <h2>片段</h2>
           <span class="hint" id="clipHint">默认 4 秒</span>
         </div>
         <div class="strip" id="strip">
           <div class="strip-thumbs" id="stripThumbs"></div>
           <div class="strip-window" id="stripWindow"></div>
           <div class="strip-cover" id="stripCover"></div>
-          <span class="strip-empty" aria-hidden="true"></span>
+          <span class="strip-empty" id="stripEmpty" aria-hidden="true">正在自动挑封面，完成后直接转换</span>
         </div>
         <div class="controls">
           <div class="ctrl">
-            <label for="durRange">片段时长</label>
+            <label for="durRange">时长</label>
             <div class="range-row">
               <input type="range" id="durRange" min="0.5" max="4.9" step="0.1" value="4">
               <output id="durOut" class="num">4.0 秒</output>
@@ -167,36 +153,33 @@
 
       <div class="block">
         <div class="block-head">
-          <h2>封面帧</h2>
-          <span class="hint" id="coverHint">自动挑最清楚的一帧</span>
+          <h2>封面</h2>
+          <span class="hint" id="coverHint">正在挑最清楚的一帧</span>
+        </div>
+        <div class="cover-hero" id="coverHero">
+          <img id="coverHeroImg" alt="封面预览" draggable="false" hidden>
+          <span class="cover-hero-empty" id="coverHeroEmpty">正在挑封面</span>
+          <span class="cover-hero-badge" id="coverHeroBadge" hidden>最清晰</span>
         </div>
         <div class="covers" id="coverList"></div>
       </div>
 
       <div class="actions">
-        <button class="btn primary big" id="btnConvert" type="button">开始无损转换</button>
-        <span class="actions-note" id="engineHint">第一次转换会下载约 31 MB 的处理引擎，之后存在本机</span>
+        <button class="btn primary big" id="btnConvert" type="button">开始转换</button>
+        <span class="actions-note" id="engineHint"></span>
       </div>
     </div>
 
-    <!-- 转换中 -->
     <div class="stage" data-stage="converting">
       <div class="conv-head">
         <span class="spinner" aria-hidden="true"></span>
-        <div>
+        <div class="conv-copy">
           <p class="conv-title" id="convTitle">正在转换</p>
-          <p class="conv-sub" id="convSub">别关页面，文件正在本机处理。</p>
+          <p class="conv-sub" id="convSub"></p>
         </div>
+        <span class="conv-pct num" id="convPct">0%</span>
       </div>
-      <div class="bar" aria-hidden="true"><i id="convBar"></i></div>
-      <ol class="steps" id="convSteps">
-        <li data-step="engine"><span class="step-dot"></span><span class="step-label">载入引擎</span><span class="step-detail"></span></li>
-        <li data-step="copy"><span class="step-dot"></span><span class="step-label">无损封装成 MOV</span><span class="step-detail"></span></li>
-        <li data-step="meta"><span class="step-dot"></span><span class="step-label">写入实况信息</span><span class="step-detail"></span></li>
-        <li data-step="cover"><span class="step-dot"></span><span class="step-label">生成封面</span><span class="step-detail"></span></li>
-        <li data-step="verify"><span class="step-dot"></span><span class="step-label">校验码流</span><span class="step-detail"></span></li>
-        <li data-step="zip"><span class="step-dot"></span><span class="step-label">打包实况照片</span><span class="step-detail"></span></li>
-      </ol>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="convBar"></i></div>
       <div class="conv-error" id="convError" hidden>
         <p id="convErrorText"></p>
         <div class="actions">
@@ -206,7 +189,6 @@
       </div>
     </div>
 
-    <!-- 完成 -->
     <div class="stage" data-stage="result">
       <div class="result-grid">
         <div class="result-preview">
@@ -221,37 +203,42 @@
           <p class="result-sub" id="rSub"></p>
 
           <ol class="save-steps" id="saveIos" hidden>
-            <li><span class="step-n num">1</span><span>点下面的「下载实况照片」，ZIP 会存进「文件」App 的「下载」。</span></li>
-            <li><span class="step-n num">2</span><span>打开「文件」→「下载」，点一下这个 ZIP，解压出 <code class="pvt-name">xxx.pvt</code>。</span></li>
-            <li><span class="step-n num">3</span><span>点开 <code class="pvt-name">xxx.pvt</code>，再点顶部的文件名，选「存储到照片」。</span></li>
+            <li><span class="step-n num">1</span><span>点「下载实况照片」，存进「文件」。</span></li>
+            <li><span class="step-n num">2</span><span>打开「文件」→「下载」，点一下那个 ZIP。</span></li>
+            <li><span class="step-n num">3</span><span>点开解压出的实况照片，点顶部名称 →「存储到照片」。</span></li>
           </ol>
-          <p class="save-note" id="saveIosNote" hidden>不会新建相册；存好后在照片 App 的「最近项目」（有的版本叫「最近保存」）里，长按会动。</p>
+          <p class="save-note" id="saveIosNote" hidden>不会新建相册。照片在照片 App 的「最近项目」里，长按会动。</p>
 
           <ol class="save-steps" id="saveDesktop" hidden>
-            <li><span class="step-n num">1</span><span>ZIP 已自动下载，解压出 <code class="pvt-name">xxx.pvt</code>。</span></li>
-            <li><span class="step-n num">2</span><span>Mac：双击 <code class="pvt-name">xxx.pvt</code>，或把它拖进「照片」App，会直接导入成一张实况照片。</span></li>
-            <li><span class="step-n num">3</span><span>Windows 没有实况照片。把 ZIP 发到 iPhone，按手机上的步骤存进相册。</span></li>
+            <li><span class="step-n num">1</span><span>ZIP 已自动下载，解压出实况照片文件。</span></li>
+            <li><span class="step-n num">2</span><span>Mac 双击它就能导入「照片」。</span></li>
+            <li><span class="step-n num">3</span><span>要存到 iPhone，把 ZIP 发到手机，按手机上的三步走。</span></li>
           </ol>
 
           <div class="result-actions">
             <button class="btn primary big" type="button" id="btnZip">下载实况照片</button>
             <div class="links">
-              <button class="btn ghost small" type="button" id="btnJpg">只下 .JPG</button>
-              <button class="btn ghost small" type="button" id="btnMov">只下 .MOV</button>
-              <button class="btn ghost small" type="button" id="btnEditTrim" hidden>改片段</button>
+              <button class="btn ghost small" type="button" id="btnEditTrim">改片段</button>
               <button class="btn ghost small" type="button" id="btnAgain">再转一个</button>
             </div>
           </div>
 
+          <details class="more-files">
+            <summary>单独下载 JPG 或 MOV</summary>
+            <div class="more-links">
+              <button class="btn ghost small" type="button" id="btnJpg">下载 JPG</button>
+              <button class="btn ghost small" type="button" id="btnMov">下载 MOV</button>
+            </div>
+          </details>
+
           <details class="save-help">
-            <summary id="checksSummary">自检明细</summary>
+            <summary id="checksSummary">文件自检</summary>
             <ul class="checks" id="rChecks"></ul>
           </details>
         </div>
       </div>
     </div>
 
-    <!-- 多选批量 -->
     <div class="stage" data-stage="batch">
       <div class="filehead">
         <div class="filehead-text">
@@ -261,7 +248,7 @@
         <button class="btn ghost small" type="button" id="btnBatchReset">换一批</button>
       </div>
       <ul class="batch-list" id="batchList"></ul>
-      <p class="note" id="batchNote">每个视频默认取 4 秒、自动挑封面，转完一个就能下载一个。想自己挑片段，一次选一个视频。</p>
+      <p class="note" id="batchNote">每个视频取 4 秒、自动挑封面，转完一个就能下载一个。想自己挑片段，一次选一个视频。</p>
     </div>
   </section>
 
@@ -270,7 +257,6 @@
     <details class="fold" id="howto">
       <summary>
         <span class="fold-title">怎么用</span>
-        <span class="fold-sub">三步：选视频、自动转、存进相册</span>
         <span class="fold-mark" aria-hidden="true"></span>
       </summary>
       <div class="fold-body">
@@ -279,39 +265,37 @@
             <span class="how-num num">01</span>
             <div>
               <h3>选视频</h3>
-              <p>拖进来，或点一下从相册选。MP4 / MOV 都行，一次可以选多个。</p>
+              <p>点一下从相册选，或直接拖进来。MP4 / MOV 都行，一次可以选多个。</p>
             </div>
           </li>
           <li>
             <span class="how-num num">02</span>
             <div>
               <h3>自动转</h3>
-              <p>默认取 4 秒、自动挑最清楚的封面，手机上选完直接开始。想改片段或封面，点结果页的「改片段」。第一次转换会下载约 31 MB 引擎，之后存在本机。</p>
+              <p>自动留 4 秒、挑最清楚的封面，然后直接开始转换。想改片段或封面，点结果页的「改片段」。</p>
             </div>
           </li>
           <li>
             <span class="how-num num">03</span>
             <div>
               <h3>存进相册</h3>
-              <p><strong>iPhone：</strong>点「下载实况照片」→ 打开「文件」App 的「下载」→ 点 ZIP 解压出 .pvt → 点开它，点顶部文件名选「存储到照片」。不会新建相册，照片在「最近项目」里。<br><strong>Mac：</strong>解压后双击 .pvt 就能导入。</p>
+              <p>iPhone：点「下载实况照片」→ 打开「文件」的「下载」→ 点一下 ZIP → 点开解压出的实况照片 → 点顶部名称选「存储到照片」。照片在「最近项目」里，不会新建相册。<br>Mac：解压后双击 <code>.pvt</code> 就能导入。</p>
             </div>
           </li>
         </ol>
-        <p class="howto-note">网页不能直接写进相册，iPhone 上最后几步要自己点。JPG 和 MOV 分开存不会合并。</p>
       </div>
     </details>
 
     <details class="fold" id="privacy">
       <summary>
         <span class="fold-title">隐私说明</span>
-        <span class="fold-sub">不上传、不登录、不追踪，视频只留在本机</span>
         <span class="fold-mark" aria-hidden="true"></span>
       </summary>
       <div class="fold-body">
         <ul class="limit-list">
-          <li>不读取你设备里的其它文件，也不上传你的视频。视频只在浏览器内存里处理，不保存到服务器，关掉页面就没了。</li>
-          <li>页面只从本站取字体（约 635 KB）和第一次转换用的处理引擎（约 31 MB）。引擎缓存在本机，下次打开不再下载。</li>
-          <li>这个工具本身不接统计、不收集也不发送使用数据；页面托管在 GitHub Pages，访问日志由 GitHub 按其常规规则记录。</li>
+          <li>不读取设备里的其它文件，也不上传视频。视频只在浏览器内存里处理，不保存到服务器，关掉页面就没了。</li>
+          <li>页面只从本站取字体（约 <span id="fontSizeNote">600 KB</span>）和第一次转换用的处理引擎（约 31 MB）。引擎缓存在本机，下次打开不再下载。</li>
+          <li>这个工具本身不接统计、不收集也不发送使用数据；页面托管在 GitHub Pages，访问日志由 GitHub 按其规则记录。</li>
         </ul>
         <div class="cache-row">
           <div class="cache-line">
@@ -326,7 +310,6 @@
     <details class="fold" id="how">
       <summary>
         <span class="fold-title">它是怎么做到无损的</span>
-        <span class="fold-sub">只换壳不动码流、写配对字段、逐字节比对哈希</span>
         <span class="fold-mark" aria-hidden="true"></span>
       </summary>
       <div class="fold-body">
@@ -360,51 +343,53 @@
     <details class="fold" id="limits">
       <summary>
         <span class="fold-title">先说清楚做不到的</span>
-        <span class="fold-sub">编码限制、关键帧对齐、相册导入方式、锁屏壁纸</span>
         <span class="fold-mark" aria-hidden="true"></span>
       </summary>
       <div class="fold-body">
         <ul class="limit-list">
           <li><strong>只处理 H.264 / HEVC 的 MP4、MOV。</strong> WebM、AV1、VP9、ProRes 装不进 QuickTime，会直接拒绝，不会偷偷转码。</li>
           <li><strong>剪切点对齐关键帧。</strong> 为了不重新编码，起点会落在滑块之前最近的关键帧，成片时长可能多 0.1 秒左右。</li>
-          <li><strong>网页不能直接写进相册。</strong> iPhone 上要把 .pvt.zip 解压成 .pvt，在「文件」App 里打开预览后选「存储到照片」；分享面板把 JPG 和 MOV 分开存不会合并。</li>
-          <li><strong>不伪造锁屏动态壁纸要的数据。</strong> 相机拍的运动传感器轨、vitality 评分这里不写，所以它适合放在「照片」App 里当实况照片。</li>
-          <li><strong>超大文件吃内存。</strong> 几百 MB 的片子没问题，几个 G 的长视频先在相册或剪辑软件里裁短；超过 2 GB 会被拒绝。</li>
+          <li><strong>网页不能直接写进相册。</strong> iPhone 要把 <code>.pvt.zip</code> 解压成 <code>.pvt</code>，在「文件」里点开预览后选「存储到照片」。ZIP 只是包装，里面码流没有重新编码。</li>
+          <li><strong>不伪造锁屏动态壁纸要的数据。</strong> 相机拍的运动传感器轨、vitality 评分这里不写，适合放在「照片」里当实况照片。</li>
+          <li><strong>超大文件吃内存。</strong> 几百 MB 的片子没问题，几个 G 的长视频先裁短；超过 2 GB 会被拒绝。</li>
         </ul>
       </div>
     </details>
 
   </section>
 
-  <section class="support" id="support" hidden>
-    <div class="support-text">
-      <h2>如果它帮到了你</h2>
-      <p>这个工具免费、没有广告。觉得好用，可以扫码请作者喝杯咖啡，金额随意。</p>
+  <section class="support" id="support" aria-label="赞赏作者">
+    <div class="support-copy">
+      <h2>请作者喝杯咖啡</h2>
+      <p id="supportLead">工具免费。赞赏码还在准备，先把 LivePhoto 分享给需要的人就行。</p>
     </div>
-    <figure class="support-qr">
-      <img id="supportQr" alt="微信赞赏码">
-      <figcaption>微信扫码 · 随意赞赏</figcaption>
+    <figure class="support-qr" id="supportQrWrap">
+      <img id="supportQr" alt="微信赞赏码" hidden>
+      <div class="support-placeholder" id="supportQrFallback">
+        <span class="support-seal">赞</span>
+        <span class="support-placeholder-text">赞赏码还没放上来</span>
+      </div>
+      <figcaption id="supportCaption" hidden>微信扫一扫</figcaption>
     </figure>
   </section>
 </main>
 
 <footer class="footer">
-  <div class="footer-brand">
-    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="60 15.4"/><circle cx="16" cy="16" r="5.4" fill="currentColor"/><circle cx="24" cy="8.6" r="2.1" fill="currentColor"/></svg>
-    <span>LivePhoto</span>
+  <div class="footer-inner">
+    <p class="footer-brand">LivePhoto</p>
+    <p class="footer-credit">设计与开发 <a href="https://github.com/sysyqy" target="_blank" rel="noopener">sysyqy</a></p>
+    <p class="footer-links">
+      <a href="paper.html">原理与论文</a>
+      <span>·</span>
+      <button class="link-btn" type="button" id="btnShare">分享给朋友</button>
+      <span>·</span>
+      <a href="#privacy">隐私</a>
+      <span>·</span>
+      <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">源代码</a>
+      <span>·</span>
+      <span>MIT License</span>
+    </p>
   </div>
-  <p class="footer-credit">设计与开发 <a href="https://github.com/sysyqy" target="_blank" rel="noopener">sysyqy</a></p>
-  <p class="footer-links">
-    <a href="paper.html">原理与论文</a>
-    <span>·</span>
-    <button class="link-btn" type="button" id="btnShare">分享给朋友</button>
-    <span>·</span>
-    <a href="#privacy">隐私</a>
-    <span>·</span>
-    <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">源代码</a>
-    <span>·</span>
-    <span>MIT License</span>
-  </p>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

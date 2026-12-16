@@ -1,4 +1,4 @@
-/* 技术论文页：暖纸编辑排版，复用 styles.css 的变量、导航与页脚 */
+/* 技术论文页：蓝色编辑排版，复用 styles.css 的变量、导航与页脚 */
 
 .read-bar {
   position: fixed;
@@ -13,20 +13,20 @@
   display: block;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, var(--accent), #E58E67);
+  background: linear-gradient(90deg, var(--accent-2), #7FB0FF);
   transform-origin: 0 50%;
   transform: scaleX(0);
   will-change: transform;
 }
 
 .paper-main {
-  max-width: 1120px;
+  max-width: 1088px;
   margin: 0 auto;
-  padding: 114px 24px 28px;
+  padding: 96px 24px 32px;
 }
 
 .paper-hero {
-  max-width: 980px;
+  max-width: 1040px;
   padding-bottom: 30px;
   border-bottom: 1px solid var(--line);
 }
@@ -77,7 +77,7 @@
   color: var(--ink);
   font-weight: 600;
   text-decoration: none;
-  border-bottom: 1px solid rgba(217, 93, 57, 0.45);
+  border-bottom: 1px solid rgba(37, 99, 217, 0.4);
   transition: color 0.2s, border-color 0.2s;
 }
 .paper-meta a:hover { color: var(--accent-2); border-color: var(--accent-2); }
@@ -131,7 +131,7 @@
   transform: translateY(-50%);
   transition: height 0.28s var(--ease);
 }
-.paper-toc nav a:hover { color: var(--ink); background: rgba(20, 20, 19, 0.045); }
+.paper-toc nav a:hover { color: var(--ink); background: rgba(17, 26, 42, 0.045); }
 .paper-toc nav a.active { color: var(--accent-ink); font-weight: 600; }
 .paper-toc nav a.active::before { height: 18px; }
 .toc-progress {
@@ -195,15 +195,15 @@
 .paper-body a {
   color: var(--accent-2);
   text-decoration: none;
-  border-bottom: 1px solid rgba(217, 93, 57, 0.35);
+  border-bottom: 1px solid rgba(37, 99, 217, 0.35);
   transition: color 0.2s, border-color 0.2s;
 }
 .paper-body a:hover { color: var(--accent); border-color: var(--accent); }
 .paper-body strong { color: var(--ink); font-weight: 600; }
 .paper-body code {
   font-size: 0.85em;
-  background: rgba(20, 20, 19, 0.055);
-  border: 1px solid rgba(20, 20, 19, 0.04);
+  background: rgba(17, 26, 42, 0.055);
+  border: 1px solid rgba(17, 26, 42, 0.04);
   padding: 1px 6px;
   border-radius: 6px;
   word-break: normal;
@@ -231,8 +231,8 @@
   position: relative;
   padding: 13px 15px 13px 34px;
   border-radius: 15px;
-  background: rgba(251, 248, 242, 0.74);
-  border: 1px solid rgba(214, 200, 180, 0.62);
+  background: rgba(251, 252, 254, 0.8);
+  border: 1px solid var(--line);
   font-size: 13.5px;
   line-height: 1.7;
   color: var(--ink-3);
@@ -246,7 +246,7 @@
   height: 7px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 3px rgba(217, 93, 57, 0.14);
+  box-shadow: 0 0 0 3px rgba(37, 99, 217, 0.14);
 }
 .dot-list {
   list-style: none;
@@ -283,15 +283,15 @@
 .pkg-card {
   padding: 16px 16px 15px;
   border-radius: 18px;
-  background: linear-gradient(180deg, #FFFDF8, #F7F1E5);
-  border: 1px solid rgba(214, 200, 180, 0.7);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  background: linear-gradient(180deg, #FFFFFF, #F1F6FD);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
   transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease), border-color 0.25s;
 }
 .pkg-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(217, 93, 57, 0.34);
-  box-shadow: 0 18px 34px -24px rgba(70, 50, 20, 0.42);
+  border-color: rgba(37, 99, 217, 0.34);
+  box-shadow: 0 18px 34px -24px rgba(23, 66, 155, 0.35);
 }
 .pkg-ext {
   display: inline-block;
@@ -341,8 +341,8 @@
 .spec-item {
   padding: 16px 18px;
   border-radius: 18px;
-  background: rgba(251, 248, 242, 0.72);
-  border: 1px solid rgba(214, 200, 180, 0.62);
+  background: rgba(251, 252, 254, 0.78);
+  border: 1px solid var(--line);
 }
 .spec-item h3 { margin-top: 0; font-size: 15px; }
 .spec-item p { margin-top: 6px; font-size: 14px; line-height: 1.78; }
@@ -352,12 +352,13 @@
   padding: 18px 22px;
   border-radius: 18px;
   border: 1px solid var(--line);
-  background: linear-gradient(180deg, #FFFDF8, #F8F2E7);
+  background: linear-gradient(180deg, #FFFFFF, #F1F6FD);
   font-family: var(--font-serif);
   font-size: 17px;
   line-height: 2.05;
   color: var(--ink);
   overflow-x: auto;
+  max-width: 100%;
 }
 .formula-row { white-space: nowrap; }
 .formula var { font-style: italic; font-weight: 600; }
@@ -383,10 +384,11 @@
   margin: 16px 0;
   padding: 17px 20px;
   border-radius: 16px;
-  background: #1E1C19;
-  color: #F2E8D9;
+  background: #0F1B2D;
+  color: #E3ECF9;
   overflow-x: auto;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 36px -28px rgba(20, 20, 19, 0.65);
+  max-width: 100%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 36px -28px rgba(15, 27, 45, 0.6);
 }
 .code-block code {
   display: block;
@@ -409,7 +411,7 @@
   border: 1px solid var(--line);
   border-radius: 16px;
   overflow: hidden;
-  background: rgba(251, 248, 242, 0.72);
+  background: rgba(251, 252, 254, 0.8);
   font-size: 13.5px;
   line-height: 1.6;
 }
@@ -426,7 +428,7 @@
   font-size: 12.5px;
   font-weight: 600;
   color: var(--ink-2);
-  background: rgba(237, 230, 217, 0.55);
+  background: rgba(232, 238, 247, 0.72);
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
@@ -434,7 +436,7 @@
   padding: 11px 12px;
   vertical-align: top;
   color: var(--ink-3);
-  border-bottom: 1px solid rgba(226, 216, 200, 0.65);
+  border-bottom: 1px solid rgba(216, 226, 239, 0.75);
 }
 .paper-table tbody tr:last-child td { border-bottom: 0; }
 .paper-table td:first-child { color: var(--ink); font-weight: 500; }
@@ -466,9 +468,9 @@
     position: static;
     padding: 12px 12px 10px;
     border-left: 0;
-    border: 1px solid rgba(214, 200, 180, 0.62);
+    border: 1px solid var(--line);
     border-radius: 18px;
-    background: rgba(251, 248, 242, 0.7);
+    background: rgba(251, 252, 254, 0.82);
   }
   .toc-label { display: none; }
   .paper-toc nav {
@@ -493,11 +495,13 @@
 }
 
 @media (max-width: 640px) {
-  .paper-main { padding: 88px 16px 20px; }
+  .paper-main { padding: 76px 16px 20px; }
   .paper-hero { padding-bottom: 22px; }
   .paper-kicker { font-size: 10.5px; }
-  .paper-hero h1 { margin-top: 11px; font-size: clamp(22px, 7.2vw, 35px); line-height: 1.24; }
-  .paper-hero h1 br { display: block; }
+  .paper-hero h1 { margin-top: 11px; font-size: clamp(20px, 6.8vw, 34px); line-height: 1.28; }
+  .h1-keep { display: inline-block; white-space: nowrap; }
+  .paper-hero h1 br { display: none; }
+  .paper-hero h1 em { display: block; margin-top: 2px; }
   .paper-dek { margin-top: 14px; font-size: 15px; line-height: 1.75; }
   .paper-meta { margin-top: 16px; gap: 6px 14px; font-size: 12px; }
   .paper-body section { scroll-margin-top: 74px; padding: 24px 0 8px; }
@@ -525,6 +529,13 @@
   .paper-table th { padding: 8px 7px; font-size: 11.5px; white-space: normal; }
   .paper-table td { padding: 9px 7px; word-break: break-word; }
   .paper-callout { padding: 12px 14px; font-size: 13.5px; margin: 16px 0; }
+}
+
+@media (max-width: 360px) {
+  .formula { font-size: 11.5px; padding: 12px 10px; }
+  .code-block code { font-size: 11px; }
+  .paper-table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .paper-table thead, .paper-table tbody { display: table; width: 100%; table-layout: fixed; }
 }
 
 @media (prefers-reduced-motion: reduce) {
