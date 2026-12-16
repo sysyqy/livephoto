@@ -1,0 +1,15 @@
+# 本地测试脚本、样本视频、截图、下载件，不进仓库
+tests/
+test-output/
+*.zip
+
+# 本地笔记
+PROGRESS.md
+ISSUES.md
+
+# 系统杂物
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+node_modules/
