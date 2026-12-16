@@ -1,4 +1,4 @@
-/* LivePhoto 海报与素材页 — 复用 styles.css 的暖白变量、导航、页脚、按钮与弹窗 */
+/* LivePhoto 海报与素材页 — 复用 styles.css 的浅蓝白变量、导航、页脚、按钮与弹窗 */
 
 .poster-main {
   max-width: 1120px;
@@ -95,7 +95,7 @@
   height: auto;
   border-radius: 10px;
   background: var(--paper);
-  box-shadow: 0 2px 10px rgba(25, 25, 24, 0.08);
+  box-shadow: 0 2px 10px rgba(17, 26, 42, 0.08);
 }
 .poster-card-foot {
   display: flex;
@@ -114,7 +114,7 @@
   padding: 14px 16px;
   border: 1px dashed var(--line-strong);
   border-radius: 14px;
-  background: rgba(255, 253, 249, 0.65);
+  background: rgba(251, 252, 254, 0.65);
 }
 .poster-note strong { display: block; margin-bottom: 4px; font-size: 13px; color: var(--ink); }
 .poster-note p { margin: 0; font-size: 13px; line-height: 1.7; color: var(--ink-2); }

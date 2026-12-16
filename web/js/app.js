@@ -870,6 +870,7 @@ function startBatch(files) {
   if (state.converting || state.batchRunning) return;
   cleanupBatch();
   cleanupFile();
+  hideSponsorSheet();
   showStage('batch');
   const token = ++state.batchToken;
   state.batchRunning = true;
@@ -1328,7 +1329,7 @@ function initFolds() {
   });
 }
 
-// ---------- 赞赏码：导航入口随时可点；转换成功后的小面板每次会话只自动出现一次 ----------
+// ---------- 赞赏码：首页作者区直接展示；点击可放大；转换成功后在结果区下方出现一次轻提示 ----------
 
 const SPONSOR_KEY = 'lp-sponsor-auto-v3';
 let sponsorAutoTimer = 0;
@@ -1395,7 +1396,7 @@ function initSponsor() {
     markSponsorSeen();
     if (dialog._returnFocus && typeof dialog._returnFocus.focus === 'function') dialog._returnFocus.focus();
   };
-  $$('[data-open-qr], #navSponsor').forEach((b) => b.addEventListener('click', (e) => {
+  $$('[data-open-qr]').forEach((b) => b.addEventListener('click', (e) => {
     e.preventDefault();
     openDialog(b);
   }));

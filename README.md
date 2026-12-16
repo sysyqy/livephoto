@@ -22,9 +22,9 @@
 - **按设备给保存路径。** iPhone 用「保存到手机（系统分享）」调用 Web Share，把 `.pvt.zip` 交给系统；浏览器不支持或分享失败时改为下载。Android 走「下载 Android 动态照片（.jpg）」。电脑自动下载一次，也能手动点。
 - **批量转换。** 一次选多个视频，每个按当前格式和 3 秒自动处理，转好一个下载一个，单个失败不影响其他项。
 - **可安装、可离线。** 提供 manifest、Service Worker 离线外壳、安装提示和版本更新条；首次转换下载约 31 MB 的 FFmpeg.wasm 引擎，之后从 Cache Storage 的 `livephoto-engine-v2` 读取，可在隐私说明里清除。
-- **赞赏入口在顶部导航。** 点「赞赏」随时打开微信赞赏码大图；转换成功后右下角（手机底部）会出现一次小提示卡，每个会话一次，可点「稍后」或关闭，不挡保存按钮。
+- **赞赏入口在首页作者区与导航。** 首页主工作区下方、页脚上方有紧凑的作者与赞赏区，直接显示真实微信赞赏码（点击可放大）；旁边是真实头像、`sysyqy` 和个人主页入口。转换成功后在结果区下方出现一次轻提示卡，每个会话最多一次，可关闭、不挡保存按钮。
 - **没有账号和后端。** 没有统计脚本、广告、第三方字体或脚本 CDN；工具本身不收集也不发送使用数据。
-- **作者与素材页。** 首页、原理页和海报页的页脚都有作者展示位、公开邮箱 `zg1949q@qq.com`、GitHub 个人主页与项目仓库入口。头像目前是统一的文字占位，等待真实头像文件后替换；海报页提供三张宣传海报和一张实时读取 GitHub 公开数据的里程碑海报，可下载 PNG，不伪造头像、二维码或统计数字。
+- **作者与素材页。** 首页、原理页和海报页的页脚与海报页作者面板使用公开真实头像 `assets/author-avatar.jpg`，并提供公开邮箱 `zg1949q@qq.com`、个人主页 `https://sysyqy.github.io/` 与项目仓库入口。海报页提供三张宣传海报和一张读取 GitHub 公开数据的里程碑海报，可下载 PNG，不编造统计数字；赞赏码使用真实微信图片 `assets/sponsor-wechat.png`。
 
 ## 怎么用
 
@@ -109,7 +109,7 @@ web/
   LICENSE                  许可说明（保留所有权利）
   js/
     app.js                 首页状态、目标格式切换、抽帧调度、保存教程、批量与 PWA
-    paper.js               原理页目录高亮、阅读进度、入场动画与赞赏弹窗
+    paper.js               原理页目录动态偏移、点击滚动、高亮同步、阅读进度与赞赏弹窗
     poster.js              海报 Canvas 绘制、PNG 下载、GitHub 公开数据读取与真实快照回退
     share.js               系统分享 / 复制链接
     pipeline.js            Apple / Android 双目标转换主管线
@@ -123,7 +123,8 @@ web/
     logo.svg / favicon.svg 原创站点图标
     icon-192.png / icon-512.png / icon-maskable-512.png / apple-touch-icon.png
     og-cover.png           1200×630 分享图
-    sponsor-wechat.png     微信赞赏码
+    sponsor-wechat.png     微信赞赏码（真实图片）
+    author-avatar.jpg      作者公开头像（GitHub 头像 240×240）
     fonts/                 四款自托管字体的 woff2 子集与 fonts.css
   data/
     milestone.json         GitHub API 读取的真实仓库数据快照（接口不可用时回退）
@@ -137,4 +138,4 @@ docs/
 
 新版本为保留所有权利，详见根目录 `LICENSE` 与 `web/LICENSE`。早期版本曾按 MIT License 发布，仅适用于对应历史版本；自 2026-12-17 起的新版本不再沿用 MIT。项目内的 FFmpeg / ffmpeg.wasm 等第三方开源组件遵循各自许可。
 
-设计与开发：sysyqy · <https://github.com/sysyqy> · 联系邮箱：<zg1949q@qq.com> · 头像展示位待提供真实头像文件后替换。
+设计与开发：sysyqy · <https://sysyqy.github.io/> · <https://github.com/sysyqy> · 联系邮箱：<zg1949q@qq.com>

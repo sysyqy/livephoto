@@ -55,44 +55,78 @@
 **原因**：wasm 文件大，不适合放进预缓存外壳；旧版本 Service Worker 升级后需要清理旧外壳与旧引擎缓存，但查询缓存状态时也不能凭空创建空缓存。
 
 **处理方式**：
-- `web/sw.js`：`CACHE_VERSION` 当前为 `livephoto-shell-v4-20261217`，`ENGINE_CACHE` 为 `livephoto-engine-v2`；`SHELL` 预缓存页面、样式、脚本、字体、图标与 OG 图，不预缓存 `ffmpeg-core.wasm`；`activate` 时删除旧 `livephoto-shell-*` 与旧 `livephoto-engine-*`。
+- `web/sw.js`：`CACHE_VERSION` 当前为 `livephoto-shell-v5-20261217`，`ENGINE_CACHE` 为 `livephoto-engine-v2`；`SHELL` 预缓存页面、样式、脚本、字体、图标、作者头像、赞赏码与 OG 图，不预缓存 `ffmpeg-core.wasm`；`activate` 时删除旧 `livephoto-shell-*` 与旧 `livephoto-engine-*`。
 - `web/js/ffmpeg.js`：`readCachedWasm()`、`writeCachedWasm()` 与 `engineCacheInfo()` 通过 `caches.has()` 先确认缓存存在，避免状态查询创建空缓存；`ffmpeg.js` 与 `sw.js` 都使用 `livephoto-engine-v2`。
 
-**验证结果**：本地 8126 端口测试（2026-12-17）：SW activated，外壳预缓存 37 项（含 `poster.html`、`poster.css`、`js/poster.js` 与 `data/milestone.json`）；首页联网请求只到同源，无第三方请求；离线首页、原理页与海报页均可打开，海报页离线时自动回退到同源真实快照；旧 `livephoto-shell-v3-old` / `livephoto-engine-v1` 在激活时被删。此前 V3 在 8124 / 8125 测试中已验证第二次转换 wasm 请求数为 0、清除缓存后 `livephoto-engine-v2` 被删除。
+**验证结果**：本地 8126 端口测试（2026-12-17）：SW activated，缓存键只有 `livephoto-shell-v5-20261217`，外壳预缓存 38 项（含 `assets/author-avatar.jpg`、`poster.html`、`poster.css`、`js/poster.js` 与 `data/milestone.json`）；首页联网请求只到同源，无第三方请求；离线首页、原理页与海报页均可打开，海报页离线时自动回退到同源真实快照；旧 `livephoto-shell-v3-old` / `livephoto-engine-v1` 在激活时被删。此前 V3 在 8124 / 8125 测试中已验证第二次转换 wasm 请求数为 0、清除缓存后 `livephoto-engine-v2` 被删除。
 
 **限制与后续**：GitHub Pages 不能设置 COOP / COEP，所以只能用单线程 ffmpeg.wasm；iOS Safari 与 Android Chrome 的真实 PWA 安装未做真机验证。以后改静态资源要同步提升 `CACHE_VERSION`，改引擎文件才提升 `ENGINE_CACHE`。
 
-## 5. 赞赏入口与一次性提示面板
+## 5. 首页作者赞赏区与一次性轻提示
 
-**问题**：首页顶部赞赏按钮一度不显示 / 点击无反应；转换完成后的小提示面板会提前消耗「每会话一次」的显示机会。
+**问题**：首页只放「赞赏作者」按钮不够直接；旧版结果提示是 `position: fixed` 面板，会盖在结果页底部；导航「赞赏」只弹大图，不能带用户找到作者信息。
 
-**原因**：`app.js` 有过一个多余的大括号导致模块初始化中断；`hideSponsorSheet()` 里误调用了 `markSponsorSeen()`，转换开始前清理界面时就把本次会话标记成已展示。
+**原因**：旧实现把赞赏码藏在 `#qrDialog` 里，首页看不到二维码；`sponsor-sheet` 固定在视口底部，高度较大，手机端整条覆盖页面；导航绑定 `data-open-qr` 后只会开弹窗。
 
-**处理方式**：修复语法错误；`showSponsorSheet()` 负责写入 `sessionStorage` 的 `lp-sponsor-auto-v3`，`hideSponsorSheet()` 只隐藏面板、不改标记；`maybeShowSponsorSheet()` 在转换成功 1.6 秒后检查会话状态、分享中、页面隐藏与弹窗状态再决定是否显示。
+**处理方式**：
+- 首页主工作区下方、页脚上方新增紧凑的 `#support` 作者与赞赏区：左侧为真实头像（`assets/author-avatar.jpg`，46px 圆形）、`sysyqy` 和指向 `https://sysyqy.github.io/` 的个人主页入口；右侧直接显示真实微信赞赏码 `assets/sponsor-wechat.png`（桌面 92px、手机 84px，320 宽度 76px），点二维码仍可打开 `#qrDialog` 大图；没有新增营销文案。
+- 导航「赞赏」和首页页脚「赞赏」改为指向 `#support`，`initSponsor()` 只给 `[data-open-qr]` 绑定弹窗。
+- `#sponsorSheet` 移到主工作区后面的正常文档流，宽度对齐工作区（桌面最大 920px，手机 12px 边距），`position: relative`，不再是固定底部浮层；转换成功后仍由 `maybeShowSponsorSheet()` 显示一次，`sessionStorage` 键仍为 `lp-sponsor-auto-v3`，开始新转换 / 重选文件会隐藏；关闭按钮、不抢焦点、不遮挡保存按钮。
+- 首页、原理页、海报页的页脚作者卡片和海报页作者面板统一换成真实头像，并链接个人主页、邮箱和项目仓库。
 
-**验证结果**：首页与原理页点击顶部「赞赏」都能打开 `#qrDialog` 大图；转换成功后桌面右下角 / 手机底部出现一次小面板；同一会话第二次转换不再弹出；关闭和「稍后」都不影响主保存按钮。
+**验证结果**：桌面 1440 / 手机 390 / 320 宽度无横向溢出；作者区在 1440 宽度位于 y=775（主工作区底部 757、页脚顶部 1139），首页首屏即可看到；`#support` 内二维码 `naturalWidth=510`、头像 `naturalWidth=240`；点击二维码打开 `#qrDialog`，关闭后恢复；点击导航「赞赏」只滚动到 `#support`，不弹窗；真实 Android 转换完成后桌面与手机端提示面板 `position: relative`，手机 390 宽度下面板矩形为 top 1119–1237，保存按钮为 474–526，无重叠，`document.activeElement` 为 `BODY`，关闭后 `hidden=true`；同一会话第二次转换不再显示。
 
-**限制与后续**：`sessionStorage` 被禁用时会在当前页面生命周期内重复尝试，不阻塞转换；没有跨会话持久化，这是有意设计。
+**限制与后续**：二维码只展示用户提供的真实微信赞赏码图片，本环境没有扫码解码能力，未做实际付款验证；`sessionStorage` 被禁用时会在当前页面生命周期内重复尝试，不阻塞转换。
 
 ## 6. 海报素材页：Canvas 导出与真实数据
 
-**问题**：需要三张可下载的宣传海报和一张里程碑海报，但不能伪造头像、二维码或使用量；站点没有后端和统计脚本。
+**问题**：需要三张可下载的宣传海报和一张里程碑海报，但项目没有后端和访问次数统计，不能伪造统计数字；作者头像和赞赏码也必须来自真实文件。
 
-**原因**：项目是纯静态 GitHub Pages，没有访问量或生成次数接口；作者真实头像和「扫码可验证」的二维码生成 / 解码工具在本轮环境也不具备。若写死 Stars / 下载数或生成假二维码，会直接违背真实性要求。
+**原因**：项目是纯静态 GitHub Pages，没有访问量或生成次数接口；早期版本用文字占位代替头像。若写死 Stars / 下载数或生成假二维码，会直接违背真实性要求。
 
 **处理方式**：
 - `web/poster.html` + `web/poster.css` + `web/js/poster.js`：用 Canvas 2D 按固定像素尺寸绘制三张宣传海报（1600×1200、1200×1600、1080×1350），下载按钮通过 `canvas.toBlob()` 与临时 `<a download>` 导出 PNG；`drawIntro()`、`drawSteps()`、`drawPrivacy()` 中的文案与当前功能及未验证声明一致。
-- 里程碑海报 `drawMilestone()` / `refreshMilestone()`：打开页面时先请求 `https://api.github.com/repos/sysyqy/livephoto`，使用 `stargazers_count`、`forks_count`、`subscribers_count`（Watchers；不用与 Stars 同值的 `watchers_count`）和 `pushed_at`，并标注读取时间（UTC+8）。测试时本机出口 IP 触发 GitHub 未登录 API 限流（HTTP 403，60 次/小时已用尽），因此增加同源回退 `web/data/milestone.json`：该文件由 `gh api repos/sysyqy/livephoto` 的真实返回生成（Stars 1、Forks 0、Watchers 0，快照读取于 2026-12-17 03:40 UTC+8）。实时接口失败时，海报上方与数据框明确标注「真实快照 · 非实时」和快照时间；实时与快照都失败时不显示任何统计数字，禁用下载，允许点「刷新数据」重试。
-- 作者头像统一用圆形文字占位，不采用随机图或 AI 人脸；联系邮箱与 GitHub 个人主页作为公开入口。海报不生成二维码，只保留可读网址；等有真实扫码验证条件后再补。
+- 里程碑海报 `drawMilestone()` / `refreshMilestone()`：打开页面时先请求 `https://api.github.com/repos/sysyqy/livephoto`，使用 `stargazers_count`、`forks_count`、`subscribers_count`（Watchers；不用与 Stars 同值的 `watchers_count`）和 `pushed_at`，并标注读取时间（UTC+8）。2026-12-17 本轮测试时本机出口 IP 再次触发 GitHub 未登录 API 限流（HTTP 403），同源回退 `web/data/milestone.json` 为 `gh api repos/sysyqy/livephoto` 的真实返回（Stars 1、Forks 0、Watchers 0，快照读取于 2026-12-17 03:40 UTC+8）。实时接口失败时，海报上方与数据框明确标注「真实快照 · 非实时」和快照时间；实时与快照都失败时不显示任何统计数字，禁用下载，允许点「刷新数据」重试。Canvas 调色板同步为站点浅蓝白配色。
+- 作者信息使用公开真实头像 `assets/author-avatar.jpg`（GitHub 头像 240×240，来源 `https://github.com/sysyqy.png?size=240`）与用户提供的真实微信赞赏码 `assets/sponsor-wechat.png`（510×510），不再使用文字占位或假二维码；作者面板与页脚链接 `https://sysyqy.github.io/`、GitHub 与公开邮箱。
 
-**验证结果**：桌面 Edge 无头模式实测（2026-12-17）：海报页 1440 / 390 / 320 宽度 `scrollWidth` 等于视口宽度，无横向溢出；四张 Canvas 尺寸为 1600×1200、1200×1600、1080×1350、1080×1350；三张宣传海报与里程碑海报下载的 PNG 实际尺寸与 Canvas 一致。实时 API 在测试环境返回 403 时自动回退真实快照，下载按钮可用；用真实仓库数值构造的 200 响应验证了实时成功分支（状态栏「已读取实时数据」，刷新按钮恢复可用）；同时中止 API 与快照请求时进入失败态，不绘制数字且下载按钮禁用；离线重载海报页可读取缓存快照。原理页与首页页脚作者信息、邮箱、GitHub 链接和「海报素材」入口可点击，主工具页没有第三方请求。
+**验证结果**：桌面 Edge 无头模式实测（2026-12-17）：海报页 1440 / 390 / 320 宽度 `scrollWidth` 等于视口宽度，无横向溢出；四张 Canvas 尺寸为 1600×1200、1200×1600、1080×1350、1080×1350；作者面板头像 `naturalWidth=240`、显示 72px，页脚头像加载正常；实时 API 返回 403 时自动回退真实快照，里程碑海报下载 PNG 为 1080×1350，页面明确标注「真实快照 · 非实时」；离线重载海报页仍可读取缓存快照。原理页与首页页脚作者信息、邮箱、个人主页、GitHub 链接和「海报素材」入口可点击，主工具页没有第三方请求。
 
-**限制与后续**：海报页会直接访问 GitHub 公开 API，未登录请求限制为每小时 60 次，超限时回退到快照并标明非实时；访问量与生成次数统计仍缺失，等有真实统计接口再接，不写估算值。真实头像和 AI 生成海报提示词尚未提供，当前 Canvas 海报作为可用基线，后续可直接替换或新增版本。
+**限制与后续**：海报页会直接访问 GitHub 公开 API，未登录请求限制为每小时 60 次，超限时回退到快照并标明非实时；访问量与生成次数统计仍缺失，不写估算值。用户另提供的海报图片生成提示词与成图尚未到达，当前 Canvas 海报作为可用基线，后续按新提示词替换或新增版本。
 
-## 7. 原理页标题整理
+## 7. 原理页标题整理与目录跳转修复
 
-**问题**：原理页主标题和多个章节标题过长，一个标题里塞了两个以上概念，手机端首屏出现孤字与拥挤换行。
+**问题**：原理页主标题和多个章节标题过长，手机端首屏出现孤字与拥挤换行；目录点击后高亮不同步、切到 02 后跳到别处或停在上一节，移动端当前项不居中，刷新 / 前进后退 / 快速连点表现不稳定。
 
-**处理方式**：保留摘要和 10 节目录结构，只重写标题文案：主标题改为「转换原理」，副标题「视频怎么变成手机认得的动态照片」；章节标题统一为短标签，目录同步。正文、公式、表格与结论不改。另外把 `web/js/paper.js` 的目录高亮参考线从 150 调整到 180：章节滚动对齐后顶部约在 166px（`scroll-padding-top: 84px` 加 `scroll-margin-top: 92px`），原参考线会把当前章节误判成上一节。
+**原因**：
+- 旧 `paper.js` 把高亮参考线写死成 `const line = 180`，依赖 `html { scroll-padding-top: 84px }` 加章节 `scroll-margin-top: 92px` 的原生锚点定位；移动端还叠加吸顶横向目录，实际偏移会随视口和导航收缩变化，固定 180 不可靠。
+- 点击目录后浏览器先执行原生平滑滚动，下一帧 `updateReading` 会把高亮改回上一节；连续快速点击时多次原生 animate 互相抢占。
+- 全局 `html { scroll-behavior: smooth }` 会让自定义逐帧 `window.scrollTo(0, y)` 也被浏览器二次平滑，导致滚动滞后、历史返回位置错乱。
+- 章节入场动画使用 `transform: translateY(10px)`，动画结束前后 `getBoundingClientRect().top` 差 10px，影响目标滚动位置。
+- 浏览历史默认恢复滚动位置，会和 `popstate` / `hashchange` 的处理互相覆盖。
 
-**验证结果**：桌面 1440 与手机 390 / 320 宽度下标题不再出现孤字，目录高亮和阅读进度正常；滚动到「02 两种动态照片」时目录高亮同步切到 02；锚点 id 不变，旧链接仍可跳到对应章节；离线打开原理页时标题、摘要与 10 项目录完整。
+**处理方式**：
+- 保留摘要与 10 节目录结构、全部正文与锚点 id 不变，只整理标题层级（主标题「转换原理」、副标题与 10 个短章节标题，见 V4 修订）。
+- `paper.css`：原理页 `html { scroll-padding-top: 0 }`，章节 `scroll-margin-top` 改用 `--paper-anchor-offset` 变量；入场动画改为只淡入、不做位移。
+- `paper.js`：`anchorOffset()` 动态测量滚动后导航高度（57px 含边框）与移动端吸顶目录 `top + offsetHeight`，写入 `--paper-anchor-offset`（桌面实测 79px，移动端 123px），高亮参考线取 `offset + 12`。
+- 点击目录 `preventDefault()`，立即 `setActive(id)` 并把目录项居中，使用自带 rAF 缓动 `animateScrollTo()`（280–700ms，`behavior: 'instant'` 绕开全局 CSS 平滑），新点击会取消上一次动画；滚动期间用 `lockId` 锁住高亮，结束后按动态参考线接管；滚轮、触摸或翻页键会立即解除锁定。
+- 用 `history.pushState` 写入 `#id`，在离开当前历史项前用 `replaceState` 记录 `lpScrollY`；设置 `history.scrollRestoration = 'manual'`，监听 `popstate` 与 `hashchange` 并合并到一帧处理；初始 hash 在字体加载与 `load` 后按实际偏移重新对齐。
+- 保留阅读进度条 `#readBar`、`#tocPercent`、入场动画、赞赏弹窗与分享按钮。
+
+**验证结果**：桌面 Edge 无头模式 1440 宽度：依次点击 01–10 共 10 项目录，全部高亮对应项，前 9 项章节顶部实测 79px（与动态偏移一致），第 10 项因页面底部限制停在可滚动最大值；点击 02 后 250ms 正在滚动时已高亮 02，1.05s 停在顶部 79px 且仍为 02；快速连续点击 03 / 05 / 02 后最终高亮 02、hash `#formats`、顶部 79px；浏览器后退回到 `#android-format` 并高亮 05（顶部 79px），前进回到 02（顶部 79px）；带 `#formats` 刷新与直接打开 `#apple-meta` 均定位准确并正确高亮；手动滚动越过高亮参考线时高亮切换，进度条百分比更新。手机 390 宽度：点击 02 / 05 / 08 后章节顶部 123px，05 与 08 的目录项中心与容器中心偏差 0px（02 靠最左受边界限制 `scrollLeft=0`）；手机 320 宽度点击 09 顶部 123px，`scrollWidth` 等于 320px；`prefers-reduced-motion: reduce` 下点击 03 后 80ms 即定位到 79px 并高亮 03；全程无控制台错误，标题、摘要、目录文字与论文正文未改。
+
+**限制与后续**：手机会话中横向目录居中在两端条目（01、02、09、10）受滚动边界限制只能尽量靠边；原理页目录只在同页锚点生效，不提供跨页滚动。
+
+## 8. 恢复浅蓝白主题与静态图片资源同步
+
+**问题**：上一版把首页、原理页、海报页整体改成暖米白 / 陶土橙，首页说明文字重复、首屏内容过杂；只替换 CSS 变量会留下多处硬编码暖色，图标、Logo、OG 分享图也是暖色位图，站点会出现一半蓝一半暖。
+
+**原因**：暖色值既写在 `styles.css` 的 CSS 变量里，也散落在 `paper.css`、`poster.css`、`poster.js` 的 Canvas 调色板、`manifest.webmanifest`、`theme-color` 与内联 SVG 里；`icon-*.png`、`apple-touch-icon.png`、`og-cover.png` 是位图，必须重新渲染。旧蓝白 OG 图是早期文案，不能直接复用。
+
+**处理方式**：
+- 以 V3 之前的蓝白变量为基准（`--paper:#F2F5FA`、`--accent:#2563D9`、`--ink:#111A2A` 等），清理全部硬编码暖色，并同步 `manifest.webmanifest`、三页 `theme-color`、`logo.svg`、`favicon.svg`、`paper.css`、`poster.css`、`poster.js` Canvas 配色。
+- 首页删除重复的 eyebrow、长说明、`pick-note`、首页内嵌的转换原理折叠与独立引擎缓存行；保留短说明、格式选择、上传区、结果页保存步骤；安装入口与引擎缓存并入「隐私与设置」折叠。
+- 用 Edge 无头模式按 512×512 透明背景重新渲染蓝白 SVG 图标，再生成 192px、maskable 512px（浅蓝底居中 360px 徽标）与 180px apple-touch-icon；用 1200×630 HTML 模板配当前文案重新渲染 `og-cover.png`。
+
+**验证结果**：首页、原理页、海报页 1440 / 390 / 320 宽度均无横向溢出（`scrollWidth` 等于 `innerWidth`）；页面主色、Logo、favicon、manifest 主题色、PNG 图标与 OG 图均为浅蓝白；新 OG 图包含当前 Apple `.pvt.zip` 与 Android `MP.jpg` 文案；`og-cover.png` 1200×630、`icon-192.png` 192×192、`icon-512.png` 512×512、`icon-maskable-512.png` 512×512、`apple-touch-icon.png` 180×180；首页正文与样式重新跑字体子集。
+
+**限制与后续**：分享卡缓存由各平台决定，更新 OG 后旧分享可能仍显示旧图；`og-cover.png` 的字体依赖本机已安装或自托管的字体子集，后续改文案需重新渲染。

@@ -1,17 +1,17 @@
 import { initShare } from './share.js';
 
 const C = {
-  paper: '#FAF9F5',
-  paper2: '#F3F1EA',
-  card: '#FFFDF9',
-  ink: '#191918',
-  ink2: '#6B6A65',
-  ink3: '#44433F',
-  line: '#E6E2D8',
-  accent: '#D97757',
-  accent2: '#C15F3C',
-  accentInk: '#8F4229',
-  accentPale: '#F8E9E2',
+  paper: '#F2F5FA',
+  paper2: '#E8EEF7',
+  card: '#FBFCFE',
+  ink: '#111A2A',
+  ink2: '#5B6B82',
+  ink3: '#3A4A60',
+  line: '#D8E2EF',
+  accent: '#2563D9',
+  accent2: '#1C4FB8',
+  accentInk: '#17429B',
+  accentPale: '#E7EFFC',
   red: '#B5413A',
 };
 
@@ -92,7 +92,7 @@ function block(ctx, str, x, y, opts = {}) {
 }
 
 function pill(ctx, x, y, str, opts = {}) {
-  const { align = 'left', size = 23, padX = 22, height = 54, bg = C.accentPale, color = C.accentInk, border = 'rgba(193,95,60,0.22)' } = opts;
+  const { align = 'left', size = 23, padX = 22, height = 54, bg = C.accentPale, color = C.accentInk, border = 'rgba(37,99,217,0.22)' } = opts;
   setFont(ctx, size, 700, FONT_SANS);
   const width = Math.ceil(ctx.measureText(str).width) + padX * 2;
   const left = align === 'right' ? x - width : x;
@@ -131,7 +131,7 @@ function drawIntro(canvas, logo) {
 
   // 右上轻装饰圆环，不影响文字区
   ctx.save();
-  ctx.strokeStyle = 'rgba(193, 95, 60, 0.14)';
+  ctx.strokeStyle = 'rgba(37, 99, 217, 0.14)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(W - 130, 176, 236, 0, Math.PI * 2);
@@ -248,7 +248,7 @@ function drawSteps(canvas, logo) {
   ctx.fillStyle = C.accentPale;
   roundRect(ctx, boxX, boxY, boxW, boxH, 16);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(193, 95, 60, 0.22)';
+  ctx.strokeStyle = 'rgba(37, 99, 217, 0.22)';
   ctx.lineWidth = 1.5;
   ctx.stroke();
   text(ctx, '说明：iPhone 与 Android 均未做真机验证，导入入口以页面步骤为准；', 112, 1384, { size: 22, weight: 500, family: FONT_SANS, color: C.accentInk });

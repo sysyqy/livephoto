@@ -9,8 +9,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#FAF9F5",
-  "theme_color": "#FAF9F5",
+  "background_color": "#F2F5FA",
+  "theme_color": "#F2F5FA",
   "categories": ["photo", "utilities"],
   "icons": [
     {

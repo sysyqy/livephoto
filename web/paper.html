@@ -21,7 +21,7 @@
 <meta name="twitter:title" content="转换原理：视频怎么变成实况照片">
 <meta name="twitter:description" content="Apple .pvt 与 Android Motion Photo 1.0 的格式细节、封面抽帧与本地校验。">
 <meta name="twitter:image" content="https://sysyqy.github.io/livephoto/assets/og-cover.png">
-<meta name="theme-color" content="#FAF9F5">
+<meta name="theme-color" content="#F2F5FA">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -39,7 +39,7 @@
   "url": "https://sysyqy.github.io/livephoto/paper.html",
   "datePublished": "2026-12-17",
   "inLanguage": "zh-CN",
-  "author": { "@type": "Person", "name": "sysyqy", "url": "https://github.com/sysyqy", "email": "zg1949q@qq.com", "sameAs": ["https://github.com/sysyqy"] },
+  "author": { "@type": "Person", "name": "sysyqy", "url": "https://sysyqy.github.io/", "email": "zg1949q@qq.com", "sameAs": ["https://sysyqy.github.io/", "https://github.com/sysyqy"] },
   "isPartOf": { "@type": "WebApplication", "name": "LivePhoto", "url": "https://sysyqy.github.io/livephoto/" }
 }
 </script>
@@ -69,7 +69,7 @@
     <p class="paper-sub">视频怎么变成手机认得的动态照片</p>
     <p class="paper-dek">先说结论：Apple 实况照片是一对同名 JPG + MOV 加上配对编号和时间轨；Android Motion Photo 1.0 是一张写有 XMP 目录的 JPEG，文件末尾紧接着一段 MP4。LivePhoto 用浏览器里的 ffmpeg.wasm 流拷贝码流，再各自补齐格式，整个过程在内存里完成，不上传、不登录。</p>
     <div class="paper-meta">
-      <span>作者 <a href="https://github.com/sysyqy" target="_blank" rel="noopener">sysyqy</a></span>
+      <span>作者 <a href="https://sysyqy.github.io/" target="_blank" rel="noopener">sysyqy</a></span>
       <span>2026-12-17</span>
       <span>约 10 分钟读完</span>
       <span><a href="./">打开在线工具</a></span>
@@ -260,7 +260,7 @@ Container:Directory / rdf:Seq:
         </table>
         <h3>引擎缓存</h3>
         <p>ffmpeg.wasm 核心约 30.7 MB（32,232,419 字节），首次使用会显示下载进度，下载完写入本机 Cache Storage 的 <code>livephoto-engine-v2</code>；之后打开页面直接读本地缓存，不再重复下载 wasm。隐私说明底部提供「清除引擎缓存」按钮，点击后删除该缓存并在下次转换时重新下载。GitHub Pages 不能自定义 COOP / COEP 响应头，缺少 <code>SharedArrayBuffer</code>，因此引擎采用单线程 core，这是托管环境的硬限制。</p>
-        <p>PWA 的页面外壳（HTML、CSS、脚本、字体、图标、OG 图）由 Service Worker 缓存 <code>livephoto-shell-v4-20261217</code> 管理，和 31 MB 的引擎缓存分开；离线时已缓存页面和已下载引擎仍能打开，首次使用或换设备仍需联网获取引擎。</p>
+        <p>PWA 的页面外壳（HTML、CSS、脚本、字体、图标、OG 图）由 Service Worker 缓存 <code>livephoto-shell-v5-20261217</code> 管理，和 31 MB 的引擎缓存分开；离线时已缓存页面和已下载引擎仍能打开，首次使用或换设备仍需联网获取引擎。</p>
       </section>
 
       <section id="privacy">
@@ -314,12 +314,12 @@ Container:Directory / rdf:Seq:
       <span class="footer-tag">本地把视频转成实况照片</span>
     </div>
     <div class="footer-author-card">
-      <span class="author-avatar" role="img" aria-label="作者头像位，待替换为真实头像">S</span>
+      <img class="author-avatar" src="assets/author-avatar.jpg" alt="sysyqy 的头像" width="46" height="46">
       <div class="author-info">
-        <div class="footer-author">设计与开发：<a href="https://github.com/sysyqy" target="_blank" rel="noopener">sysyqy</a></div>
+        <div class="footer-author">设计与开发：<a href="https://sysyqy.github.io/" target="_blank" rel="noopener">sysyqy</a></div>
         <div class="author-links">
           <a href="mailto:zg1949q@qq.com">zg1949q@qq.com</a><span>·</span>
-          <a href="https://github.com/sysyqy" target="_blank" rel="noopener">个人主页</a><span>·</span>
+          <a href="https://sysyqy.github.io/" target="_blank" rel="noopener">个人主页</a><span>·</span>
           <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">项目仓库</a>
         </div>
       </div>
@@ -327,7 +327,7 @@ Container:Directory / rdf:Seq:
     <nav class="footer-links" aria-label="页脚链接">
       <a href="./">在线工具</a>
       <span>·</span>
-      <button class="link-btn" type="button" data-open-qr>赞赏</button>
+      <a href="./#support">赞赏</a>
       <span>·</span>
       <button class="link-btn" type="button" id="btnShare">分享给朋友</button>
       <span>·</span>

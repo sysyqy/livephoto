@@ -1,4 +1,7 @@
-/* LivePhoto 原理页 — 暖白纸面主题，与首页共用 styles.css 的变量、导航、弹窗和页脚 */
+/* LivePhoto 原理页 — 浅蓝白主题，与首页共用 styles.css 的变量、导航、弹窗和页脚 */
+
+/* 原理页自己计算导航与吸顶目录的偏移，关闭全局的 scroll-padding 防止叠加 */
+html { scroll-padding-top: 0; }
 
 .read-bar {
   position: fixed;
@@ -147,7 +150,7 @@
 /* ---------- 正文 ---------- */
 
 .paper-body { min-width: 0; max-width: 760px; }
-.paper-body section { margin-bottom: 52px; scroll-margin-top: 92px; }
+.paper-body section { margin-bottom: 52px; scroll-margin-top: var(--paper-anchor-offset, 92px); }
 .paper-body h2 {
   display: flex;
   align-items: baseline;
@@ -178,7 +181,7 @@
   color: var(--ink);
 }
 .paper-body p { margin: 0 0 14px; line-height: 1.85; color: var(--ink-3); }
-.paper-body [id] { scroll-margin-top: 92px; }
+.paper-body [id] { scroll-margin-top: var(--paper-anchor-offset, 92px); }
 .paper-body code { font-size: 0.86em; }
 
 .dropcap::first-letter {
@@ -228,7 +231,7 @@
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--card);
-  box-shadow: 0 1px 2px rgba(25, 25, 24, 0.03);
+  box-shadow: 0 1px 2px rgba(17, 26, 42, 0.03);
 }
 .spec-item h3 { margin: 0 0 7px; font-family: var(--font-sans); font-size: 15.5px; font-weight: 700; }
 .spec-item p { margin: 0; font-size: 14.5px; line-height: 1.75; }
@@ -247,7 +250,7 @@
   border-radius: 14px;
   background: var(--card);
 }
-.pkg-card--alt { border-color: rgba(193, 95, 60, 0.45); background: #FFF7F2; }
+.pkg-card--alt { border-color: rgba(37, 99, 217, 0.45); background: #EEF4FF; }
 .pkg-ext {
   display: inline-block;
   margin-bottom: 7px;
@@ -378,14 +381,11 @@
 
 /* 入场 */
 
-.paper-body.reveal-on section {
-  opacity: 0;
-  transform: translateY(10px);
-}
+/* 入场只淡入，不做位移：避免章节 getBoundingClientRect 在入场动画期间偏移，影响目录点击定位 */
+.paper-body.reveal-on section { opacity: 0; }
 .paper-body.reveal-on section.in {
   opacity: 1;
-  transform: none;
-  transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1), transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* ---------- 响应式 ---------- */
@@ -400,7 +400,7 @@
     z-index: 45;
     margin: 0 -20px;
     padding: 8px 20px;
-    background: rgba(250, 249, 245, 0.94);
+    background: rgba(242, 245, 250, 0.94);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     border-top: 1px solid var(--line);
@@ -425,9 +425,9 @@
     white-space: nowrap;
     font-size: 13px;
   }
-  #tocNav a.active { border-color: rgba(193, 95, 60, 0.35); }
+  #tocNav a.active { border-color: rgba(37, 99, 217, 0.35); }
   .paper-body { max-width: none; }
-  .paper-body section { scroll-margin-top: calc(var(--nav-h) + 50px); }
+  .paper-body section { scroll-margin-top: var(--paper-anchor-offset, 112px); }
 }
 
 @media (max-width: 640px) {

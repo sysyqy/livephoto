@@ -7,7 +7,7 @@
 <meta name="description" content="免费、免登录、不上传的视频转实况照片工具。在浏览器本地把 MP4 / MOV 无损转成 iPhone 用的 Apple 实况照片（.pvt.zip）或 Android Motion Photo 1.0 动态照片（MP.jpg），自动留 3 秒、挑最清楚的封面。">
 <meta name="keywords" content="视频转实况照片,视频无损转实况照片,MP4转Live Photo,MOV转实况照片,免费实况照片制作,iPhone实况照片,Android动态照片,Android Motion Photo,video to live photo,MP4 to Live Photo,free Live Photo maker,Android Motion Photo maker">
 <meta name="author" content="sysyqy">
-<meta name="theme-color" content="#FAF9F5">
+<meta name="theme-color" content="#F2F5FA">
 <link rel="canonical" href="https://sysyqy.github.io/livephoto/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LivePhoto">
@@ -46,7 +46,7 @@
   "browserRequirements": "Requires JavaScript and WebAssembly",
   "isAccessibleForFree": true,
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
-  "author": { "@type": "Person", "name": "sysyqy", "url": "https://github.com/sysyqy" },
+  "author": { "@type": "Person", "name": "sysyqy", "url": "https://sysyqy.github.io/", "sameAs": ["https://sysyqy.github.io/", "https://github.com/sysyqy"] },
   "featureList": [
     "视频流拷贝转 Apple 实况照片",
     "Android Motion Photo 1.0 动态照片（实验支持）",
@@ -69,8 +69,9 @@
       <span>LivePhoto</span>
     </a>
     <nav class="nav-links" aria-label="页面导航">
+      <a href="#howto">怎么用</a>
       <a href="paper.html">原理</a>
-      <button class="nav-sponsor" type="button" id="navSponsor" aria-haspopup="dialog">赞赏</button>
+      <a class="nav-sponsor" id="navSponsor" href="#support">赞赏</a>
       <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener" aria-label="LivePhoto GitHub 源码">GitHub</a>
     </nav>
   </div>
@@ -78,10 +79,8 @@
 
 <main>
   <section class="hero">
-    <p class="hero-eyebrow">本地转换 · 不上传 · 免费无水印</p>
     <h1>视频无损转<span class="hero-em">实况照片</span></h1>
-    <p class="hero-lead">选一段视频，自动留 3 秒、挑最清楚的<span class="nb">封面</span>，<span class="nb">转成</span>手机相册认得出的<span class="nb">实况照片</span>。</p>
-    <p class="hero-sub">iPhone 生成 Apple 实况照片，Android 生成 Motion Photo 动态照片，电脑也能下载整理。</p>
+    <p class="hero-lead">选一段视频，自动挑封面，转成手机动态照片。</p>
   </section>
 
   <section class="workbench" id="workbench" data-stage="pick" aria-live="polite">
@@ -115,12 +114,6 @@
         <span class="drop-meta">视频只在本机浏览器处理，不会上传</span>
         <input id="fileInput" type="file" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" multiple hidden>
       </label>
-      <p class="pick-note">自动留 3 秒 · 自动挑最清楚的封面 · 不用登录 · 没有水印</p>
-      <div class="install-box">
-        <p id="installInApp" class="install-warn" hidden></p>
-        <p id="installHint"></p>
-        <button class="btn ghost small" type="button" id="btnInstall" hidden>安装应用</button>
-      </div>
     </div>
 
     <!-- 读取中 -->
@@ -273,35 +266,68 @@
 
   </section>
 
+  <aside class="sponsor-sheet" id="sponsorSheet" aria-label="自愿赞赏提示" hidden>
+    <button class="sponsor-close" type="button" id="sponsorSheetClose" aria-label="关闭赞赏提示">×</button>
+    <img class="sponsor-sheet-qr" id="sponsorSheetQr" src="assets/sponsor-wechat.png" alt="sysyqy 的微信赞赏码" width="72" height="72">
+    <div class="sponsor-sheet-copy">
+      <h2 id="sponsorSheetTitle">觉得好用？可以请作者喝杯咖啡。</h2>
+      <p>微信扫一扫 · 自愿支持，不影响使用。</p>
+      <p class="sponsor-sheet-fallback" id="sponsorSheetFallback" hidden>赞赏码图片没加载出来，刷新页面再试。</p>
+      <button class="btn ghost small" type="button" id="sponsorSheetLater">关闭</button>
+    </div>
+  </aside>
+
+  <section class="author-sponsor" id="support" aria-label="作者与赞赏">
+    <div class="author-sponsor-inner">
+      <a class="author-card" href="https://sysyqy.github.io/" target="_blank" rel="noopener" aria-label="打开 sysyqy 的个人主页">
+        <img class="author-card-avatar" src="assets/author-avatar.jpg" alt="sysyqy 的头像" width="46" height="46">
+        <span class="author-card-copy">
+          <strong class="author-card-name">sysyqy</strong>
+          <span class="author-card-sub">独立制作 · 个人主页</span>
+        </span>
+        <span class="author-card-arrow" aria-hidden="true">↗</span>
+      </a>
+      <span class="author-sponsor-divider" aria-hidden="true"></span>
+      <button class="support-qr-btn" type="button" data-open-qr aria-label="放大查看 sysyqy 的微信赞赏码" title="点击放大查看">
+        <img src="assets/sponsor-wechat.png" alt="sysyqy 的微信赞赏码" width="92" height="92">
+      </button>
+      <div class="support-copy">
+        <p class="support-line">觉得好用，可以请作者喝杯咖啡。</p>
+        <p class="support-note">微信扫一扫 · 自愿支持，不影响使用。</p>
+      </div>
+    </div>
+  </section>
+
   <section class="info" aria-label="使用说明">
     <details class="fold info-card" id="howto">
       <summary>怎么用</summary>
       <div class="fold-body">
         <ol class="save-steps">
-          <li><span class="step-n num">1</span><span>点「选择视频」，选一段 MP4 / MOV。可以一次选多个。</span></li>
-          <li><span class="step-n num">2</span><span>自动留 3 秒、自动挑最清楚的封面，然后直接开始无损转换。</span></li>
-          <li><span class="step-n num">3</span><span>在结果页按你的设备看保存步骤。iPhone 用 Apple 实况照片，Android 用 Android 动态照片，两个格式不一样。</span></li>
+          <li><span class="step-n num">1</span><span>点「选择视频」，选一段 MP4 / MOV，也可以一次选多个。</span></li>
+          <li><span class="step-n num">2</span><span>自动留 3 秒、挑最清楚的封面，随后直接开始转换。</span></li>
+          <li><span class="step-n num">3</span><span>按结果页里的设备步骤保存；Apple 和 Android 的格式不同。</span></li>
         </ol>
-        <p>想改片段长度、起点或封面，在结果页点「调整片段 / 封面」就行。</p>
+        <p>想改片段长度、起点或封面，在结果页点「调整片段 / 封面」。技术细节留在<a href="paper.html">转换原理</a>页。</p>
       </div>
     </details>
 
     <details class="fold info-card" id="privacy">
-      <summary>隐私说明</summary>
+      <summary>隐私与设置</summary>
       <div class="fold-body">
-        <p>视频、封面、EXIF、GPS 和转换结果全部在你的浏览器里处理，不会上传到任何服务器，也不会写进访问统计。</p>
-        <p>网站没有账号、广告、第三方统计脚本或外部字体 CDN。PWA 离线缓存只保存页面静态文件和 FFmpeg 引擎，不保存你选的视频或转换结果。海报素材页的里程碑海报会优先读取 GitHub 公开仓库数据（Stars、Forks、Watchers），接口不可用时显示部署时从 GitHub API 读取的真实快照；不携带用户数据。主工具页不请求任何第三方接口。</p>
-        <p>网站托管在 GitHub Pages，托管平台仍可能按其自身政策记录正常的访问日志（例如 IP、访问时间）；这不是本工具收集的数据。</p>
-      </div>
-    </details>
-
-    <details class="fold info-card" id="how">
-      <summary>转换原理</summary>
-      <div class="fold-body">
-        <p>视频和音频用流拷贝（<code>-c copy</code>）装进新容器，不重新编码，并在本地比对 SHA-256 码流哈希；封面 JPEG、容器和元数据会重新生成，所以不叫整文件“完全无损”。</p>
-        <p>Apple 实况照片：MOV 写入 <code>com.apple.quicktime.content.identifier</code> 和 <code>still-image-time</code> 元数据轨，封面 EXIF 写入同一个 UUID，再打成 <code>.pvt</code> 目录套 ZIP。</p>
-        <p>Android 动态照片：按 Motion Photo 1.0 把带 XMP 目录的 JPEG 和 MP4 拼成单文件，XMP 写明 <code>Primary</code> 与 <code>MotionPhoto</code> 项和视频字节长度，视频紧贴在文件末尾。</p>
-        <p>HDR / 10-bit 源视频的码流和色彩信息会保留在视频里，但封面是重新生成的 SDR JPEG，不保留 HDR 增益图；不同相册的显示效果可能有差异。详细说明见<a href="paper.html">转换原理</a>。</p>
+        <p>视频、封面、EXIF、GPS 和转换结果只在浏览器里处理，不上传、不写访问统计。网站没有账号、广告、第三方统计脚本或外部字体 CDN。</p>
+        <p>海报素材页会读取 GitHub 公开仓库数据，接口不可用时显示真实快照；主工具页不请求第三方接口。GitHub Pages 托管平台可能记录常规访问日志。</p>
+        <div class="install-box">
+          <p id="installInApp" class="install-warn" hidden></p>
+          <p id="installHint"></p>
+          <button class="btn ghost small" type="button" id="btnInstall" hidden>安装应用</button>
+        </div>
+        <div class="cache-row">
+          <div>
+            <p class="cache-title">本地处理引擎</p>
+            <p class="cache-state" id="engineCacheState">正在检查本地缓存…</p>
+          </div>
+          <button class="btn ghost small" type="button" id="btnClearEngine" hidden>清除引擎缓存</button>
+        </div>
       </div>
     </details>
 
@@ -310,22 +336,14 @@
       <div class="fold-body">
         <ul class="limit-list">
           <li>浏览器本地处理，单个文件上限 2 GB；更大的文件请先裁短。</li>
-          <li>源视频需为 MP4 / MOV（ISO BMFF），视频编码 H.264 / HEVC，音轨支持 AAC、ALAC、MP3 等常见 MP4 音频；WebM / VP9 / AV1 不接受。</li>
-          <li>默认留 3 秒，可调到 0.5–4.9 秒；起点会对齐到最近的关键帧，所以实际起点和时长与滑块可能略有出入，结果页会写明实际值。</li>
-          <li>Android 动态照片只接受 AAC 音轨（规范要求），视频要求 H.264 / HEVC；10-bit HEVC 或 HDR 视频在部分 Android 相册里的还原情况未知。当前属实验支持，不同品牌相册识别情况不同。</li>
-          <li>iPhone 端网页不能直接写入「照片」App；系统分享或「文件」App 导入的实际表现取决于 iOS 版本和浏览器，发布前仍需真机核验。</li>
-          <li>首次转换会下载约 31 MB 的 FFmpeg.wasm 引擎，之后从本机缓存读取；可在下方清除缓存。</li>
+          <li>源视频需为 MP4 / MOV，视频编码 H.264 / HEVC；WebM / VP9 / AV1 不接受。</li>
+          <li>默认留 3 秒，可调到 0.5–4.9 秒；起点会对齐到最近的关键帧，实际值写在结果页。</li>
+          <li>Android 动态照片只接受 AAC 音轨，视频要求 H.264 / HEVC，不同品牌相册识别有差异，属实验支持。</li>
+          <li>iPhone 端网页不能直接写入「照片」App，需通过系统分享或「文件」导入，实际表现取决于 iOS 版本。</li>
+          <li>首次转换会下载约 31 MB 的 FFmpeg.wasm 引擎，之后从本机缓存读取，可在「隐私与设置」里清除。</li>
         </ul>
       </div>
     </details>
-
-    <div class="cache-row">
-      <div>
-        <p class="cache-title">本地处理引擎</p>
-        <p class="cache-state" id="engineCacheState">正在检查本地缓存…</p>
-      </div>
-      <button class="btn ghost small" type="button" id="btnClearEngine" hidden>清除引擎缓存</button>
-    </div>
   </section>
 </main>
 
@@ -339,18 +357,6 @@
   </div>
 </dialog>
 
-<aside class="sponsor-sheet" id="sponsorSheet" role="dialog" aria-modal="false" aria-labelledby="sponsorSheetTitle" hidden>
-  <button class="sponsor-close" type="button" id="sponsorSheetClose" aria-label="关闭赞赏提示">×</button>
-  <img class="sponsor-sheet-qr" id="sponsorSheetQr" src="assets/sponsor-wechat.png" alt="sysyqy 的微信赞赏码" width="92" height="92">
-  <div class="sponsor-sheet-copy">
-    <h2 id="sponsorSheetTitle">觉得好用？请我喝杯咖啡。</h2>
-    <p>微信扫一扫 · 金额随意</p>
-    <p class="sponsor-sheet-note">自愿支持，不影响使用。</p>
-    <p class="sponsor-sheet-fallback" id="sponsorSheetFallback" hidden>赞赏码图片没加载出来，刷新页面再试。</p>
-    <button class="btn ghost small" type="button" id="sponsorSheetLater">稍后</button>
-  </div>
-</aside>
-
 <footer class="footer">
   <div class="footer-inner">
     <div class="footer-brand">
@@ -359,12 +365,12 @@
       <span class="footer-tag">本地把视频转成实况照片</span>
     </div>
     <div class="footer-author-card">
-      <span class="author-avatar" role="img" aria-label="作者头像位，待替换为真实头像">S</span>
+      <img class="author-avatar" src="assets/author-avatar.jpg" alt="sysyqy 的头像" width="46" height="46">
       <div class="author-info">
-        <div class="footer-author">设计与开发：<a href="https://github.com/sysyqy" target="_blank" rel="noopener">sysyqy</a></div>
+        <div class="footer-author">设计与开发：<a href="https://sysyqy.github.io/" target="_blank" rel="noopener">sysyqy</a></div>
         <div class="author-links">
           <a href="mailto:zg1949q@qq.com">zg1949q@qq.com</a><span>·</span>
-          <a href="https://github.com/sysyqy" target="_blank" rel="noopener">个人主页</a><span>·</span>
+          <a href="https://sysyqy.github.io/" target="_blank" rel="noopener">个人主页</a><span>·</span>
           <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">项目仓库</a>
         </div>
       </div>
@@ -372,7 +378,7 @@
     <nav class="footer-links" aria-label="页脚链接">
       <a href="paper.html">转换原理</a>
       <span>·</span>
-      <button class="link-btn" type="button" data-open-qr>赞赏</button>
+      <a href="#support">赞赏</a>
       <span>·</span>
       <button class="link-btn" type="button" id="btnShare">分享给朋友</button>
       <span>·</span>
