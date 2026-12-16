@@ -29,7 +29,7 @@
       <span>LivePhoto</span>
     </a>
     <nav class="nav-links" aria-label="页面导航">
-      <a href="#how">怎么用</a>
+      <a href="#howto">怎么用</a>
       <a href="#limits">限制</a>
       <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">GitHub</a>
     </nav>
@@ -180,7 +180,6 @@
         <div class="result-body">
           <h2 class="result-title" id="rTitle">转好了</h2>
           <p class="result-sub" id="rSub">文件已经在本机生成，ZIP 已开始下载。</p>
-          <ul class="checks" id="rChecks"></ul>
           <div class="result-actions">
             <button class="btn primary big" type="button" id="btnShare" hidden>存进相册（分享）</button>
             <button class="btn primary big" type="button" id="btnZip">下载 ZIP（JPG + MOV）</button>
@@ -190,18 +189,54 @@
               <button class="btn ghost small" type="button" id="btnAgain">再转一个</button>
             </div>
           </div>
+          <ul class="checks" id="rChecks"></ul>
           <details class="save-help" open>
             <summary>存进相册的步骤</summary>
             <div class="save-help-body">
-              <p><strong>iPhone / iPad（Safari）</strong>：点「存进相册（分享）」，系统分享面板弹出来后选「存储 2 项」（或分别点「存储图像」「存储视频」）。打开照片 App，在「最近项目」里按住封面就会动。</p>
+              <p><strong>iPhone / iPad（Safari）</strong>：点「存进相册（分享）」，等系统分享面板弹出来。面板里找「存储图像」和「存储视频」，两个都点一下；看到「存储 2 项」就点它。然后打开照片 App，在「最近项目」里按住封面就会动。</p>
               <p><strong>Mac</strong>：解压 ZIP，把同名的 .JPG 和 .MOV 一起拖进「照片」App；或者隔空投送到 iPhone 再存。</p>
-              <p>两个文件靠同一串配对编号识别彼此，别改文件名没关系，别只存其中一个。</p>
+              <p>两个文件靠同一串配对编号认出彼此。文件名改了没事，别只存其中一个，少一个就不会动。</p>
             </div>
           </details>
         </div>
       </div>
     </div>
   </section>
+
+  <article class="info glass howto" id="howto">
+    <h2>怎么用</h2>
+    <ol class="how-list">
+      <li>
+        <span class="how-num num">01</span>
+        <div>
+          <h3>把视频选进来</h3>
+          <p>电脑上把视频拖进上面的框，手机上点一下从相册里选。MP4、MOV 都行，H.264 和 HEVC 编码都能转。</p>
+        </div>
+      </li>
+      <li>
+        <span class="how-num num">02</span>
+        <div>
+          <h3>挑片段和封面</h3>
+          <p>默认截 4 秒，想短一点或长一点就拖滑块，起点也能调。封面已经自动挑了最清楚的一帧，不顺眼就点别的帧换掉。</p>
+        </div>
+      </li>
+      <li>
+        <span class="how-num num">03</span>
+        <div>
+          <h3>点「开始无损转换」</h3>
+          <p>等几秒就好。第一次用要先下载约 31 MB 的处理引擎，之后会被浏览器缓存。整个过程在本机完成，文件不上传。</p>
+        </div>
+      </li>
+      <li>
+        <span class="how-num num">04</span>
+        <div>
+          <h3>存进相册</h3>
+          <p><strong>iPhone / iPad：</strong>点「存进相册（分享）」，系统分享面板弹出来后选「存储 2 项」（或者「存储图像」和「存储视频」各点一次）。打开照片 App，「最近项目」里按住封面就会动。<br><strong>Mac：</strong>ZIP 会自动下载，解压后把同名的 .JPG 和 .MOV 一起拖进「照片」App。</p>
+        </div>
+      </li>
+    </ol>
+    <p class="howto-note">网页没有直接往相册写文件的权限，iPhone 上最后那一下「存储 2 项」得自己点；除了这一步，剩下的都不用你操心。</p>
+  </article>
 
   <section class="info-grid">
     <article class="info glass" id="how">

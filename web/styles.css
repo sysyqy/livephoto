@@ -781,6 +781,17 @@ input[type="range"]:disabled { opacity: 0.4; cursor: default; }
 
 /* ---------- 说明区 ---------- */
 
+.howto { margin-top: 24px; }
+.howto .how-list p { max-width: 66ch; }
+.howto-note {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
 .info-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

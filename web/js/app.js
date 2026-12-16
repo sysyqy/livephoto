@@ -571,7 +571,6 @@ function showResult(res) {
   }
   const allOk = res.checks.every((c) => c.ok);
   el.rTitle.textContent = allOk ? '转好了，自检全部通过' : '转好了，有项目没通过';
-  el.rSub.textContent = `ZIP（${humanBytes(res.zipBytes.length)}）已生成，下载应该已经自动开始了；没反应就点下面的按钮。`;
 
   // 分享面板（iPhone 上最接近“一键存相册”的方式）
   let shareFiles = null;
@@ -587,6 +586,14 @@ function showResult(res) {
   }
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const sharePrimary = canShare && isIOS;
+  const shareDoneText = '已交给系统面板：点「存储 2 项」，再打开照片 App，在「最近项目」里按住封面。';
+
+  if (sharePrimary) {
+    el.rSub.textContent = '已经在本机转好了。点「存进相册（分享）」，在系统面板里选「存储 2 项」就进相册了。';
+  } else {
+    el.rSub.textContent = `ZIP（${humanBytes(res.zipBytes.length)}）已生成，下载应该已经自动开始了；没反应就点下面的按钮。`;
+  }
+
   if (canShare) {
     el.btnShare.hidden = false;
     el.btnShare.disabled = false;
@@ -595,7 +602,7 @@ function showResult(res) {
     el.btnShare.onclick = async () => {
       try {
         await navigator.share({ files: shareFiles, title: '实况照片' });
-        el.rSub.textContent = '已交给系统分享面板。在面板里选「存储 2 项」，然后去照片 App 里看。';
+        el.rSub.textContent = shareDoneText;
       } catch (e) {
         if (e && e.name === 'AbortError') return;
         el.btnShare.textContent = '分享没成功，改用 ZIP';
@@ -608,10 +615,22 @@ function showResult(res) {
   el.btnZip.textContent = sharePrimary ? '下载 ZIP（备用）' : '下载 ZIP（JPG + MOV）';
 
   showStage('result');
-  // 自动下载 ZIP
-  setTimeout(() => {
-    if (state.result === res) downloadBlob(res.zipBytes, res.baseName + '.zip', 'application/zip');
-  }, 500);
+
+  if (sharePrimary) {
+    // 转完直接试着拉起系统分享面板，少点一下。Safari 要是觉得这时候不算用户操作、不肯弹，按钮还在那儿
+    setTimeout(async () => {
+      if (state.result !== res) return;
+      try {
+        await navigator.share({ files: shareFiles, title: '实况照片' });
+        if (state.result === res) el.rSub.textContent = shareDoneText;
+      } catch { /* 没弹出来就让用户自己点按钮 */ }
+    }, 280);
+  } else {
+    // 自动下载 ZIP；iPhone 走分享面板时不往「文件」里多丢一个 ZIP
+    setTimeout(() => {
+      if (state.result === res) downloadBlob(res.zipBytes, res.baseName + '.zip', 'application/zip');
+    }, 500);
+  }
 }
 
 function resetToPick() {
