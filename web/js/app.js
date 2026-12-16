@@ -7,6 +7,7 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 const el = {
+  workbench: $('#workbench'),
   stages: $$('.stage'),
   fileInput: $('#fileInput'),
   drop: $('#drop'),
@@ -56,6 +57,7 @@ const el = {
   btnZip: $('#btnZip'),
   btnJpg: $('#btnJpg'),
   btnMov: $('#btnMov'),
+  btnEditTrim: $('#btnEditTrim'),
   btnAgain: $('#btnAgain'),
 };
 
@@ -77,6 +79,8 @@ const state = {
   probeToken: 0,
   probeTimer: 0,
   converting: false,
+  autoPending: false,
+  autoDone: false,
   result: null,
   resultUrls: [],
 };
@@ -201,6 +205,8 @@ function cleanupFile() {
   state.result = null;
   state.analysis = null;
   state.file = null;
+  state.autoPending = false;
+  state.autoDone = false;
   clearTimeout(state.probeTimer);
   state.probeToken++;
 }
@@ -236,6 +242,9 @@ function enterTrim() {
   el.engineHint.textContent = state.probe ? '首次会下载约 31 MB 的处理引擎，之后就快了' : '这个浏览器解不了该视频的画面，缩略图改由本地引擎抽取（首次下载约 31 MB）';
   el.coverList.innerHTML = '';
   el.coverHint.textContent = '正在挑封面…';
+
+  // 手机默认 4 秒 + 自动封面，挑完封面就直接开转，省掉一次点击；碰了任何控件就取消
+  state.autoPending = smallScreen();
 
   showStage('trim');
   onWindowChanged(true);
@@ -412,6 +421,7 @@ async function probeCoverCandidates() {
     el.coverList.innerHTML = '';
     el.coverHint.textContent = '预览帧没抽出来，转换时会自动从片段中间取一帧';
     updateStripCover();
+    maybeAutoConvert();
     return;
   }
   state.coverFrames = res.frames;
@@ -422,6 +432,17 @@ async function probeCoverCandidates() {
   renderCoverCandidates();
   updateStripCover();
   el.coverHint.textContent = '自动挑了最清晰的一帧，点别的可以换';
+  maybeAutoConvert();
+}
+
+function cancelAutoConvert() { state.autoPending = false; }
+
+function maybeAutoConvert() {
+  if (!state.autoPending || state.converting || !state.file || !state.clip) return;
+  state.autoPending = false;
+  state.autoDone = true;
+  try { el.workbench.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch { /* ignore */ }
+  startConvert();
 }
 
 function renderCoverCandidates() {
@@ -447,6 +468,7 @@ function renderCoverCandidates() {
     t.textContent = `${Math.max(0, f.t - state.clip.keyStart).toFixed(1)}s`;
     b.appendChild(t);
     b.addEventListener('click', () => {
+      cancelAutoConvert();
       state.coverIndex = i;
       state.coverTime = f.t;
       state.coverAuto = i === state.bestIndex;
@@ -593,12 +615,16 @@ function showResult(res) {
   el.saveIos.hidden = !ios;
   el.saveIosNote.hidden = !ios;
   el.saveDesktop.hidden = ios;
+  el.btnEditTrim.hidden = !state.autoDone;
   el.rSub.textContent = ios
     ? '文件只在本机，按下面三步存进相册。'
     : `ZIP（${humanBytes(res.zipBytes.length)}）已自动下载；没反应就点下面的按钮。`;
   el.btnZip.textContent = ios ? '下载实况照片' : '再下载一次';
 
   showStage('result');
+  if (state.autoDone) {
+    try { el.workbench.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch { /* ignore */ }
+  }
 
   // 桌面自动下载；iPhone 上要用户自己点按钮，Safari 才肯把文件存进「文件」App
   if (!ios) {
@@ -641,6 +667,13 @@ window.addEventListener('drop', (e) => e.preventDefault());
 el.btnErrorBack.addEventListener('click', resetToPick);
 el.btnReset.addEventListener('click', resetToPick);
 el.btnAgain.addEventListener('click', resetToPick);
+el.btnEditTrim.addEventListener('click', () => {
+  if (state.converting || !state.analysis) return;
+  state.autoDone = false;
+  state.autoPending = false;
+  el.btnEditTrim.hidden = true;
+  showStage('trim');
+});
 el.btnBackTrim.addEventListener('click', () => { if (!state.converting) showStage('trim'); });
 el.btnRetry.addEventListener('click', startConvert);
 el.btnConvert.addEventListener('click', startConvert);
@@ -648,6 +681,7 @@ el.btnConvert.addEventListener('click', startConvert);
 el.durRange.addEventListener('input', () => {
   const a = state.analysis;
   if (!a) return;
+  cancelAutoConvert();
   state.length = Number(el.durRange.value);
   const maxStart = Math.max(0, a.duration - state.length);
   el.startRange.max = String(maxStart);
@@ -662,6 +696,7 @@ el.durRange.addEventListener('change', () => {
   paintRange(el.startRange);
 });
 el.startRange.addEventListener('input', () => {
+  cancelAutoConvert();
   state.desiredStart = Number(el.startRange.value);
   onWindowChanged(false);
 });
@@ -676,6 +711,7 @@ el.startRange.addEventListener('change', () => {
 el.strip.addEventListener('click', (e) => {
   const a = state.analysis;
   if (!a || !state.clip) return;
+  cancelAutoConvert();
   const rect = el.strip.getBoundingClientRect();
   const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
   const t = ratio * a.duration;
@@ -710,6 +746,13 @@ document.querySelectorAll('a[href^="#"]').forEach((a) => {
   a.addEventListener('click', () => openFold(a.getAttribute('href')));
 });
 openFold(location.hash);
+
+// 导航：往下滑就收窄变矮（液态玻璃胶囊收缩）
+function onScroll() {
+  document.documentElement.classList.toggle('is-scrolled', window.scrollY > 24);
+}
+window.addEventListener('scroll', onScroll, { passive: true });
+onScroll();
 
 window.addEventListener('pagehide', () => {
   cleanupFile();

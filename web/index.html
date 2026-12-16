@@ -38,14 +38,8 @@
 
 <main id="top">
   <section class="hero">
-    <p class="eyebrow">浏览器本机处理 · 免登录 · 不上传</p>
     <h1>把视频无损转成<br>iPhone 实况照片</h1>
-    <p class="lead">视频码流原样复制，不重新编码。拍摄时间、GPS、声音都跟着走，再自动挑一帧最清晰的当封面。</p>
-    <ul class="facts">
-      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>文件不出设备</li>
-      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h4l2-5 4 10 2-5h4"/></svg>码流逐字节一致</li>
-      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M11 17.5h2"/></svg>存进 iPhone 相册</li>
-    </ul>
+    <p class="lead">不重新编码，码流原样搬过去。拍摄时间、位置、声音都留着，封面自动挑最清楚的一帧。</p>
   </section>
 
   <section class="workbench glass" id="workbench" aria-live="polite">
@@ -58,7 +52,7 @@
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/><path d="M4 15.5v2.5A2 2 0 0 0 6 20h12a2 2 0 0 0 2-2v-2.5"/></svg>
         </span>
         <span class="drop-title">把视频拖到这里，或点一下选择</span>
-        <span class="drop-sub">MP4 / MOV，H.264 或 HEVC 都可以。选完直接在本机处理，不会上传到任何服务器。</span>
+        <span class="drop-sub">MP4 / MOV。文件只在本机处理，不上传。</span>
       </label>
     </div>
 
@@ -184,9 +178,9 @@
           <ol class="save-steps" id="saveIos" hidden>
             <li><span class="step-n num">1</span><span>点下面的「下载实况照片」。Safari 会把 <code id="s2zip">xxx.pvt.zip</code> 存进「文件」App 的「下载」。</span></li>
             <li><span class="step-n num">2</span><span>打开「文件」App →「下载」，点一下这个 ZIP，解压出 <code class="pvt-name">xxx.pvt</code>。</span></li>
-            <li><span class="step-n num">3</span><span>点 <code class="pvt-name">xxx.pvt</code> 打开预览，再点顶部的文件名，选「存储到照片」。相册里就是一张实况照片。</span></li>
+            <li><span class="step-n num">3</span><span>点 <code class="pvt-name">xxx.pvt</code> 打开预览，再点顶部的文件名，选「存储到照片」。</span></li>
           </ol>
-          <p class="save-note" id="saveIosNote" hidden>别在分享面板里把 JPG 和 MOV 分开存进相册，那样只会得到一张照片和一段视频，不会合并成实况照片。</p>
+          <p class="save-note" id="saveIosNote" hidden>存好后在照片 App 的「最近项目」（有的版本叫「最近保存」）里就能看到，长按会动；不会新建相册。</p>
 
           <ol class="save-steps" id="saveDesktop" hidden>
             <li><span class="step-n num">1</span><span>ZIP 已自动下载，解压出 <code class="pvt-name">xxx.pvt</code>。</span></li>
@@ -199,6 +193,7 @@
             <div class="links">
               <button class="btn ghost small" type="button" id="btnJpg">只下 .JPG</button>
               <button class="btn ghost small" type="button" id="btnMov">只下 .MOV</button>
+              <button class="btn ghost small" type="button" id="btnEditTrim" hidden>改片段</button>
               <button class="btn ghost small" type="button" id="btnAgain">再转一个</button>
             </div>
           </div>
@@ -232,22 +227,15 @@
           <li>
             <span class="how-num num">02</span>
             <div>
-              <h3>挑片段和封面</h3>
-              <p>默认截 4 秒，想短一点或长一点就拖滑块，起点也能调。封面已经自动挑了最清楚的一帧，不顺眼就点别的帧换掉。</p>
+              <h3>手机上不用挑，自动转</h3>
+              <p>选完视频默认截 4 秒、自动挑最清晰的封面，直接开始转换；想换片段或封面，点结果页的「改片段」回来改。电脑上自己点「开始无损转换」。第一次用要先下载约 31 MB 的处理引擎，之后走浏览器缓存。</p>
             </div>
           </li>
           <li>
             <span class="how-num num">03</span>
             <div>
-              <h3>点「开始无损转换」</h3>
-              <p>等几秒就好。第一次用要先下载约 31 MB 的处理引擎，之后会被浏览器缓存。整个过程在本机完成，文件不上传。</p>
-            </div>
-          </li>
-          <li>
-            <span class="how-num num">04</span>
-            <div>
               <h3>存进相册</h3>
-              <p><strong>iPhone / iPad：</strong>点「下载实况照片」，ZIP 会存进「文件」App 的「下载」。在「文件」里点一下这个 ZIP，解压出 .pvt；点开它，再点顶部的文件名，选「存储到照片」。<br><strong>Mac：</strong>解压 ZIP，双击 .pvt，或者把它拖进「照片」App。</p>
+              <p><strong>iPhone / iPad：</strong>点「下载实况照片」，ZIP 会存进「文件」App 的「下载」。在「文件」里点一下这个 ZIP，解压出 .pvt；点开它，再点顶部的文件名，选「存储到照片」。存好后在照片 App 的「最近项目」里就能看到，不会新建相册。<br><strong>Mac：</strong>解压 ZIP，双击 .pvt，或者把它拖进「照片」App。</p>
             </div>
           </li>
         </ol>
