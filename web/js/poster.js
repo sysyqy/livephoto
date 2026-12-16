@@ -508,8 +508,8 @@ async function boot() {
   initQrDialog();
   initShare($('#btnShare'), $('#toast'), {
     title: '海报与素材 · LivePhoto',
-    text: '三张宣传海报与真实数据里程碑海报：',
-    copiedMsg: '素材页链接已复制，可以发给朋友了',
+    text: 'LivePhoto 的宣传海报和素材页。',
+    copiedMsg: '素材页链接和介绍已复制',
   });
 
   const logo = await loadLogo();

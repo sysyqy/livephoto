@@ -1,7 +1,7 @@
 # LivePhoto 技术记录
 
 记录时间：2026-12-17（UTC+8）
-对应版本：V3 提交 `6cee16b` 及随后的作者信息 / 海报素材 / 原理页标题补充提交
+对应版本：V3 提交 `6cee16b` 及后续补充提交（含 2026-12-17 反馈入口、分享、SEO 与移动端体验优化）
 测试环境：Windows 11，桌面 Microsoft Edge 无头模式（Playwright 驱动），Node.js v22.23.2，ExifTool 13.61，ffprobe 9.1-full_build；无 iPhone / Android 真机。
 
 本文只记录本轮实际定位并解决的问题，按「问题 / 原因 / 处理方式 / 验证结果 / 限制与后续」展开。所有数值来自本机转换产物或公开接口，不把 UA 模拟写成真机通过。
@@ -55,7 +55,7 @@
 **原因**：wasm 文件大，不适合放进预缓存外壳；旧版本 Service Worker 升级后需要清理旧外壳与旧引擎缓存，但查询缓存状态时也不能凭空创建空缓存。
 
 **处理方式**：
-- `web/sw.js`：`CACHE_VERSION` 当前为 `livephoto-shell-v5-20261217`，`ENGINE_CACHE` 为 `livephoto-engine-v2`；`SHELL` 预缓存页面、样式、脚本、字体、图标、作者头像、赞赏码与 OG 图，不预缓存 `ffmpeg-core.wasm`；`activate` 时删除旧 `livephoto-shell-*` 与旧 `livephoto-engine-*`。
+- `web/sw.js`：`CACHE_VERSION` 在 V5 时为 `livephoto-shell-v5-20261217`，第 9 节反馈与增长优化后升为 `livephoto-shell-v6-20261217`；`ENGINE_CACHE` 仍为 `livephoto-engine-v2`；`SHELL` 预缓存页面、样式、脚本、字体、图标、作者头像、赞赏码与 OG 图，不预缓存 `ffmpeg-core.wasm`；`activate` 时删除旧 `livephoto-shell-*` 与旧 `livephoto-engine-*`。
 - `web/js/ffmpeg.js`：`readCachedWasm()`、`writeCachedWasm()` 与 `engineCacheInfo()` 通过 `caches.has()` 先确认缓存存在，避免状态查询创建空缓存；`ffmpeg.js` 与 `sw.js` 都使用 `livephoto-engine-v2`。
 
 **验证结果**：本地 8126 端口测试（2026-12-17）：SW activated，缓存键只有 `livephoto-shell-v5-20261217`，外壳预缓存 38 项（含 `assets/author-avatar.jpg`、`poster.html`、`poster.css`、`js/poster.js` 与 `data/milestone.json`）；首页联网请求只到同源，无第三方请求；离线首页、原理页与海报页均可打开，海报页离线时自动回退到同源真实快照；旧 `livephoto-shell-v3-old` / `livephoto-engine-v1` 在激活时被删。此前 V3 在 8124 / 8125 测试中已验证第二次转换 wasm 请求数为 0、清除缓存后 `livephoto-engine-v2` 被删除。
@@ -130,3 +130,26 @@
 **验证结果**：首页、原理页、海报页 1440 / 390 / 320 宽度均无横向溢出（`scrollWidth` 等于 `innerWidth`）；页面主色、Logo、favicon、manifest 主题色、PNG 图标与 OG 图均为浅蓝白；新 OG 图包含当前 Apple `.pvt.zip` 与 Android `MP.jpg` 文案；`og-cover.png` 1200×630、`icon-192.png` 192×192、`icon-512.png` 512×512、`icon-maskable-512.png` 512×512、`apple-touch-icon.png` 180×180；首页正文与样式重新跑字体子集。
 
 **限制与后续**：分享卡缓存由各平台决定，更新 OG 后旧分享可能仍显示旧图；`og-cover.png` 的字体依赖本机已安装或自托管的字体子集，后续改文案需重新渲染。
+
+## 9. 反馈入口、分享、SEO 与真实体验小 Bug 修复
+
+**问题**：完整走查首页、原理页和海报页时复现了 4 个用户可感知问题，同时缺少正常网站的反馈入口与搜索呈现配置：
+- 转换完成后桌面端 450ms 自动下载与用户立即点击保存叠加，同一结果文件下载 2 次；
+- 结果页出现后 1.6s 赞赏轻提示计时器未随「再转一个」清理，返回选文件阶段后仍弹出 `#sponsorSheet`；
+- 键盘用户按 Tab 无法聚焦上传区（`#drop` 没有 `tabindex` 与按钮语义，`#fileInput` 为 `hidden`）；
+- 手机 390px 宽页脚下链接高度仅 22px、分享按钮 36px，赞助关闭按钮 34px，触控区域偏小；
+- 旧版转换失败只显示 `Failed to fetch` 等原始错误，没有可执行下一步；批量转换没有取消剩余入口；`poster.html` 仍带 `noindex,follow` 且未进入 sitemap。
+
+**处理方式**：
+- `web/js/app.js`：`showResult()` 的自动下载计时器存入 `state.autoDownloadTimer`，`clearAutoDownloadTimer()` 在手动保存、批量 ZIP 下载、`cleanupFile()` 与重新转换时清理；450ms 回调触发前再检查 `state.result === res`。`hideSponsorSheet()` 清理 `sponsorAutoTimer`，弹出回调要求当前阶段是 `result` 或 `batch`。
+- 键盘与状态：`#drop` 增加 `role="button" tabindex="0"` 与 `aria-label`，Enter / Space 触发文件选择；转换中 `beforeunload` 才提示离开，选文件 / 结果页不拦；批量进行中按钮改为「取消剩余」，取消后恢复「换一批」并截断剩余队列；批量下载按钮增加 `aria-label="下载 <outName>"`。
+- 错误提示：新增 `browserRuntimeIssue()` 前置检查 `WebAssembly` / `Worker`，不可用时给出更换浏览器或从内置浏览器菜单打开的说明；`explainConvertError()` 按引擎下载 / 内存 / 配额 / 解码失败映射可读提示，写入 `#convErrorTip`。
+- `web/styles.css`：页脚链接与按钮统一 `inline-flex` 最小高度 36px（移动端 44px），作者链接移动端 40px，赞助关闭按钮移动端 44×44，`.batch-status` 增加 `overflow-wrap:anywhere`，上传区 `:focus-visible` 有清楚焦点样式。
+- 反馈入口：首页、原理页、海报页页脚统一加入「反馈问题」与「联系作者」；反馈指向 `https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml`，联系作者为 `mailto:zg1949q@qq.com`；新增 `.github/ISSUE_TEMPLATE/bug_report.yml`，只收集问题现象、设备和浏览器（可选）、平台格式（Apple / Android）、复现步骤（可选），顶部明确要求不要上传视频、照片、结果、EXIF、GPS 或路径截图，表单不自动附加任何用户数据。
+- `web/js/share.js`、`paper.js`、`poster.js`：统一文案为一句客观介绍加链接（首页为「这个网页可以把视频转换成手机实况照片」）；优先 `navigator.share({title,text,url})`，用户取消 `AbortError` 静默结束，不支持或失败时复制「介绍 + URL」；结果页保存按钮下方新增轻量「分享这个工具」入口，页脚分享按钮与结果页共用逻辑。
+- SEO：首页增加 `robots` 与图片 alt 元数据；`poster.html` 移除 `noindex` 改为 `index,follow,max-image-preview:large` 并补 keywords / Open Graph / Twitter 元数据；`sitemap.xml` 加入 `poster.html`；三个页面保留各自 canonical、title 与 description。
+- 缓存：`web/sw.js` 的 `CACHE_VERSION` 升到 `livephoto-shell-v6-20261217`，引擎缓存 `livephoto-engine-v2` 不变；改后的 HTML / CSS / JS 文案同步重跑字体子集。
+
+**验证结果**：本地 8127 端口（`staging_v6`）自动化回归（桌面 1440×900 与手机 390×844、320×568）：键盘 Enter 与 Space 均能打开文件选择；选文件与结果阶段 `beforeunload` 不触发，转换中触发；立即点击保存和等待自动下载时下载次数均为 1；结果页出现后立即「再转一个」等待后 `#sponsorSheet.hidden=true`，正常结果页仍只显示一次并可关闭；WebAssembly 被移除时标题显示「当前浏览器跑不动转换引擎」并给出浏览器建议；拦截引擎请求时显示「转换引擎下载或读取失败」与重试按钮；批量混合 1 个损坏 MP4 + 1 个正常 MP4 时，损坏项报「不是 MP4 / MOV，读不出视频轨」，正常项仍输出 `.pvt.zip`，批量中按钮为「取消剩余」，取消后回到选文件阶段、队列清空、按钮恢复「换一批」；390 宽度页脚 9 个链接高度均为 44px，作者链接 40px；320 宽度 `scrollWidth=320` 无横向溢出；三个页面 `robots`、canonical、og:image 与页脚反馈 / 邮箱链接检查通过；PWA 回归确认缓存键只有 `livephoto-shell-v6-20261217`、外壳 38 项，旧外壳 / 旧引擎缓存在激活时清除，离线首页、原理页与海报页均可打开；全部测试无控制台错误（海报页 GitHub 未登录 API 403 属预期回退，测试脚本单独过滤）。
+
+**限制与后续**：未做真机验证（iPhone / Android 导入、PWA 安装、系统分享面板）；GitHub Social Preview 与仓库元数据通过 GitHub CLI / 网页设置，不在页面代码内；分享卡的更换由各平台缓存决定。

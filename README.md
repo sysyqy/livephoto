@@ -1,30 +1,31 @@
 # LivePhoto · 视频无损转实况照片
 
-**免费 · 免登录 · 不上传 · 不重新编码 · 无水印 · Apple / Android 双格式 · 可安装为 PWA**
+免费、免登录、不上传，在浏览器里把 MP4 / MOV 转成 Apple 实况照片（`.pvt.zip`）或 Android 动态照片（`MP.jpg`），视频和音频只换容器、不重新编码。
 
-把 MP4 / MOV 视频放进来，自动留 3 秒、挑最清楚的封面，按设备转成 **Apple 实况照片**（`.pvt.zip`，内含同名 JPG + MOV + `metadata.plist`）或 **Android 动态照片**（`MP.jpg`，Motion Photo 1.0，实验支持）。觉得好用就分享给朋友，不用注册，打开网页就能用。
+**在线使用：<https://sysyqy.github.io/livephoto/>** · 转换原理：<https://sysyqy.github.io/livephoto/paper.html> · 海报素材：<https://sysyqy.github.io/livephoto/poster.html>
 
-在线使用：<https://sysyqy.github.io/livephoto/>
-转换原理：<https://sysyqy.github.io/livephoto/paper.html>
-海报与素材：<https://sysyqy.github.io/livephoto/poster.html>
-技术记录：[docs/technical-notes.md](docs/technical-notes.md) · Agent 经验：[docs/agent-notes.md](docs/agent-notes.md)
+- **核心支持平台**：Apple 实况照片（iPhone / iPad 保存，Windows / macOS 也可生成 `.pvt.zip`）；Android 动态照片（Motion Photo 1.0，`MP.jpg`，实验支持，未真机验证）；桌面与手机浏览器（Chrome / Edge / Safari / Firefox），可安装为 PWA。
+- **最短使用方法**：打开在线页面 → 选择「Apple 实况照片」或「Android 动态照片」→ 选一段 MP4 / MOV，等自动挑封面并转换完成 → 点保存按钮保存对应文件。
+- **反馈问题**：<https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml> · **联系作者**：<zg1949q@qq.com>（不需要 GitHub 账号也能使用转换工具；反馈只是可选渠道）
 
-> English: A free, local, browser-based converter that turns MP4/MOV clips into Apple Live Photos (`.pvt.zip`: paired JPG + MOV + metadata.plist) or Android Motion Photo 1.0 files (`MP.jpg`: JPEG with XMP container directory plus a trailing MP4). Video and audio streams are copied without re-encoding and checked against the source with SHA-256. No upload, no login, no analytics, no watermark. Android Motion Photo support is experimental and has not been verified on physical Android devices.
+![实际页面流程：选择视频，自动挑封面并转换，保存结果](docs/assets/livephoto-flow.gif)
 
-![LivePhoto 视频无损转实况照片](web/assets/og-cover.png)
+*实际网页录制（桌面 Edge 无头模式，1280×800 视口）：选择视频 → 自动挑封面 → 生成封面并转换 → 保存 `.pvt.zip`。*
+
+> English: A free, local, browser-based converter that turns MP4/MOV clips into Apple Live Photos (`.pvt.zip`: paired JPG + MOV + metadata.plist) or Android Motion Photo 1.0 files (`MP.jpg`: JPEG with XMP container directory plus a trailing MP4). Video and audio streams are copied without re-encoding and checked against the source with SHA-256. No upload, no login, no analytics, no watermark.
 
 ## 能做什么
 
-- **两种格式分开处理。** Apple 实况照片保留配对 UUID、`still-image-time` 轨道和 `.pvt` 目录；Android 按 Motion Photo 1.0 在 JPEG 里写 XMP 目录并把 MP4 接在文件末尾。文件后缀、保存按钮和教程都不混用，不会把 `.pvt.zip` 改名成 `.jpg` 冒充动态照片。
-- **码流不重新编码。** 视频轨和音频轨用 `-c copy` 搬进新容器，转换后用 SHA-256 与源片段逐字节比对；Apple 最多 8 项自检（配对编号、关键帧标记、编码、视频/音频哈希、位置、EXIF GPS、拍摄时间），Android 7 项（XMP 目录、尾部长度与 EOI 对齐、编码、视频/音频哈希、封面 GPS、拍摄时间）。
-- **不伪造元数据。** 拍摄时间、GPS、厂商和机型都跟着源视频走；源文件没写厂商和机型时，封面 EXIF 保持为空，不再填 Apple / iPhone。封面统一是新生成的 SDR JPEG。
+- **Apple 与 Android 分开处理。** Apple 实况照片保留配对 UUID、`still-image-time` 轨道和 `.pvt` 目录；Android 按 Motion Photo 1.0 在 JPEG 里写 XMP 目录，并把 MP4 接在 EOI 之后。后缀、保存按钮和教程不混用，不会把 `.pvt.zip` 改名成 `.jpg` 冒充动态照片。
+- **码流不重新编码。** 视频轨和音频轨用 `-c copy` 搬进新容器，再用 SHA-256 与源片段逐字节比对；封面统一是新生成的 SDR JPEG。Apple 最多 8 项自检，Android 7 项自检。
+- **不伪造元数据。** 拍摄时间、GPS、厂商和机型跟着源视频走；源文件没写厂商和机型时，封面 EXIF 保持为空，不再填 Apple / iPhone。
 - **默认留 3 秒，自动挑封面。** 在片段里均匀取帧，用 Sobel 梯度清晰度和曝光评分挑最高分的一帧，再回源视频抽全分辨率封面；可调 0.5–4.9 秒，起点对齐关键帧。想换封面或改片段，点结果页的「调整片段 / 封面」。
 - **按设备给保存路径。** iPhone 用「保存到手机（系统分享）」调用 Web Share，把 `.pvt.zip` 交给系统；浏览器不支持或分享失败时改为下载。Android 走「下载 Android 动态照片（.jpg）」。电脑自动下载一次，也能手动点。
 - **批量转换。** 一次选多个视频，每个按当前格式和 3 秒自动处理，转好一个下载一个，单个失败不影响其他项。
 - **可安装、可离线。** 提供 manifest、Service Worker 离线外壳、安装提示和版本更新条；首次转换下载约 31 MB 的 FFmpeg.wasm 引擎，之后从 Cache Storage 的 `livephoto-engine-v2` 读取，可在隐私说明里清除。
-- **赞赏入口在首页作者区与导航。** 首页主工作区下方、页脚上方有紧凑的作者与赞赏区，直接显示真实微信赞赏码（点击可放大）；旁边是真实头像、`sysyqy` 和个人主页入口。转换成功后在结果区下方出现一次轻提示卡，每个会话最多一次，可关闭、不挡保存按钮。
+- **反馈与分享都是可选入口。** 转换成功后保存按钮附近有「分享这个工具」，优先调用系统分享，不支持时复制一句客观介绍加网站链接；页脚「反馈问题」打开 GitHub Bug Report 模板，「联系作者」发邮件。不会强制登录、分享或赞赏。
 - **没有账号和后端。** 没有统计脚本、广告、第三方字体或脚本 CDN；工具本身不收集也不发送使用数据。
-- **作者与素材页。** 首页、原理页和海报页的页脚与海报页作者面板使用公开真实头像 `assets/author-avatar.jpg`，并提供公开邮箱 `zg1949q@qq.com`、个人主页 `https://sysyqy.github.io/` 与项目仓库入口。海报页提供三张宣传海报和一张读取 GitHub 公开数据的里程碑海报，可下载 PNG，不编造统计数字；赞赏码使用真实微信图片 `assets/sponsor-wechat.png`。
+- **作者与素材页。** 首页、原理页和海报页页脚与海报页作者面板使用公开真实头像 `assets/author-avatar.jpg`，提供公开邮箱 `zg1949q@qq.com`、个人主页 `https://sysyqy.github.io/` 与项目仓库入口；首页主工作区下方直接展示真实微信赞赏码 `assets/sponsor-wechat.png`，海报页可下载三张宣传海报和一张读取 GitHub 公开数据的里程碑海报，不编造统计数字。
 
 ## 怎么用
 
@@ -46,19 +47,17 @@
 
 ## 格式与校验
 
-**Apple 实况照片**
+**Apple 实况照片**：解析源 MP4 / MOV 的盒子结构、关键帧、编码与元数据；ffmpeg.wasm 用 `-c copy` 流拷贝成 MOV 并写入 `com.apple.quicktime.content.identifier` 与位置；`mp4.js` 追加 `still-image-time` 元数据轨；生成带配对 UUID 的 EXIF 封面，最后打包成不压缩的 `.pvt.zip`。
 
-1. 解析源 MP4 / MOV 的盒子结构、关键帧、编码与元数据。
-2. ffmpeg.wasm 用 `-c copy` 流拷贝成 MOV，并写入 `com.apple.quicktime.content.identifier` 与位置；`mp4.js` 再追加 `still-image-time` 元数据轨。
-3. 生成全分辨率封面，写入 EXIF 时间、GPS 与带配对 UUID 的 Apple MakerNote；最后打包成不压缩的 `.pvt.zip`。
+**Android Motion Photo 1.0**：同一套流拷贝生成 MP4（`-movflags +faststart`）；生成带 EXIF 的 JPEG 封面，插入 XMP APP1（`GCamera:MotionPhoto=1`、`MotionPhotoVersion=1`、`MotionPhotoPresentationTimestampUs` 与 `Container:Directory` 的 `Primary` / `MotionPhoto` 项）；MP4 紧贴 JPEG EOI 追加，输出文件名以 `MP.jpg` 结尾。解析时校验 `文件长度 − 视频长度 = EOI 起点`，并独立比对视频 / 音频哈希。
 
-**Android Motion Photo 1.0**
+完整字段、样本字节数和校验记录放在[转换原理页](https://sysyqy.github.io/livephoto/paper.html)与[技术记录](docs/technical-notes.md)；2026-12-17 在 Windows 11、Edge 无头模式、3.00 秒 1280×720 H.264 + AAC 样本上，Apple 包 8 项自检通过，ExifTool 与 ffprobe 读回配对字段、位置、H.264 + AAC 与 `mebx` 数据轨；Android 文件 7 项自检通过，ExifTool 读出 `XMP-GCamera` 字段，按 `Length` 切出的尾部 MP4 为 H.264 + AAC、3.00 秒。
 
-1. 同一套流拷贝生成 MP4（`-movflags +faststart`，不写 Apple 配对字段）；源文件须为 H.264 / HEVC，音轨须为 AAC。
-2. 生成带 EXIF 的 JPEG 封面，再插入 XMP APP1：`GCamera:MotionPhoto=1`、`MotionPhotoVersion=1`、`MotionPhotoPresentationTimestampUs`，以及 `Container:Directory` 里的 `Primary`（`image/jpeg`，`Length=0`，`Padding=0`）和 `MotionPhoto`（`video/mp4`，`Length=<MP4 字节数>`）。
-3. 把 MP4 紧贴 JPEG 的 EOI 追加到文件末尾，输出文件名以 `MP.jpg` 结尾。解析时校验 `文件长度 − 视频长度 = EOI 起点`，并独立比对视频/音频哈希。
+## 反馈问题与联系作者
 
-2026-12-17 在本机 Windows 11、Edge 无头模式、3.00 秒 1280×720 H.264 + AAC 样本上的检查结果：Apple 包 8 项自检通过，ExifTool 读到封面 EXIF 与 ContentIdentifier，ffprobe 读到 MOV 的配对编号、位置、H.264 + AAC + `mebx` 数据轨；Android 文件 7 项自检通过，ExifTool 读到 `XMP-GCamera` 字段，按 `Length` 切出的尾部 MP4 由 ffprobe 读出 H.264 + AAC、3.00 秒。完整记录见[技术笔记](https://sysyqy.github.io/livephoto/paper.html)。
+- **报告 Bug**：打开 [新建 Bug Report](https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml)。模板只问问题现象、使用设备和浏览器（可选）、选择的平台格式（Apple / Android）和复现步骤（可选），不会自动附加视频、照片、转换结果、EXIF、GPS、文件名或日志。
+- **发邮件**：联系作者 <zg1949q@qq.com>；首页、原理页、海报页页脚都有「反馈问题」和「联系作者」入口。
+- 反馈时请描述现象和操作步骤，**不要上传**包含个人内容的视频、照片、转换结果，或带完整文件路径、查询参数的截图。
 
 ## 限制与未验证项
 
@@ -68,7 +67,7 @@
 - **PWA 真机安装未验证。** Service Worker、缓存命中、离线加载与更新流程在本地桌面 Edge 测试；iOS Safari「添加到主屏幕」和 Android Chrome 的真实安装表现需真机确认。
 - **编码范围。** 源文件只接受 H.264 / HEVC 的 MP4、MOV；Android 路径要求 AAC 音轨；WebM、VP9、AV1、ProRes 会被直接拒绝，不会偷偷转码。
 - **无损指码流。** 容器、索引、元数据轨、`metadata.plist` 和封面 JPEG 会重新生成；HDR / 10-bit 源的视频码流与色彩信息保留，但封面是 SDR JPEG，不带增益图。
-- **其他。** 单文件上限 2 GB；不伪造运动传感器数据、vitality 评分或 live-photo-info，不保证锁屏动态壁纸；关键帧对齐会让实际起点/时长与滑块略有出入。
+- **其他。** 单文件上限 2 GB；不伪造运动传感器数据、vitality 评分或 live-photo-info，不保证锁屏动态壁纸；关键帧对齐会让实际起点 / 时长与滑块略有出入。
 
 ## 隐私说明
 
@@ -103,15 +102,13 @@ web/
   poster.css               海报素材页样式
   manifest.webmanifest     PWA manifest
   sw.js                    Service Worker 离线外壳与缓存管理
-  robots.txt               robots.txt
-  sitemap.xml              sitemap.xml
-  llms.txt                 站点说明（供 AI 搜索与摘要）
+  robots.txt / sitemap.xml / llms.txt
   LICENSE                  许可说明（保留所有权利）
   js/
-    app.js                 首页状态、目标格式切换、抽帧调度、保存教程、批量与 PWA
-    paper.js               原理页目录动态偏移、点击滚动、高亮同步、阅读进度与赞赏弹窗
-    poster.js              海报 Canvas 绘制、PNG 下载、GitHub 公开数据读取与真实快照回退
-    share.js               系统分享 / 复制链接
+    app.js                 首页状态、格式切换、抽帧调度、保存教程、批量与 PWA
+    paper.js               原理页目录滚动、高亮同步、阅读进度与赞赏弹窗
+    poster.js              海报 Canvas 绘制、PNG 下载、GitHub 公开数据与真实快照回退
+    share.js               系统分享 / 复制链接与一句客观介绍
     pipeline.js            Apple / Android 双目标转换主管线
     motionphoto.js         Android Motion Photo 1.0 XMP 构造、拼接、解析与检查
     mp4.js                 MP4/MOV 盒子解析、关键帧、Apple 实况字段注入
@@ -130,8 +127,12 @@ web/
     milestone.json         GitHub API 读取的真实仓库数据快照（接口不可用时回退）
   vendor/ffmpeg/           ffmpeg.wasm 单线程引擎
 docs/
-  technical-notes.md       2026-12-17 技术问题与验证记录
+  assets/livephoto-flow.gif 实际页面流程 GIF（README 使用）
+  technical-notes.md       技术问题与验证记录
   agent-notes.md           面向后续开发者的增量经验规则
+.github/
+  ISSUE_TEMPLATE/bug_report.yml 简短 Bug Report 表单
+  workflows/deploy.yml           GitHub Pages 部署
 ```
 
 ## 许可

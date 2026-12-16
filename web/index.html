@@ -7,6 +7,7 @@
 <meta name="description" content="免费、免登录、不上传的视频转实况照片工具。在浏览器本地把 MP4 / MOV 无损转成 iPhone 用的 Apple 实况照片（.pvt.zip）或 Android Motion Photo 1.0 动态照片（MP.jpg），自动留 3 秒、挑最清楚的封面。">
 <meta name="keywords" content="视频转实况照片,视频无损转实况照片,MP4转Live Photo,MOV转实况照片,免费实况照片制作,iPhone实况照片,Android动态照片,Android Motion Photo,video to live photo,MP4 to Live Photo,free Live Photo maker,Android Motion Photo maker">
 <meta name="author" content="sysyqy">
+<meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#F2F5FA">
 <link rel="canonical" href="https://sysyqy.github.io/livephoto/">
 <meta property="og:type" content="website">
@@ -18,10 +19,12 @@
 <meta property="og:image" content="https://sysyqy.github.io/livephoto/assets/og-cover.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="LivePhoto：视频无损转实况照片，蓝白极简页面预览">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="视频转实况照片 · LivePhoto">
 <meta name="twitter:description" content="本地、免费、不上传。视频无损转 Apple 实况照片或 Android 动态照片。">
 <meta name="twitter:image" content="https://sysyqy.github.io/livephoto/assets/og-cover.png">
+<meta name="twitter:image:alt" content="LivePhoto：视频无损转实况照片">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -105,7 +108,7 @@
 
     <!-- 1. 选视频 -->
     <div class="stage active" data-stage="pick">
-      <label class="drop" id="drop" for="fileInput">
+      <label class="drop" id="drop" for="fileInput" role="button" tabindex="0" aria-label="选择视频文件，支持多选，也可以把视频拖到这里">
         <span class="drop-mark" aria-hidden="true">
           <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5"/><path d="M7.5 9.5L12 5l4.5 4.5"/><path d="M4.5 15.5v2.2A1.8 1.8 0 0 0 6.3 19.5h11.4a1.8 1.8 0 0 0 1.8-1.8v-2.2"/></svg>
         </span>
@@ -193,6 +196,7 @@
       <div class="bar" role="progressbar" aria-label="转换进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="convBar"></span></div>
       <div class="conv-error" id="convError" hidden>
         <p id="convErrorText"></p>
+        <p class="conv-error-tip" id="convErrorTip" hidden></p>
         <div class="links">
           <button class="btn primary small" type="button" id="btnRetry">重试</button>
           <button class="btn ghost small" type="button" id="btnBackTrim">回去调整</button>
@@ -215,6 +219,7 @@
           <div class="save-panel" id="savePanel">
             <button class="btn primary big" type="button" id="btnSavePrimary">保存到手机</button>
             <button class="btn ghost" type="button" id="btnSaveFallback" hidden>下载文件到本机</button>
+            <button class="link-btn result-share" type="button" id="btnShareResult">分享这个工具</button>
             <p class="save-status" id="saveStatus" role="status" hidden></p>
           </div>
 
@@ -383,6 +388,10 @@
       <button class="link-btn" type="button" id="btnShare">分享给朋友</button>
       <span>·</span>
       <a href="poster.html">海报素材</a>
+      <span>·</span>
+      <a href="https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml" target="_blank" rel="noopener">反馈问题</a>
+      <span>·</span>
+      <a href="mailto:zg1949q@qq.com">联系作者</a>
       <span>·</span>
       <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">GitHub 源码</a>
       <span>·</span>

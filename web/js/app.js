@@ -90,6 +90,8 @@ const el = {
   engineCacheState: $('#engineCacheState'),
   btnClearEngine: $('#btnClearEngine'),
   btnShare: $('#btnShare'),
+  btnShareResult: $('#btnShareResult'),
+  convErrorTip: $('#convErrorTip'),
   toast: $('#toast'),
 };
 
@@ -118,6 +120,7 @@ const state = {
   converting: false,
   autoPending: false,
   autoDone: false,
+  autoDownloadTimer: 0,
   result: null,
   resultUrls: [],
   batchToken: 0,
@@ -234,6 +237,40 @@ function initTarget() {
 
 // ---------- 文件入口 ----------
 
+function browserRuntimeIssue() {
+  if (typeof WebAssembly !== 'object' || typeof WebAssembly.instantiate !== 'function' || typeof Worker !== 'function') {
+    return '转换引擎需要 WebAssembly 和 Web Worker，当前浏览器不支持或已关闭。请换用最新版 Chrome、Edge、Safari 或 Firefox。';
+  }
+  return '';
+}
+
+function clearAutoDownloadTimer() {
+  if (state.autoDownloadTimer) {
+    clearTimeout(state.autoDownloadTimer);
+    state.autoDownloadTimer = 0;
+  }
+}
+
+function explainConvertError(e) {
+  const msg = String((e && e.message) || e || '');
+  if (/WebAssembly|Worker/i.test(msg)) {
+    return '当前浏览器缺少转换引擎需要的 WebAssembly 或 Web Worker。换用最新版 Chrome、Edge、Safari 或 Firefox 再试；微信 / 抖音内置浏览器请点右上角菜单选「在浏览器打开」。';
+  }
+  if (/引擎脚本加载失败|下载 .* 失败|Failed to fetch|NetworkError|Load failed|fetch/i.test(msg)) {
+    return '转换引擎下载或读取失败。检查网络后点「重试」；之前缓存过引擎的话，离线也能用。';
+  }
+  if (/out of memory|memory|Allocation failed|OOM|内存/i.test(msg)) {
+    return '设备内存不够。换一个更短或更小的视频，或关掉其他标签页后再试。';
+  }
+  if (/QuotaExceeded|storage|配额/i.test(msg)) {
+    return '浏览器存储空间不足。可以在下方「隐私与设置」里清除引擎缓存后再试。';
+  }
+  if (/NotReadable|EncodingError|decode/i.test(msg)) {
+    return '浏览器解码这个视频时出错。先确认它能在本机播放器里正常播放，或换一个 H.264 / HEVC 的 MP4 再试。';
+  }
+  return '';
+}
+
 function handleFiles(files) {
   const list = [...(files || [])].filter(Boolean);
   if (!list.length) return;
@@ -254,6 +291,8 @@ async function handleFile(file) {
 
   if (file.size === 0) return showError('文件是空的', '这个文件没有任何数据，可能没传完整。', '重新选一个完整的视频。');
   if (file.size > 2 * 1024 * 1024 * 1024) return showError('文件超过 2 GB', '浏览器内存装不下这么大的文件，转换会失败。', '先用相册或剪辑软件裁短一点再拖进来。');
+  const runtimeIssue = browserRuntimeIssue();
+  if (runtimeIssue) return showError('当前浏览器跑不动转换引擎', runtimeIssue, '换用最新版 Chrome、Edge、Safari 或 Firefox；微信 / 抖音内置浏览器请点右上角菜单选「在浏览器打开」。');
 
   let bytes;
   try {
@@ -318,6 +357,7 @@ function revokeThumbUrls(frames) {
 }
 
 function cleanupFile() {
+  clearAutoDownloadTimer();
   revokeResultUrls();
   if (state.probe) { try { state.probe.destroy(); } catch { /* ignore */ } state.probe = null; }
   revokeThumbUrls(state.coverFrames);
@@ -763,6 +803,7 @@ function resetConvertingUI() {
   state.progress = 0;
   state.stepRank = -1;
   el.convError.hidden = true;
+  if (el.convErrorTip) el.convErrorTip.hidden = true;
   el.convTitle.textContent = '正在转换';
   el.convSub.textContent = state.file ? state.file.name : '';
   setBar(0.02);
@@ -834,6 +875,11 @@ async function startConvert() {
     el.btnConvert.disabled = false;
     el.convError.hidden = false;
     el.convErrorText.textContent = `转换失败：${e && e.message ? e.message : e}`;
+    const tip = explainConvertError(e);
+    if (el.convErrorTip) {
+      el.convErrorTip.textContent = tip;
+      el.convErrorTip.hidden = !tip;
+    }
   }
 }
 
@@ -875,6 +921,7 @@ function startBatch(files) {
   const token = ++state.batchToken;
   state.batchRunning = true;
   el.btnBatchReset.disabled = false;
+  el.btnBatchReset.textContent = '取消剩余';
   el.fileInput.value = '';
   el.bTitle.textContent = `${files.length} 个视频`;
   el.bMeta.textContent = `每个默认取 3 秒、自动挑封面；输出${state.target === 'android' ? ' Android 动态照片（MP.jpg）' : ' Apple 实况照片（.pvt.zip）'}，转完一个就能下一个。`;
@@ -887,6 +934,8 @@ function startBatch(files) {
 async function convertOneForBatch(it, token) {
   const file = it.file;
   it.statusEl.textContent = '正在读视频信息…';
+  const runtimeIssue = browserRuntimeIssue();
+  if (runtimeIssue) throw new Error(runtimeIssue);
   if (file.size === 0) throw new Error('文件是空的');
   if (file.size > 2 * 1024 * 1024 * 1024) throw new Error('超过 2 GB');
   let bytes;
@@ -985,6 +1034,7 @@ async function runBatch(items, token) {
       btn.type = 'button';
       btn.className = 'btn primary small';
       btn.textContent = '下载';
+      btn.setAttribute('aria-label', `下载 ${res.outName}`);
       btn.addEventListener('click', () => downloadBlob(res.outBytes, res.outName, res.outMime));
       it.actEl.innerHTML = '';
       it.actEl.appendChild(btn);
@@ -1001,6 +1051,7 @@ async function runBatch(items, token) {
   if (token === state.batchToken) {
     state.batchRunning = false;
     el.btnBatchReset.disabled = false;
+    el.btnBatchReset.textContent = '换一批';
     engineCached = true;
     refreshEngineCacheUI();
     const saveHint = state.target === 'android' ? 'MP.jpg' : '.pvt.zip';
@@ -1135,6 +1186,7 @@ async function handleAppleShare(r) {
 function onSavePrimary() {
   const r = state.result;
   if (!r) return;
+  clearAutoDownloadTimer();
   if (r.target === 'apple' && isIOS()) {
     handleAppleShare(r);
     return;
@@ -1210,9 +1262,12 @@ function showResult(res) {
   showStage('result');
   alignWorkbench(true);
 
-  // 桌面只自动下载一次；手机等用户点主按钮，避免重复触发下载或打断系统分享手势
+  // 桌面只自动下载一次；手机等用户点主按钮，避免重复触发下载或打断系统分享手势。
+  // 用户在 450ms 内主动点保存时，必须取消自动下载，避免同一文件下载两份。
+  clearAutoDownloadTimer();
   if (!ios && !android) {
-    setTimeout(() => {
+    state.autoDownloadTimer = setTimeout(() => {
+      state.autoDownloadTimer = 0;
       if (state.result === res) downloadBlob(res.outBytes, res.outName, res.outMime);
     }, 450);
   }
@@ -1224,6 +1279,8 @@ function resetToPick() {
   if (state.converting) return;
   state.batchToken++;
   state.batchRunning = false;
+  el.btnBatchReset.textContent = '换一批';
+  el.btnBatchReset.disabled = false;
   stopTrickle();
   cleanupBatch();
   cleanupFile();
@@ -1342,6 +1399,8 @@ function markSponsorSeen() {
 }
 
 function hideSponsorSheet() {
+  clearTimeout(sponsorAutoTimer);
+  sponsorAutoTimer = 0;
   if (!el.sponsorSheet) return;
   el.sponsorSheet.hidden = true;
   el.sponsorSheet.classList.remove('show');
@@ -1361,7 +1420,9 @@ function maybeShowSponsorSheet() {
     sponsorAutoTimer = 0;
     if (sponsorSeen() || resultShareBusy || document.hidden) return;
     if (el.qrDialog && el.qrDialog.open) return;
-    if (!el.workbench || !el.workbench.querySelector('.stage.active')) return;
+    const active = el.workbench?.querySelector('.stage.active');
+    const stageName = active?.dataset.stage;
+    if (stageName !== 'result' && stageName !== 'batch') return;
     showSponsorSheet(false);
   }, 1600);
 }
@@ -1448,8 +1509,19 @@ el.drop.addEventListener('drop', (e) => {
   const files = [...((e.dataTransfer && e.dataTransfer.files) || [])];
   if (files.length) handleFiles(files);
 });
+el.drop.addEventListener('keydown', (e) => {
+  if (e.target !== el.drop) return;
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  el.fileInput.click();
+});
 window.addEventListener('dragover', (e) => e.preventDefault());
 window.addEventListener('drop', (e) => e.preventDefault());
+window.addEventListener('beforeunload', (e) => {
+  if (!state.converting && !state.batchRunning) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
 
 el.btnErrorBack.addEventListener('click', resetToPick);
 el.btnReset.addEventListener('click', resetToPick);
@@ -1531,12 +1603,15 @@ el.btnSavePrimary?.addEventListener('click', onSavePrimary);
 el.btnSaveFallback?.addEventListener('click', () => {
   const r = state.result;
   if (!r || r.target !== 'apple') return;
+  clearAutoDownloadTimer();
   downloadBlob(r.zipBytes, r.zipName, 'application/zip');
   setSaveStatus('已开始下载 .pvt.zip。到「文件」App 的「下载项」里找到它，再按下面步骤处理。', 'ok');
 });
 el.btnZip?.addEventListener('click', () => {
   const r = state.result;
-  if (r) downloadBlob(r.outBytes, r.outName, r.outMime);
+  if (!r) return;
+  clearAutoDownloadTimer();
+  downloadBlob(r.outBytes, r.outName, r.outMime);
 });
 el.btnJpg?.addEventListener('click', () => {
   const r = state.result;
@@ -1743,6 +1818,7 @@ initGuides();
 initTarget();
 initPWA();
 initShare(el.btnShare, el.toast);
+initShare(el.btnShareResult, el.toast);
 bootLocation();
 refreshEngineCacheUI();
 document.documentElement.classList.add('ready');

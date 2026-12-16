@@ -2,6 +2,12 @@
 
 ## 2026-12-17
 
+- 修复用户可复现的小问题：立即点保存不再触发重复下载；转换结果后点「再转一个」不会延迟弹出赞赏提示；上传区可用 Tab 聚焦并用 Enter / Space 打开；移动端页脚链接与关闭按钮触控区增大到 40–44px；转换前检查 WebAssembly / Worker，引擎下载或解码失败显示可执行提示；转换中离开页面才提示；批量转换新增「取消剩余」入口。
+- 新增反馈与分享入口：首页、原理页、海报页页脚统一增加「反馈问题」（GitHub Bug Report 模板）与「联系作者」（`mailto:zg1949q@qq.com`）；结果页保存按钮附近增加轻量「分享这个工具」；分享内容改为一句客观介绍加网站链接，优先 Web Share，不支持时复制。
+- 新增 `.github/ISSUE_TEMPLATE/bug_report.yml` 简短表单，不自动收集用户视频、照片、结果、EXIF、GPS 或路径。
+- SEO 与仓库门面：`poster.html` 移除 `noindex` 并加入 `sitemap.xml`，三个页面补齐 robots / 图片 alt / Open Graph 元数据；README 重写顶部介绍与最短使用方法并加入实际页面流程 GIF `docs/assets/livephoto-flow.gif`；优化 GitHub About 简介与 Topics，设置仓库 Social Preview。
+- 记录本轮真实问题与验证到 `docs/technical-notes.md` 第 9 节与 `docs/agent-notes.md`；Service Worker 外壳缓存升到 `livephoto-shell-v6-20261217`，引擎缓存仍为 `livephoto-engine-v2`。
+
 - 首页、原理页、海报页恢复原来的浅蓝白配色，清理硬编码暖色，重新渲染蓝白 Logo、图标与 `og-cover.png` 分享图；首页删减重复说明和首页内嵌原理折叠，安装入口与引擎缓存并入「隐私与设置」。
 - 首页主工作区下方新增紧凑的作者与赞赏区：直接展示真实微信赞赏码（点击可放大）、真实头像、`sysyqy` 与个人主页入口；转换成功提示改为主工作区下方的流式轻提示卡，每会话一次、可关闭、不挡保存。
 - 原理页目录修复：动态测量导航与移动端吸顶目录高度，点击立即高亮并按动态偏移滚动，支持目录项居中、hash 同步、刷新/前进后退、快速连点与 `prefers-reduced-motion`；保留摘要、10 节目录与论文正文。

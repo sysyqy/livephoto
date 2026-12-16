@@ -1,9 +1,9 @@
-// 分享：优先系统分享面板，不可用时复制链接并给出提示。
+// 分享：优先系统分享面板；不可用时复制「一句介绍 + 链接」并给出提示。
 export function initShare(button, toast, opts = {}) {
   if (!button) return;
-  const title = opts.title || '视频无损转实况照片 · LivePhoto';
-  const text = opts.text || '免费、免登录、不上传，把视频无损转成实况照片：';
-  const copiedMsg = opts.copiedMsg || '链接已复制，可以发给朋友了';
+  const title = opts.title || '视频转实况照片 · LivePhoto';
+  const text = opts.text || '这个网页可以把视频转换成手机实况照片';
+  const copiedMsg = opts.copiedMsg || '链接和介绍已复制，可以发给朋友了';
   let timer = 0;
   const show = (msg) => {
     if (!toast) return;
@@ -33,7 +33,8 @@ export function initShare(button, toast, opts = {}) {
     }
   };
   button.addEventListener('click', async () => {
-    const url = location.href.split('#')[0];
+    const canonical = document.querySelector('link[rel="canonical"]')?.href || '';
+    const url = opts.url || (canonical ? canonical.split('#')[0] : location.href.split('#')[0]);
     const payload = { title, text, url };
     if (typeof navigator.share === 'function') {
       try {
@@ -43,7 +44,7 @@ export function initShare(button, toast, opts = {}) {
         if (e && e.name === 'AbortError') return;
       }
     }
-    const ok = await copy(url);
+    const ok = await copy(`${text} ${url}`);
     show(ok ? copiedMsg : '复制失败，请手动复制地址栏链接');
   });
 }

@@ -352,6 +352,6 @@ initQrDialog();
 
 initShare($('#btnShare'), $('#toast'), {
   title: '转换原理：视频怎么变成实况照片 · LivePhoto',
-  text: 'Apple Live Photo 与 Android Motion Photo 1.0 的格式、封装与校验：',
-  copiedMsg: '原理页链接已复制，可以发给朋友了',
+  text: '这个页面讲 LivePhoto 的转换原理和格式边界。',
+  copiedMsg: '原理页链接和介绍已复制',
 });
