@@ -71,6 +71,10 @@ const el = {
   support: $('#support'),
   supportQr: $('#supportQr'),
   supportQrFallback: $('#supportQrFallback'),
+  supportQrBtn: $('#supportQrBtn'),
+  btnOpenQr: $('#btnOpenQr'),
+  qrDialog: $('#qrDialog'),
+  qrDialogClose: $('#qrDialogClose'),
   cacheRow: $('.cache-row'),
   engineCacheState: $('#engineCacheState'),
   btnClearEngine: $('#btnClearEngine'),
@@ -1106,28 +1110,53 @@ function initFolds() {
   });
 }
 
-// ---------- 赞赏码：区块始终显示；图片放进来就切到二维码 ----------
+// ---------- 赞赏码：区块始终显示；按钮或点击二维码放大 ----------
 
 function initSponsor() {
   if (!el.support) return;
   el.support.hidden = false;
   const img = el.supportQr;
   const fb = el.supportQrFallback;
+  const dialog = el.qrDialog;
+  const openers = [el.btnOpenQr, el.supportQrBtn].filter(Boolean);
   if (!img || !fb) return;
   const lead = $('#supportLead');
   const caption = $('#supportCaption');
   const showImg = () => {
     img.hidden = false;
     fb.hidden = true;
-    if (caption) caption.hidden = false;
-    if (lead) lead.textContent = '工具免费。觉得好用，可以微信扫码赞赏，金额随意。';
+    if (caption) { caption.hidden = false; caption.textContent = '点图放大'; }
+    if (lead) lead.textContent = '工具免费。觉得做得好的话，可以微信扫码支持一下，1 元、5 元、10 元都行，金额随意。';
+    openers.forEach((b) => { b.disabled = false; });
   };
   const showFallback = () => {
     img.hidden = true;
     fb.hidden = false;
     if (caption) caption.hidden = true;
-    if (lead) lead.textContent = '工具免费。赞赏码还在准备，先把 LivePhoto 分享给需要的人就行。';
+    if (lead) lead.textContent = '工具免费。赞赏码加载失败，刷新页面再试，或者先把 LivePhoto 分享给需要的人。';
+    openers.forEach((b) => { b.disabled = true; });
   };
+  const openDialog = () => {
+    if (!dialog) return;
+    if (typeof dialog.showModal === 'function') {
+      if (!dialog.open) dialog.showModal();
+    } else {
+      dialog.setAttribute('open', '');
+    }
+    document.documentElement.classList.add('qr-open');
+  };
+  const closeDialog = () => {
+    if (!dialog) return;
+    if (typeof dialog.close === 'function' && dialog.open) dialog.close();
+    else dialog.removeAttribute('open');
+    document.documentElement.classList.remove('qr-open');
+  };
+  openers.forEach((b) => b.addEventListener('click', openDialog));
+  if (dialog) {
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) closeDialog(); });
+    dialog.addEventListener('close', () => document.documentElement.classList.remove('qr-open'));
+  }
+  el.qrDialogClose?.addEventListener('click', closeDialog);
   if (!img.getAttribute('src')) { showFallback(); return; }
   img.addEventListener('load', showImg);
   img.addEventListener('error', showFallback);

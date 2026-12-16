@@ -69,6 +69,7 @@
     <nav class="nav-links" aria-label="页面导航">
       <a href="#howto">怎么用</a>
       <a href="paper.html">原理</a>
+      <a href="#support">赞赏</a>
       <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">GitHub</a>
     </nav>
   </div>
@@ -78,6 +79,24 @@
   <section class="hero">
     <h1>视频无损转<span class="hero-em">实况照片</span></h1>
     <p class="lead">选一段视频，自动留 4 秒、挑最清楚的封面。</p>
+  </section>
+
+  <section class="support" id="support" aria-label="赞赏作者">
+    <figure class="support-qr" id="supportQrWrap">
+      <button class="support-qr-btn" id="supportQrBtn" type="button" aria-label="放大查看 sysyqy 的微信赞赏码">
+        <img id="supportQr" src="assets/sponsor-wechat.png" alt="sysyqy 的微信赞赏码" width="510" height="510" decoding="async">
+        <span class="support-placeholder" id="supportQrFallback" hidden>
+          <span class="support-seal">赞</span>
+          <span class="support-placeholder-text">赞赏码加载失败</span>
+        </span>
+      </button>
+      <figcaption id="supportCaption">点图放大</figcaption>
+    </figure>
+    <div class="support-copy">
+      <h2>赞赏作者</h2>
+      <p id="supportLead">工具免费。觉得做得好的话，可以微信扫码支持一下，1 元、5 元、10 元都行，金额随意。</p>
+    </div>
+    <button class="btn ghost small support-open" type="button" id="btnOpenQr">打开赞赏码</button>
   </section>
 
   <section class="workbench" id="workbench" aria-live="polite">
@@ -357,22 +376,17 @@
     </details>
 
   </section>
-
-  <section class="support" id="support" aria-label="赞赏作者">
-    <div class="support-copy">
-      <h2>请作者喝杯咖啡</h2>
-      <p id="supportLead">工具免费。赞赏码还在准备，先把 LivePhoto 分享给需要的人就行。</p>
-    </div>
-    <figure class="support-qr" id="supportQrWrap">
-      <img id="supportQr" alt="微信赞赏码" hidden>
-      <div class="support-placeholder" id="supportQrFallback">
-        <span class="support-seal">赞</span>
-        <span class="support-placeholder-text">赞赏码还没放上来</span>
-      </div>
-      <figcaption id="supportCaption" hidden>微信扫一扫</figcaption>
-    </figure>
-  </section>
 </main>
+
+<dialog class="qr-dialog" id="qrDialog" aria-labelledby="qrDialogTitle">
+  <div class="qr-dialog-inner">
+    <button class="qr-close" id="qrDialogClose" type="button" aria-label="关闭赞赏码">×</button>
+    <h2 id="qrDialogTitle">sysyqy 的赞赏码</h2>
+    <p class="qr-dialog-quote">“觉得做得好的话可以支持一下，谢谢！”</p>
+    <img class="qr-dialog-img" src="assets/sponsor-wechat.png" alt="sysyqy 的微信赞赏码大图" width="510" height="510">
+    <p class="qr-dialog-hint">打开微信「扫一扫」识别，或长按图片识别。1 元、5 元、10 元都行，金额随意，不影响任何功能。</p>
+  </div>
+</dialog>
 
 <footer class="footer">
   <div class="footer-inner">
@@ -382,6 +396,8 @@
       <a href="paper.html">原理与论文</a>
       <span>·</span>
       <button class="link-btn" type="button" id="btnShare">分享给朋友</button>
+      <span>·</span>
+      <a href="#support">赞赏</a>
       <span>·</span>
       <a href="#privacy">隐私</a>
       <span>·</span>
