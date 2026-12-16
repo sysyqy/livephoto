@@ -152,4 +152,4 @@
 
 **验证结果**：本地 8127 端口（`staging_v6`）自动化回归（桌面 1440×900 与手机 390×844、320×568）：键盘 Enter 与 Space 均能打开文件选择；选文件与结果阶段 `beforeunload` 不触发，转换中触发；立即点击保存和等待自动下载时下载次数均为 1；结果页出现后立即「再转一个」等待后 `#sponsorSheet.hidden=true`，正常结果页仍只显示一次并可关闭；WebAssembly 被移除时标题显示「当前浏览器跑不动转换引擎」并给出浏览器建议；拦截引擎请求时显示「转换引擎下载或读取失败」与重试按钮；批量混合 1 个损坏 MP4 + 1 个正常 MP4 时，损坏项报「不是 MP4 / MOV，读不出视频轨」，正常项仍输出 `.pvt.zip`，批量中按钮为「取消剩余」，取消后回到选文件阶段、队列清空、按钮恢复「换一批」；390 宽度页脚 9 个链接高度均为 44px，作者链接 40px；320 宽度 `scrollWidth=320` 无横向溢出；三个页面 `robots`、canonical、og:image 与页脚反馈 / 邮箱链接检查通过；PWA 回归确认缓存键只有 `livephoto-shell-v6-20261217`、外壳 38 项，旧外壳 / 旧引擎缓存在激活时清除，离线首页、原理页与海报页均可打开；全部测试无控制台错误（海报页 GitHub 未登录 API 403 属预期回退，测试脚本单独过滤）。
 
-**限制与后续**：未做真机验证（iPhone / Android 导入、PWA 安装、系统分享面板）；GitHub Social Preview 与仓库元数据通过 GitHub CLI / 网页设置，不在页面代码内；分享卡的更换由各平台缓存决定。
+**限制与后续**：未做真机验证（iPhone / Android 导入、PWA 安装、系统分享面板）；仓库 About 与 Topics 已通过 GitHub CLI 更新，GitHub 未提供 Social Preview 上传 API，需在仓库 Settings → Social preview 手动上传 `web/assets/og-cover.png`（1200×630）；分享卡的更换由各平台缓存决定。
