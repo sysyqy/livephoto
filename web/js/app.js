@@ -48,7 +48,11 @@ const el = {
   rTitle: $('#rTitle'),
   rSub: $('#rSub'),
   rChecks: $('#rChecks'),
-  btnShare: $('#btnShare'),
+  rChecksSummary: $('#checksSummary'),
+  saveIos: $('#saveIos'),
+  saveIosNote: $('#saveIosNote'),
+  saveDesktop: $('#saveDesktop'),
+  s2zip: $('#s2zip'),
   btnZip: $('#btnZip'),
   btnJpg: $('#btnJpg'),
   btnMov: $('#btnMov'),
@@ -301,6 +305,15 @@ function withThumbLock(task) {
   return run;
 }
 
+// 手机屏幕：解不了画面的回退路径要少抽几帧，单线程 wasm 逐帧解码很慢
+function smallScreen() {
+  return (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) <= 500) || window.matchMedia('(max-width: 640px)').matches;
+}
+
+function isIOS() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
 // 优先用 <video> 抽帧；它解不了（比如没装 HEVC 解码器的桌面 Chromium）就换成本地引擎
 async function extractThumbs(opts) {
   return withThumbLock(async () => {
@@ -311,7 +324,7 @@ async function extractThumbs(opts) {
       } catch {
         if (state.probe) { try { state.probe.destroy(); } catch { /* ignore */ } }
         state.probe = null;
-        opts = { ...opts, count: Math.min(opts.count, 10) };
+        opts = { ...opts, count: Math.min(opts.count, smallScreen() ? 4 : 10) };
       }
     }
     if (!state.file) throw new Error('cancelled');
@@ -549,7 +562,8 @@ function downloadBlob(data, filename, type) {
   a.style.display = 'none';
   document.body.appendChild(a);
   a.click();
-  setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 15000);
+  // 大文件在手机上可能要下载一阵，5 分钟后再回收 blob URL
+  setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 300000);
 }
 
 function showResult(res) {
@@ -559,7 +573,7 @@ function showResult(res) {
   state.resultUrls.push(jpgUrl);
   el.rCover.src = jpgUrl;
 
-  el.rMeta.innerHTML = `封面 ${res.coverWidth}×${res.coverHeight} · JPG ${humanBytes(res.jpgBytes.length)} · MOV ${humanBytes(res.movBytes.length)} · 片段 ${res.outDuration.toFixed(2)} 秒<br>配对编号 ${esc(res.uuid)}`;
+  el.rMeta.textContent = `封面 ${res.coverWidth}×${res.coverHeight} · JPG ${humanBytes(res.jpgBytes.length)} · MOV ${humanBytes(res.movBytes.length)} · 片段 ${res.outDuration.toFixed(2)} 秒`;
 
   const list = el.rChecks;
   list.innerHTML = '';
@@ -569,67 +583,28 @@ function showResult(res) {
     li.innerHTML = `<span class="chk-dot" aria-hidden="true"></span><span class="chk-text"><span class="chk-label">${esc(c.label)}</span><span class="chk-detail">${esc(c.detail || '')}</span></span>`;
     list.appendChild(li);
   }
-  const allOk = res.checks.every((c) => c.ok);
-  el.rTitle.textContent = allOk ? '转好了，自检全部通过' : '转好了，有项目没通过';
+  const failed = res.checks.filter((c) => !c.ok).length;
+  el.rChecksSummary.textContent = failed ? `自检明细（${failed} 项没通过）` : `自检明细（${res.checks.length} 项）`;
 
-  // 分享面板（iPhone 上最接近“一键存相册”的方式）
-  let shareFiles = null;
-  try {
-    shareFiles = [
-      new File([res.jpgBytes], res.baseName + '.JPG', { type: 'image/jpeg' }),
-      new File([res.movBytes], res.baseName + '.MOV', { type: 'video/quicktime' }),
-    ];
-  } catch { shareFiles = null; }
-  let canShare = false;
-  if (shareFiles && typeof navigator.share === 'function' && typeof navigator.canShare === 'function') {
-    try { canShare = navigator.canShare({ files: shareFiles }); } catch { canShare = false; }
-  }
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const sharePrimary = canShare && isIOS;
-  const shareDoneText = '已交给系统面板：点「存储 2 项」，再打开照片 App，在「最近项目」里按住封面。';
-
-  if (sharePrimary) {
-    el.rSub.textContent = '已经在本机转好了。点「存进相册（分享）」，在系统面板里选「存储 2 项」就进相册了。';
-  } else {
-    el.rSub.textContent = `ZIP（${humanBytes(res.zipBytes.length)}）已生成，下载应该已经自动开始了；没反应就点下面的按钮。`;
-  }
-
-  if (canShare) {
-    el.btnShare.hidden = false;
-    el.btnShare.disabled = false;
-    el.btnShare.textContent = sharePrimary ? '存进相册（分享）' : '分享到其他 App';
-    el.btnShare.className = 'btn big ' + (sharePrimary ? 'primary' : 'ghost');
-    el.btnShare.onclick = async () => {
-      try {
-        await navigator.share({ files: shareFiles, title: '实况照片' });
-        el.rSub.textContent = shareDoneText;
-      } catch (e) {
-        if (e && e.name === 'AbortError') return;
-        el.btnShare.textContent = '分享没成功，改用 ZIP';
-      }
-    };
-  } else {
-    el.btnShare.hidden = true;
-  }
-  el.btnZip.className = 'btn big ' + (sharePrimary ? 'ghost' : 'primary');
-  el.btnZip.textContent = sharePrimary ? '下载 ZIP（备用）' : '下载 ZIP（JPG + MOV）';
+  const ios = isIOS();
+  el.rTitle.textContent = '转好了';
+  el.s2zip.textContent = res.zipName;
+  $$('.pvt-name').forEach((n) => { n.textContent = res.pvtName; });
+  el.saveIos.hidden = !ios;
+  el.saveIosNote.hidden = !ios;
+  el.saveDesktop.hidden = ios;
+  el.rSub.textContent = ios
+    ? '文件只在本机，按下面三步存进相册。'
+    : `ZIP（${humanBytes(res.zipBytes.length)}）已自动下载；没反应就点下面的按钮。`;
+  el.btnZip.textContent = ios ? '下载实况照片' : '再下载一次';
 
   showStage('result');
 
-  if (sharePrimary) {
-    // 转完直接试着拉起系统分享面板，少点一下。Safari 要是觉得这时候不算用户操作、不肯弹，按钮还在那儿
-    setTimeout(async () => {
-      if (state.result !== res) return;
-      try {
-        await navigator.share({ files: shareFiles, title: '实况照片' });
-        if (state.result === res) el.rSub.textContent = shareDoneText;
-      } catch { /* 没弹出来就让用户自己点按钮 */ }
-    }, 280);
-  } else {
-    // 自动下载 ZIP；iPhone 走分享面板时不往「文件」里多丢一个 ZIP
+  // 桌面自动下载；iPhone 上要用户自己点按钮，Safari 才肯把文件存进「文件」App
+  if (!ios) {
     setTimeout(() => {
-      if (state.result === res) downloadBlob(res.zipBytes, res.baseName + '.zip', 'application/zip');
-    }, 500);
+      if (state.result === res) downloadBlob(res.zipBytes, res.zipName, 'application/zip');
+    }, 450);
   }
 }
 
@@ -712,7 +687,7 @@ el.strip.addEventListener('click', (e) => {
 
 el.btnZip.addEventListener('click', () => {
   const r = state.result;
-  if (r) downloadBlob(r.zipBytes, r.baseName + '.zip', 'application/zip');
+  if (r) downloadBlob(r.zipBytes, r.zipName, 'application/zip');
 });
 el.btnJpg.addEventListener('click', () => {
   const r = state.result;
@@ -722,6 +697,19 @@ el.btnMov.addEventListener('click', () => {
   const r = state.result;
   if (r) downloadBlob(r.movBytes, r.baseName + '.MOV', 'video/quicktime');
 });
+
+// 折叠区：导航链条点过去时，把对应的那一块展开
+function openFold(hash) {
+  const id = String(hash || '').replace(/^#/, '');
+  if (!id) return;
+  const node = document.getElementById(id);
+  if (node && node.tagName === 'DETAILS') node.open = true;
+}
+window.addEventListener('hashchange', () => openFold(location.hash));
+document.querySelectorAll('a[href^="#"]').forEach((a) => {
+  a.addEventListener('click', () => openFold(a.getAttribute('href')));
+});
+openFold(location.hash);
 
 window.addEventListener('pagehide', () => {
   cleanupFile();

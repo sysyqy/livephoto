@@ -264,16 +264,29 @@ export async function convert({ file, analysis, keyStart, length, coverTime, pro
       });
     }
 
-    // 6. 打包
-    report('zip', '打包 ZIP（JPG + MOV）', 0.9);
+    // 6. 打包：先做成 Apple 的 .pvt 实况照片包（目录里是同名 JPG + MOV + metadata.plist），再套一层 ZIP。
+    // 只有以 .pvt 包整体导入，照片 App 才会把它认成一张实况照片；JPG 和 MOV 分开存只会得到一张图 + 一段视频。
+    report('zip', '打包实况照片（.pvt.zip）', 0.9);
+    const pvtDir = baseName + '.pvt';
+    const plist = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PFVideoComplementMetadataVersionKey</key>
+	<string>1</string>
+</dict>
+</plist>
+`;
     const zipBytes = zipStore([
-      { name: baseName + '.JPG', data: jpgBytes },
-      { name: baseName + '.MOV', data: movBytes },
+      { name: pvtDir + '/', data: new Uint8Array(0), dir: true },
+      { name: `${pvtDir}/${baseName}.JPG`, data: jpgBytes },
+      { name: `${pvtDir}/${baseName}.MOV`, data: movBytes },
+      { name: `${pvtDir}/metadata.plist`, data: new TextEncoder().encode(plist) },
     ], now);
 
     report('done', '完成', 1);
     return {
-      uuid, baseName, movBytes, jpgBytes, zipBytes, coverWidth: cover.width, coverHeight: cover.height,
+      uuid, baseName, pvtName: pvtDir, zipName: baseName + '.pvt.zip', movBytes, jpgBytes, zipBytes, coverWidth: cover.width, coverHeight: cover.height,
       coverSource, coverTime: keyStart + stillTime, stillTime, outDuration, clipStart: keyStart, clipLength: length,
       checks, inspect: insp, outAnalysis, capture, gps,
     };

@@ -24,21 +24,42 @@ function waitEvent(target, okEvents, errEvents, timeoutMs) {
   });
 }
 
+// 等一帧真正被呈现出来，再让 canvas 去画。iOS Safari 在 seeked 刚触发那一下画出来的经常是空画布
+function nextFrame(video, timeoutMs = 160) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => { if (!done) { done = true; resolve(); } };
+    if (typeof video.requestVideoFrameCallback === 'function') {
+      try { video.requestVideoFrameCallback(finish); } catch { requestAnimationFrame(() => requestAnimationFrame(finish)); }
+    } else {
+      requestAnimationFrame(() => requestAnimationFrame(finish));
+    }
+    setTimeout(finish, timeoutMs);
+  });
+}
+
 export class VideoProbe {
   constructor(file) {
     this.url = URL.createObjectURL(file);
     const v = document.createElement('video');
     v.src = this.url;
     v.muted = true;
+    v.defaultMuted = true;
+    v.volume = 0;
     v.playsInline = true;
+    v.setAttribute('playsinline', '');
+    v.setAttribute('webkit-playsinline', '');
     v.preload = 'auto';
     v.crossOrigin = 'anonymous';
-    v.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+    // iOS 对 display:none 或移出屏幕的视频不肯解码画面，所以放在视口角落，缩成 2×2、几乎透明
+    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1';
     document.body.appendChild(v);
     this.video = v;
     this.duration = 0;
     this.width = 0;
     this.height = 0;
+    this.warmed = false;
+    this.hasFrame = false;
   }
 
   async ready() {
@@ -50,6 +71,7 @@ export class VideoProbe {
     this.width = v.videoWidth;
     this.height = v.videoHeight;
     if (!this.width || !this.height) throw new Error('video-element-error');
+    await this.warmUp();
     // 有些浏览器要真正解出一帧后 seek 才可靠
     try {
       await this.seek(Math.min(0.05, this.duration / 2));
@@ -57,14 +79,53 @@ export class VideoProbe {
     return this;
   }
 
+  // 先 muted 播放一下再暂停：iOS 上这样才会启动硬解，之后的 seek 和 drawImage 才拿得到画面
+  async warmUp() {
+    if (this.warmed) return;
+    this.warmed = true;
+    const v = this.video;
+    try {
+      const p = v.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+      await waitEvent(v, ['playing', 'timeupdate'], ['error'], 1500).catch(() => {});
+      try { v.pause(); } catch { /* ignore */ }
+      if (v.currentTime > 0.001) {
+        const q = waitEvent(v, ['seeked'], ['error'], 1500).catch(() => {});
+        try { v.currentTime = 0; } catch { /* ignore */ }
+        await q;
+      }
+      await nextFrame(v);
+    } catch { /* 预热失败不致命，后面每帧还会重试 */ }
+  }
+
   async seek(t) {
     const v = this.video;
     const target = Math.max(0, Math.min(t, Math.max(0, this.duration - 0.02)));
-    if (Math.abs(v.currentTime - target) < 0.005 && v.readyState >= 2) return;
-    const p = waitEvent(v, ['seeked'], ['error'], 6000);
-    v.currentTime = target;
+    if (this.hasFrame && Math.abs(v.currentTime - target) < 0.005 && v.readyState >= 2 && !v.seeking) return;
+    if (v.seeking) {
+      // 上一次 seek 还没落地就直接改时间点，Safari 容易再也不发 seeked
+      await waitEvent(v, ['seeked'], ['error'], 2000).catch(() => {});
+    }
+    const p = waitEvent(v, ['seeked'], ['error'], 4000);
+    try { v.currentTime = target; } catch { /* ignore */ }
     await p;
-    if (v.readyState < 2) await waitEvent(v, ['loadeddata'], ['error'], 3000);
+    if (v.readyState < 2) await waitEvent(v, ['loadeddata'], ['error'], 2500);
+    await nextFrame(v);
+    this.hasFrame = true;
+  }
+
+  // 抽到的画面是空的时候用：真播一下把解码器叫醒，再回到同一时间点重抓
+  async recover(t) {
+    const v = this.video;
+    try {
+      const p = v.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+      await waitEvent(v, ['playing', 'timeupdate'], ['error'], 700).catch(() => {});
+      try { v.pause(); } catch { /* ignore */ }
+    } catch { /* ignore */ }
+    await new Promise((r) => setTimeout(r, 80));
+    this.hasFrame = false;
+    await this.seek(t);
   }
 
   grabCanvas(maxW) {
@@ -125,6 +186,20 @@ export function scoreCanvas(canvas) {
   return scorePixels(data, canvas.width, canvas.height);
 }
 
+// seek 到 t、抓一帧、打分；抓出来是空画布就 recover 一次再抓
+async function grabScored(probe, t, maxW) {
+  await probe.seek(t);
+  let c = probe.grabCanvas(maxW);
+  let s = scoreCanvas(c);
+  if (s.mean <= 0.5) {
+    c.width = 1; c.height = 1;
+    await probe.recover(t);
+    c = probe.grabCanvas(maxW);
+    s = scoreCanvas(c);
+  }
+  return { c, s };
+}
+
 // 用 <video> 在 [start, start+length] 里取 count 帧：评分 + 缩略图
 export function probeWindow(probe, opts) {
   return withProbeLock(() => probeWindowInner(probe, opts));
@@ -136,14 +211,16 @@ async function probeWindowInner(probe, { start, length, count = 10, thumbW = 160
   const to = start + length - margin;
   const frames = [];
   let anyPixel = false;
+  let blankRun = 0;
   for (let i = 0; i < count; i++) {
     const t = count === 1 ? start + length / 2 : from + ((to - from) * i) / (count - 1);
-    await probe.seek(t);
-    const c = probe.grabCanvas(thumbW);
-    const s = scoreCanvas(c);
-    if (s.mean > 0.5) anyPixel = true;
+    const { c, s } = await grabScored(probe, t, thumbW);
+    if (s.mean > 0.5) { anyPixel = true; blankRun = 0; } else blankRun++;
+    // 连续几帧都是空的就别一帧帧耗下去了，直接交给上层换 ffmpeg
+    if (!anyPixel && blankRun >= 3) { c.width = 1; c.height = 1; throw new Error('video-element-black'); }
     frames.push({ t, thumb: c.toDataURL('image/jpeg', 0.62), ...s });
     c.width = 1; c.height = 1;
+    await new Promise((r) => setTimeout(r, 0));
   }
   if (!anyPixel) throw new Error('video-element-black');
   let best = 0;
@@ -157,9 +234,8 @@ export function probeCoverJpeg(probe, t, maxSide = 4096) {
 }
 
 async function probeCoverInner(probe, t, maxSide = 4096) {
-  await probe.seek(t);
-  let side = Math.max(probe.width, probe.height);
-  const c = probe.grabCanvas(Math.min(maxSide, side));
+  const side = Math.min(maxSide, Math.max(probe.width, probe.height));
+  const { c } = await grabScored(probe, t, side);
   const blob = await new Promise((resolve, reject) => {
     c.toBlob((b) => (b ? resolve(b) : reject(new Error('封面编码失败'))), 'image/jpeg', 0.96);
   });
@@ -171,16 +247,27 @@ async function probeCoverInner(probe, t, maxSide = 4096) {
 
 // ---- ffmpeg.wasm 回退路径 ----
 
+// 一次解码出一串缩略图（fps 滤镜按固定间隔吐帧），比每帧单独 -ss 快得多
 export async function ffmpegThumbs(ff, exec, readBinary, input, { start, length, count, thumbW }, onStep) {
   const { safeDelete } = await import('./ffmpeg.js');
+  const span = Math.max(0.1, length);
+  const n = Math.max(1, Math.round(count));
+  const fps = n / span;
+  const files = [];
+  for (let i = 0; i < n + 2; i++) files.push(`th${String(i + 1).padStart(2, '0')}.jpg`);
+  for (const f of files) await safeDelete(ff, f);
+  await exec(ff, [
+    '-hide_banner', '-y',
+    '-ss', start.toFixed(3), '-t', span.toFixed(3), '-i', input,
+    '-vf', `fps=${fps.toFixed(4)},scale=${thumbW}:-2`,
+    '-q:v', '5', 'th%02d.jpg',
+  ]);
   const frames = [];
-  for (let i = 0; i < count; i++) {
-    const t = count === 1 ? start + length / 2 : start + Math.min(0.1, length * 0.05) + ((length - 2 * Math.min(0.1, length * 0.05)) * i) / (count - 1);
-    const name = `th${i}.jpg`;
-    await safeDelete(ff, name);
-    await exec(ff, ['-hide_banner', '-ss', t.toFixed(3), '-i', input, '-frames:v', '1', '-vf', `scale=${thumbW}:-2`, '-q:v', '5', name]);
-    const bytes = await readBinary(ff, name);
-    await safeDelete(ff, name);
+  for (let i = 0; i < files.length; i++) {
+    let bytes;
+    try { bytes = await readBinary(ff, files[i]); } catch { break; }
+    await safeDelete(ff, files[i]);
+    if (!bytes || !bytes.length) break;
     const blob = new Blob([bytes], { type: 'image/jpeg' });
     const img = await loadImage(blob);
     const c = document.createElement('canvas');
@@ -189,9 +276,12 @@ export async function ffmpegThumbs(ff, exec, readBinary, input, { start, length,
     ctx.drawImage(img, 0, 0);
     const { data } = ctx.getImageData(0, 0, c.width, c.height);
     const s = scorePixels(data, c.width, c.height);
+    const t = start + (i + 0.5) / fps;
     frames.push({ t, thumb: URL.createObjectURL(blob), blob, ...s });
-    onStep?.(i + 1, count);
+    onStep?.(i + 1, files.length);
   }
+  for (const f of files) await safeDelete(ff, f);
+  if (!frames.length) throw new Error('本地引擎没抽出画面');
   let best = 0;
   for (let i = 1; i < frames.length; i++) if (frames[i].score > frames[best].score) best = i;
   return { frames, best };
@@ -199,14 +289,25 @@ export async function ffmpegThumbs(ff, exec, readBinary, input, { start, length,
 
 export async function ffmpegCoverJpeg(ff, exec, readBinary, input, t) {
   const { safeDelete } = await import('./ffmpeg.js');
-  const name = 'cover_full.jpg';
+  // 这个 ffmpeg.wasm 构建里 mjpeg 编码大图会崩（memory access out of bounds），
+  // 所以让 ffmpeg 出 PNG，再用浏览器自己的 JPEG 编码器压回 JPG。
+  const name = 'cover_full.png';
   await safeDelete(ff, name);
-  await exec(ff, ['-hide_banner', '-ss', t.toFixed(3), '-i', input, '-frames:v', '1', '-q:v', '1', name]);
+  await exec(ff, ['-hide_banner', '-y', '-ss', t.toFixed(3), '-i', input, '-frames:v', '1', name]);
   const bytes = await readBinary(ff, name);
   await safeDelete(ff, name);
-  const blob = new Blob([bytes], { type: 'image/jpeg' });
+  const blob = new Blob([bytes], { type: 'image/png' });
   const img = await loadImage(blob);
-  return { bytes, width: img.naturalWidth, height: img.naturalHeight };
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  c.getContext('2d').drawImage(img, 0, 0);
+  const jpg = await new Promise((resolve, reject) => {
+    c.toBlob((b) => (b ? resolve(b) : reject(new Error('封面编码失败'))), 'image/jpeg', 0.95);
+  });
+  const out = new Uint8Array(await jpg.arrayBuffer());
+  const result = { bytes: out, width: c.width, height: c.height };
+  c.width = 1; c.height = 1;
+  return result;
 }
 
 function loadImage(blob) {

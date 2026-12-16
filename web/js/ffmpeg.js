@@ -92,11 +92,16 @@ export async function exec(ff, args) {
   const logs = [];
   const listener = ({ message }) => { logs.push(message); if (logs.length > 40) logs.shift(); };
   ff.on('log', listener);
+  const tail = () => logs.filter((l) => l && !l.startsWith('frame=') && !l.startsWith('size=')).slice(-3).join(' / ');
   try {
-    const code = await ff.exec(args);
+    let code;
+    try {
+      code = await ff.exec(args);
+    } catch (e) {
+      throw new Error(`${e && e.message ? e.message : e}${tail() ? '：' + tail() : ''}`);
+    }
     if (code !== 0) {
-      const tail = logs.filter((l) => l && !l.startsWith('frame=') && !l.startsWith('size=')).slice(-3).join(' / ');
-      throw new Error(tail || `ffmpeg 退出码 ${code}`);
+      throw new Error(tail() || `ffmpeg 退出码 ${code}`);
     }
   } finally {
     ff.off('log', listener);

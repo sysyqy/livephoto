@@ -24,7 +24,7 @@ function dosDateTime(d) {
 }
 
 /**
- * @param {{name:string, data:Uint8Array}[]} entries
+ * @param {{name:string, data:Uint8Array, dir?:boolean}[]} entries
  * @param {Date} [when]
  * @returns {Uint8Array}
  */
@@ -67,6 +67,7 @@ export function zipStore(entries, when = new Date()) {
     cv.setUint32(20, size, true);
     cv.setUint32(24, size, true);
     cv.setUint16(28, name.length, true);
+    if (e.dir) cv.setUint32(38, 0x10, true); // DOS 目录属性，iOS「文件」App 解压后才会显示成文件夹
     cv.setUint32(42, offset, true);
     central.set(name, 46);
     centrals.push(central);
