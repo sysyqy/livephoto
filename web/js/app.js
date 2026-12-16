@@ -2,6 +2,7 @@ import { analyzeSource, parseIso6709 } from './mp4.js';
 import { VideoProbe, probeWindow, ffmpegThumbs } from './cover.js';
 import { convert, resolveClip, resolveCaptureTime } from './pipeline.js';
 import { getFFmpeg, exec, readBinary, safeDelete, engineCacheInfo, clearEngineCache } from './ffmpeg.js';
+import { initShare } from './share.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -68,6 +69,8 @@ const el = {
   cacheRow: $('.cache-row'),
   engineCacheState: $('#engineCacheState'),
   btnClearEngine: $('#btnClearEngine'),
+  btnShare: $('#btnShare'),
+  toast: $('#toast'),
 };
 
 const state = {
@@ -778,6 +781,7 @@ function startBatch(files) {
   showStage('batch');
   const token = ++state.batchToken;
   state.batchRunning = true;
+  el.btnBatchReset.disabled = true;
   el.fileInput.value = '';
   el.bTitle.textContent = `${files.length} 个视频`;
   el.bMeta.textContent = '每个默认取 4 秒、自动挑封面，转完一个就能下一个。';
@@ -893,6 +897,7 @@ async function runBatch(items, token) {
   }
   if (token === state.batchToken) {
     state.batchRunning = false;
+    el.btnBatchReset.disabled = false;
     engineCached = true;
     refreshEngineCacheUI();
     el.bMeta.textContent = failCount
@@ -967,7 +972,7 @@ function showResult(res) {
 }
 
 function resetToPick() {
-  if (state.converting) return;
+  if (state.converting || state.batchRunning) return;
   state.batchToken++;
   state.batchRunning = false;
   cleanupBatch();
@@ -1018,22 +1023,46 @@ function toggleFold(details, force) {
 
 function setFoldOpen(details, open, instant) {
   if (!details) return;
+  const want = !!open;
   if (instant) {
     if (details._anim) { try { details._anim.cancel(); } catch { /* ignore */ } details._anim = null; }
     details._wantOpen = undefined;
     details.classList.remove('animating');
-    details.open = !!open;
+    details.open = want;
     return;
   }
-  if (details.open !== !!open || details._wantOpen !== undefined) toggleFold(details, open);
+  // 已经是目标状态（包含正在展开/收起的动画）就不重新启动，避免导航点击时动画被打断重来
+  const current = details._wantOpen !== undefined ? details._wantOpen : details.open;
+  if (current === want) return;
+  toggleFold(details, want);
 }
 
-// 折叠区：导航链条点过去时，把对应的那一块展开
+// 折叠区：导航链条点过去时，把对应的那一块展开，并把位置对齐到固定导航下方
 function openFold(hash, instant) {
   const id = String(hash || '').replace(/^#/, '');
   if (!id) return;
   const node = document.getElementById(id);
   if (node && node.tagName === 'DETAILS') setFoldOpen(node, true, instant);
+}
+
+function scrollFoldIntoPlace(node, smooth) {
+  if (!node) return;
+  let behavior = 'auto';
+  if (smooth) behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  try { node.scrollIntoView({ behavior, block: 'start' }); } catch { /* ignore */ }
+}
+
+function openFoldAnchor(hash, smooth) {
+  const id = String(hash || '').replace(/^#/, '');
+  if (!id) return;
+  const node = document.getElementById(id);
+  if (!node || node.tagName !== 'DETAILS') {
+    openFold(hash, false);
+    return;
+  }
+  // 先同步展开再滚动，否则浏览器按展开前的页面高度算最大滚动位置，目标会被截在半路
+  setFoldOpen(node, true, true);
+  scrollFoldIntoPlace(node, smooth);
 }
 
 function initFolds() {
@@ -1176,17 +1205,39 @@ el.btnClearEngine?.addEventListener('click', async () => {
   }
 });
 
-window.addEventListener('hashchange', () => openFold(location.hash, false));
+window.addEventListener('hashchange', () => openFoldAnchor(location.hash, false));
 document.querySelectorAll('a[href^="#"]').forEach((a) => {
-  a.addEventListener('click', () => openFold(a.getAttribute('href'), false));
+  a.addEventListener('click', (e) => {
+    const hash = a.getAttribute('href');
+    const id = String(hash || '').replace(/^#/, '');
+    const node = id ? document.getElementById(id) : null;
+    if (!node || node.tagName !== 'DETAILS') { openFold(hash, false); return; }
+    e.preventDefault();
+    try { history.replaceState(null, '', hash); } catch { /* ignore */ }
+    openFoldAnchor(hash, true);
+  });
 });
 
-// 导航：往下滑就收窄变矮（液态玻璃胶囊收缩）
+// 导航：固定在视口顶部，往下滑时只缩高度。每帧最多读一次 scrollY，
+// 进入 36px、退出 14px 加滞回，避免停在阈值附近来回抖动。
+let navScrolled = false;
+let scrollQueued = false;
+function syncNavState() {
+  scrollQueued = false;
+  const y = window.scrollY || window.pageYOffset || 0;
+  const next = navScrolled ? y > 14 : y > 36;
+  if (next !== navScrolled) {
+    navScrolled = next;
+    document.documentElement.classList.toggle('is-scrolled', next);
+  }
+}
 function onScroll() {
-  document.documentElement.classList.toggle('is-scrolled', window.scrollY > 24);
+  if (scrollQueued) return;
+  scrollQueued = true;
+  requestAnimationFrame(syncNavState);
 }
 window.addEventListener('scroll', onScroll, { passive: true });
-onScroll();
+syncNavState();
 
 window.addEventListener('pagehide', () => {
   cleanupFile();
@@ -1196,5 +1247,6 @@ window.addEventListener('pagehide', () => {
 // 启动
 initFolds();
 initSponsor();
-openFold(location.hash, true);
+initShare(el.btnShare, el.toast);
+openFoldAnchor(location.hash, false);
 refreshEngineCacheUI();

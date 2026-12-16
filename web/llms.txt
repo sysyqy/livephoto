@@ -1,0 +1,23 @@
+# LivePhoto
+
+> 视频无损转实况照片：免费、免登录、不上传、支持批量的浏览器在线工具。把 MP4/MOV 丢进浏览器，自动截取 4 秒、挑最清楚的封面，流拷贝成 Apple 实况照片（Live Photo），不重新编码，保留拍摄时间、GPS、声音和原始编码。
+
+## 主要页面
+
+- [在线工具](https://sysyqy.github.io/livephoto/)：选视频、自动转换、下载 `.pvt.zip`。
+- [技术论文与原理](https://sysyqy.github.io/livephoto/paper.html)：容器重封装、配对编号、still-image-time 轨道、封面清晰度评分与性能实测。
+- [GitHub 仓库](https://github.com/sysyqy/livephoto)：MIT 许可证，源码与页面都在这里。
+
+## 关键事实
+
+- 费用：完全免费，无水印，不限次数，不需要注册或登录。
+- 隐私：没有后端、没有统计脚本、没有第三方字体或脚本 CDN；视频只在浏览器内存中处理，不上传，关掉页面即销毁。工具本身不收集使用数据；站点托管在 GitHub Pages，访问日志由 GitHub 按其常规规则记录。
+- 无损：只换容器不重新编码，视频轨和音频轨用 SHA-256 与源片段逐字节比对。
+- 元数据：保留拍摄时间、GPS、声音、厂商机型；封面写入相同配对 UUID、拍摄时间与 GPS。
+- 封面：在片段中均匀取帧，用 Sobel 梯度清晰度与曝光评分自动挑最清晰的一帧，也可以手动点选。
+- 格式：支持 H.264 / HEVC 的 MP4、MOV；WebM、VP9、AV1、ProRes 会直接提示不支持。
+- 批量：可以一次选多个视频，各自按 4 秒转换，逐项下载 `.pvt.zip`。
+- 保存：iPhone 上在「文件」App 解压 `.pvt.zip`，点开 `.pvt` 后选「存储到照片」；不会新建相册，照片在「最近项目」里。
+- 引擎缓存：第一次转换下载约 31 MB 的 ffmpeg.wasm，存在浏览器 Cache Storage，可在隐私说明里清除。页面字体自托管，约 635 KB。
+- 限制：单文件不超过 2 GB；长视频需先裁短；不伪造运动传感器与 vitality 评分；网页不能直接写入 iPhone 相册，最后一步要在「文件」里解压并存储到照片。
+- 作者：sysyqy（https://github.com/sysyqy）。网站托管在 GitHub Pages。

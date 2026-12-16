@@ -5,17 +5,55 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="author" content="sysyqy">
-<title>LivePhoto — 视频无损转 iPhone 实况照片</title>
-<meta name="description" content="把视频无损转成 iPhone 实况照片。不重新编码，拍摄时间、位置、声音都保留；全程在浏览器里完成，不上传、不登录、免费。">
+<title>视频无损转实况照片 · 免费免登录 · LivePhoto</title>
+<meta name="description" content="免费在线把 MP4/MOV 视频无损转成 iPhone 实况照片（Live Photo）。不重新编码，保留拍摄时间、GPS、声音和原始编码；自动挑最清晰的封面，支持批量转换，免登录、不上传、无水印，浏览器本地完成，不用装 App。">
+<meta name="keywords" content="视频无损转实况照片,视频转实况照片,MP4转Live Photo,MOV转实况照片,Live Photo制作,免费实况照片,批量转换,免登录,无水印,不上传,iPhone实况照片">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://sysyqy.github.io/livephoto/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="LivePhoto — 视频无损转 iPhone 实况照片">
-<meta property="og:description" content="选一段视频，自动截 4 秒、挑最清楚的封面，存成 iPhone 实况照片。">
+<meta property="og:site_name" content="LivePhoto">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="视频无损转实况照片 · 免费免登录">
+<meta property="og:description" content="MP4/MOV 丢进浏览器，自动留 4 秒、挑最清楚的封面，无损转成 iPhone 实况照片。免费、免登录、支持批量、不上传，不用装 App。">
 <meta property="og:url" content="https://sysyqy.github.io/livephoto/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://sysyqy.github.io/livephoto/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="LivePhoto：视频无损转实况照片，免费、免登录、不上传、支持批量">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="视频无损转实况照片 · 免费免登录">
+<meta name="twitter:description" content="不重新编码，保留拍摄时间、GPS、声音；自动挑封面、支持批量，浏览器本地完成。">
+<meta name="twitter:image" content="https://sysyqy.github.io/livephoto/assets/og-cover.png">
 <meta name="theme-color" content="#F4F0E8">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "LivePhoto",
+  "alternateName": "视频无损转实况照片",
+  "url": "https://sysyqy.github.io/livephoto/",
+  "description": "免费、免登录、不上传的浏览器端视频无损转实况照片工具。MP4/MOV 流拷贝为 MOV，保留拍摄时间、GPS、声音和原始编码，自动挑选最清晰封面并打包为 Apple .pvt。",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Web browser",
+  "browserRequirements": "Requires JavaScript and WebAssembly",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+  "featureList": [
+    "视频无损转实况照片，不重新编码",
+    "保留拍摄时间、GPS、声音与原始编码格式",
+    "自动挑选最清晰封面帧",
+    "支持多选批量转换",
+    "免登录、不上传、无统计、无水印"
+  ],
+  "author": { "@type": "Person", "name": "sysyqy", "url": "https://github.com/sysyqy" },
+  "license": "https://opensource.org/licenses/MIT"
+}
+</script>
 </head>
 <body>
 <div class="ambient" aria-hidden="true">
@@ -33,7 +71,7 @@
     </a>
     <nav class="nav-links" aria-label="页面导航">
       <a href="#howto">怎么用</a>
-      <a href="#privacy">隐私</a>
+      <a href="paper.html">原理</a>
       <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">GitHub</a>
     </nav>
   </div>
@@ -44,8 +82,8 @@
     <div class="hero-mark" aria-hidden="true">
       <svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="37" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="176 56"/><circle class="hero-dot" cx="48" cy="48" r="15" fill="currentColor"/><circle class="hero-spark" cx="72" cy="24" r="5" fill="currentColor"/></svg>
     </div>
-    <h1>把视频，变成<span class="hero-em">实况照片<svg class="underline" viewBox="0 0 260 14" preserveAspectRatio="none" aria-hidden="true"><path d="M4 9.4C48 4.6 108 3.2 166 6.2c32 1.6 58 2.8 90 1.2"/></svg></span></h1>
-    <p class="lead">选一段视频，自动留 4 秒、挑最清楚的封面，存成 iPhone 实况照片。不重新编码，拍摄时间、位置、声音都原样保留。</p>
+    <h1>视频无损转<span class="hero-em">实况照片<svg class="underline" viewBox="0 0 260 14" preserveAspectRatio="none" aria-hidden="true"><path d="M4 9.4C48 4.6 108 3.2 166 6.2c32 1.6 58 2.8 90 1.2"/></svg></span></h1>
+    <p class="lead">免费、免登录、不上传。选一段视频，自动留 4 秒、挑最清楚的封面，不重新编码，拍摄时间、位置、声音都原样保留。</p>
   </section>
 
   <section class="workbench" id="workbench" aria-live="polite">
@@ -58,7 +96,7 @@
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/><path d="M4 15.5v2.5A2 2 0 0 0 6 20h12a2 2 0 0 0 2-2v-2.5"/></svg>
         </span>
         <span class="drop-title">把视频放进来</span>
-        <span class="drop-sub">MP4 / MOV，一次可以选多个 · 文件只留在本机</span>
+        <span class="drop-sub">MP4 / MOV · 可多选 · 免费免登录不上传</span>
       </label>
     </div>
 
@@ -232,7 +270,7 @@
     <details class="fold" id="howto">
       <summary>
         <span class="fold-title">怎么用</span>
-        <span class="fold-sub">选视频、自动转换、存进相册</span>
+        <span class="fold-sub">三步：选视频、自动转、存进相册</span>
         <span class="fold-mark" aria-hidden="true"></span>
       </summary>
       <div class="fold-body">
@@ -241,40 +279,39 @@
             <span class="how-num num">01</span>
             <div>
               <h3>选视频</h3>
-              <p>电脑上拖进来，手机上点一下从相册选。MP4、MOV 都行，H.264 和 HEVC 都能转，一次可以选多个。</p>
+              <p>拖进来，或点一下从相册选。MP4 / MOV 都行，一次可以选多个。</p>
             </div>
           </li>
           <li>
             <span class="how-num num">02</span>
             <div>
               <h3>自动转</h3>
-              <p>手机上不用挑：默认取 4 秒，自动挑最清楚的封面，接着直接转换。想改片段或封面，点结果页的「改片段」。电脑上自己点「开始无损转换」。第一次用要下载约 31 MB 的处理引擎，之后存在本机。</p>
+              <p>默认取 4 秒、自动挑最清楚的封面，手机上选完直接开始。想改片段或封面，点结果页的「改片段」。第一次转换会下载约 31 MB 引擎，之后存在本机。</p>
             </div>
           </li>
           <li>
             <span class="how-num num">03</span>
             <div>
               <h3>存进相册</h3>
-              <p><strong>iPhone / iPad：</strong>点「下载实况照片」，ZIP 会存进「文件」App 的「下载」。打开「文件」→「下载」，点一下 ZIP 解压出 .pvt；点开它，再点顶部的文件名，选「存储到照片」。不会新建相册，存好的照片在「最近项目」（有的版本叫「最近保存」）里，长按会动。<br><strong>Mac：</strong>解压 ZIP，双击 .pvt，或者把它拖进「照片」App。</p>
+              <p><strong>iPhone：</strong>点「下载实况照片」→ 打开「文件」App 的「下载」→ 点 ZIP 解压出 .pvt → 点开它，点顶部文件名选「存储到照片」。不会新建相册，照片在「最近项目」里。<br><strong>Mac：</strong>解压后双击 .pvt 就能导入。</p>
             </div>
           </li>
         </ol>
-        <p class="howto-note">网页没有往相册写文件的权限，iPhone 上最后几步只能自己点。JPG 和 MOV 分开存进相册不会合并，别走那条路。</p>
+        <p class="howto-note">网页不能直接写进相册，iPhone 上最后几步要自己点。JPG 和 MOV 分开存不会合并。</p>
       </div>
     </details>
 
     <details class="fold" id="privacy">
       <summary>
         <span class="fold-title">隐私说明</span>
-        <span class="fold-sub">文件只留在你的设备上，页面不上传，也不读别的内容</span>
+        <span class="fold-sub">不上传、不登录、不追踪，视频只留在本机</span>
         <span class="fold-mark" aria-hidden="true"></span>
       </summary>
       <div class="fold-body">
         <ul class="limit-list">
-          <li>没有账号、没有后端、没有统计代码，也不会去读你相册、文件或通讯录里的其它内容。你选中的视频只在浏览器内存里用这一次，不会上传，服务器上没有副本（因为没有服务器）。</li>
-          <li>转换、挑封面、打包全在本机完成。关掉页面，内存里的文件就没了。</li>
-          <li>页面只从本站下载字体文件（约 550 KB）和 ffmpeg 处理引擎（约 31 MB，第一次转换时）。引擎存在浏览器的 Cache Storage 里，下次打开直接读本地，不再重新下载。</li>
-          <li>网站托管在 GitHub Pages，访问时 GitHub 会按常规记录请求日志；这个工具本身不收集、也不发送任何使用数据。</li>
+          <li>不读取你设备里的其它文件，也不上传你的视频。视频只在浏览器内存里处理，不保存到服务器，关掉页面就没了。</li>
+          <li>页面只从本站取字体（约 635 KB）和第一次转换用的处理引擎（约 31 MB）。引擎缓存在本机，下次打开不再下载。</li>
+          <li>这个工具本身不接统计、不收集也不发送使用数据；页面托管在 GitHub Pages，访问日志由 GitHub 按其常规规则记录。</li>
         </ul>
         <div class="cache-row">
           <div class="cache-line">
@@ -289,7 +326,7 @@
     <details class="fold" id="how">
       <summary>
         <span class="fold-title">它是怎么做到无损的</span>
-        <span class="fold-sub">只换壳不动码流、写上配对字段、逐字节比对哈希</span>
+        <span class="fold-sub">只换壳不动码流、写配对字段、逐字节比对哈希</span>
         <span class="fold-mark" aria-hidden="true"></span>
       </summary>
       <div class="fold-body">
@@ -305,17 +342,18 @@
             <span class="how-num num">02</span>
             <div>
               <h3>写上实况照片认的字段</h3>
-              <p>MOV 里写 <code>com.apple.quicktime.content.identifier</code>，再补一条 <code>still-image-time</code> 轨道；封面 JPEG 里写同一个编号、拍摄时间和 GPS。最后打成 Apple 的 <code>.pvt</code> 包（同名 JPG、MOV 加 metadata.plist），整包导入时相册才会认成一张实况照片。</p>
+              <p>MOV 里写配对编号和 <code>still-image-time</code> 轨道；封面 JPEG 里写同一个编号、拍摄时间和 GPS。最后打成 Apple 的 <code>.pvt</code> 包，整包导入时相册才会认。</p>
             </div>
           </li>
           <li>
             <span class="how-num num">03</span>
             <div>
-              <h3>封面挑最清楚的那帧</h3>
-              <p>在片段里均匀取几帧，算梯度清晰度，扣掉过暗、过曝的帧，选分数最高的再回源视频抽全分辨率帧。</p>
+              <h3>封面挑最清楚的</h3>
+              <p>在片段里均匀取帧，按图像梯度算清晰度，扣掉过暗、过曝的帧，选分数最高的再抽全分辨率封面。</p>
             </div>
           </li>
         </ol>
+        <p class="fold-more"><a href="paper.html">完整格式字段、算法公式和实测数据，见技术论文 →</a></p>
       </div>
     </details>
 
@@ -327,12 +365,11 @@
       </summary>
       <div class="fold-body">
         <ul class="limit-list">
-          <li><strong>只处理 H.264 / HEVC 的 MP4、MOV。</strong> WebM、AV1、VP9、ProRes 这类装不进 QuickTime 的编码会直接拒绝，不会偷偷转码。</li>
-          <li><strong>剪切点要对齐关键帧。</strong> 为了不重新编码，片段从关键帧开始，实际起点可能比滑块早一点，成片时长可能多 0.1 秒左右。</li>
-          <li><strong>网页不能直接写进相册。</strong> iPhone 上没有「一键存相册」的按钮，Apple 只认整包导入：把 .pvt.zip 解压成 .pvt，在「文件」App 里打开预览，再从顶部菜单选「存储到照片」。</li>
-          <li><strong>分享面板不会合并。</strong> 把 JPG 和 MOV 一起丢进系统分享面板、选「存储 2 项」，存完还是分开的一张照片和一段视频。不是配对编号写错了，是导入方式不对。</li>
-          <li><strong>锁屏动态壁纸要的东西不写。</strong> 相机的运动传感器轨、vitality 评分只有真机拍摄才有，这里不伪造，所以它适合「照片」App 里的实况照片，不保证设成锁屏壁纸能动。</li>
-          <li><strong>超大文件会吃内存。</strong> 全程在浏览器内存里处理，几百 MB 没问题，几个 G 的长视频建议先自己裁一下；超过 2 GB 会被拒绝。</li>
+          <li><strong>只处理 H.264 / HEVC 的 MP4、MOV。</strong> WebM、AV1、VP9、ProRes 装不进 QuickTime，会直接拒绝，不会偷偷转码。</li>
+          <li><strong>剪切点对齐关键帧。</strong> 为了不重新编码，起点会落在滑块之前最近的关键帧，成片时长可能多 0.1 秒左右。</li>
+          <li><strong>网页不能直接写进相册。</strong> iPhone 上要把 .pvt.zip 解压成 .pvt，在「文件」App 里打开预览后选「存储到照片」；分享面板把 JPG 和 MOV 分开存不会合并。</li>
+          <li><strong>不伪造锁屏动态壁纸要的数据。</strong> 相机拍的运动传感器轨、vitality 评分这里不写，所以它适合放在「照片」App 里当实况照片。</li>
+          <li><strong>超大文件吃内存。</strong> 几百 MB 的片子没问题，几个 G 的长视频先在相册或剪辑软件里裁短；超过 2 GB 会被拒绝。</li>
         </ul>
       </div>
     </details>
@@ -358,13 +395,19 @@
   </div>
   <p class="footer-credit">设计与开发 <a href="https://github.com/sysyqy" target="_blank" rel="noopener">sysyqy</a></p>
   <p class="footer-links">
+    <a href="paper.html">原理与论文</a>
+    <span>·</span>
+    <button class="link-btn" type="button" id="btnShare">分享给朋友</button>
+    <span>·</span>
+    <a href="#privacy">隐私</a>
+    <span>·</span>
     <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">源代码</a>
     <span>·</span>
     <span>MIT License</span>
-    <span>·</span>
-    <span>本机处理</span>
   </p>
 </footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="module" src="js/app.js"></script>
 </body>

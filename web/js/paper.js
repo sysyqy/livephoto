@@ -1,0 +1,101 @@
+import { initShare } from './share.js';
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => [...document.querySelectorAll(sel)];
+
+const readBar = $('#readBar');
+const tocPercent = $('#tocPercent');
+const tocNav = $('#tocNav');
+const tocLinks = tocNav ? [...tocNav.querySelectorAll('a')] : [];
+const sections = tocLinks
+  .map((a) => document.querySelector(a.getAttribute('href')))
+  .filter(Boolean);
+
+let navScrolled = false;
+let queued = false;
+let activeId = '';
+
+function syncNav() {
+  const y = window.scrollY || window.pageYOffset || 0;
+  const next = navScrolled ? y > 14 : y > 36;
+  if (next !== navScrolled) {
+    navScrolled = next;
+    document.documentElement.classList.toggle('is-scrolled', next);
+  }
+}
+
+function updateReading() {
+  const doc = document.documentElement;
+  const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+  const y = Math.min(Math.max(window.scrollY || 0, 0), max);
+  const ratio = y / max;
+  if (readBar) readBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+  if (tocPercent) tocPercent.textContent = `${Math.round(ratio * 100)}%`;
+
+  // 当前阅读到的小节：取最后一个已经越过顶部参考线的章节
+  const line = 150;
+  let current = sections[0];
+  for (const s of sections) {
+    if (s.getBoundingClientRect().top <= line) current = s;
+  }
+  // 滑到底部时高亮最后一节
+  if (y >= max - 2 && sections.length) current = sections[sections.length - 1];
+  if (!current) return;
+  const id = current.id;
+  if (id === activeId) return;
+  activeId = id;
+  for (const a of tocLinks) {
+    const on = a.getAttribute('href') === `#${id}`;
+    a.classList.toggle('active', on);
+    if (on) a.setAttribute('aria-current', 'true');
+    else a.removeAttribute('aria-current');
+  }
+  // 手机端横向目录：把当前项滚到中间
+  if (tocNav && tocNav.scrollWidth > tocNav.clientWidth + 4) {
+    const link = tocLinks.find((a) => a.getAttribute('href') === `#${id}`);
+    if (link) {
+      const target = link.offsetLeft - (tocNav.clientWidth - link.offsetWidth) / 2;
+      tocNav.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+    }
+  }
+}
+
+function onScroll() {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(() => {
+    queued = false;
+    syncNav();
+    updateReading();
+  });
+}
+
+window.addEventListener('scroll', onScroll, { passive: true });
+window.addEventListener('resize', onScroll, { passive: true });
+syncNav();
+updateReading();
+
+// 段落入场：只对还没出现的章节做一次轻量上浮
+function initReveal() {
+  const body = $('.paper-body');
+  if (!body) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !('IntersectionObserver' in window)) return;
+  body.classList.add('reveal-on');
+  const io = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in');
+        io.unobserve(entry.target);
+      }
+    }
+  }, { rootMargin: '0px 0px -6% 0px', threshold: 0.04 });
+  for (const s of body.querySelectorAll('section')) {
+    const top = s.getBoundingClientRect().top;
+    if (top < window.innerHeight * 0.9) s.classList.add('in');
+    else io.observe(s);
+  }
+}
+
+initReveal();
+initShare($('#btnShare'), $('#toast'));
