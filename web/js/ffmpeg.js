@@ -1,10 +1,17 @@
 // ffmpeg.wasm（单线程 core）加载与调用封装。文件全部走本站自托管，不依赖第三方 CDN。
+// 31 MB 的 wasm 会写进 Cache Storage，下次打开页面直接读本地，不再重复下载。
 
 let instance = null;
 let loading = null;
 
+const CACHE_NAME = 'livephoto-engine-v1';
+
 function vendorUrl(name) {
   return new URL('vendor/ffmpeg/' + name, document.baseURI).href;
+}
+
+function cacheSupported() {
+  return typeof window !== 'undefined' && 'caches' in window;
 }
 
 function loadScript(src) {
@@ -39,8 +46,43 @@ async function fetchBuffer(url, onProgress) {
   return out.buffer;
 }
 
+async function readCachedWasm() {
+  if (!cacheSupported()) return null;
+  try {
+    const cache = await caches.open(CACHE_NAME);
+    const hit = await cache.match(vendorUrl('ffmpeg-core.wasm'));
+    if (!hit) return null;
+    return await hit.arrayBuffer();
+  } catch {
+    return null;
+  }
+}
+
+async function writeCachedWasm(buf) {
+  if (!cacheSupported()) return;
+  try {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(vendorUrl('ffmpeg-core.wasm'), new Response(buf.slice(0), {
+      headers: { 'Content-Type': 'application/wasm', 'Content-Length': String(buf.byteLength) },
+    }));
+  } catch {
+    // 隐私模式或配额不足时写不进去，下次重新下载而已，不影响转换
+  }
+}
+
+async function loadWasm(onStatus) {
+  const cached = await readCachedWasm();
+  if (cached) {
+    onStatus?.('读取本机缓存的引擎', 0.55);
+    return cached;
+  }
+  const buf = await fetchBuffer(vendorUrl('ffmpeg-core.wasm'), (ratio) => onStatus?.('下载无损引擎（约 31 MB，只下一次）', ratio));
+  await writeCachedWasm(buf);
+  return buf;
+}
+
 /**
- * 首次调用会下载 31 MB 的 ffmpeg-core.wasm（之后浏览器会缓存）。
+ * 首次调用会下载 31 MB 的 ffmpeg-core.wasm，并存进 Cache Storage；之后直接读本地缓存。
  * @param {(label:string, ratio?:number)=>void} [onStatus]
  */
 export async function getFFmpeg(onStatus) {
@@ -52,10 +94,10 @@ export async function getFFmpeg(onStatus) {
       await loadScript(vendorUrl('ffmpeg.js'));
     }
     const ff = new window.FFmpegWASM.FFmpeg();
-    onStatus?.('下载无损引擎（约 31 MB，仅首次）', 0);
-    const wasmBuf = await fetchBuffer(vendorUrl('ffmpeg-core.wasm'), (ratio) => onStatus?.('下载无损引擎（约 31 MB，仅首次）', ratio));
+    const wasmBuf = await loadWasm(onStatus);
     const wasmURL = URL.createObjectURL(new Blob([wasmBuf], { type: 'application/wasm' }));
     const coreURL = vendorUrl('ffmpeg-core.js');
+    onStatus?.('启动无损引擎', 0.8);
     await ff.load({ coreURL, wasmURL });
     instance = ff;
     return ff;
@@ -64,6 +106,32 @@ export async function getFFmpeg(onStatus) {
     return await loading;
   } finally {
     loading = null;
+  }
+}
+
+/** 查本地缓存状态：{ supported, cached, bytes } */
+export async function engineCacheInfo() {
+  if (!cacheSupported()) return { supported: false, cached: false, bytes: 0 };
+  try {
+    const hit = await caches.match(vendorUrl('ffmpeg-core.wasm'));
+    if (!hit) return { supported: true, cached: false, bytes: 0 };
+    let bytes = Number(hit.headers.get('content-length')) || 0;
+    if (!bytes) {
+      try { bytes = (await hit.clone().blob()).size; } catch { bytes = 0; }
+    }
+    return { supported: true, cached: true, bytes };
+  } catch {
+    return { supported: false, cached: false, bytes: 0 };
+  }
+}
+
+/** 清掉本地缓存的引擎文件，下次转换会重新下载 */
+export async function clearEngineCache() {
+  if (!cacheSupported()) return false;
+  try {
+    return await caches.delete(CACHE_NAME);
+  } catch {
+    return false;
   }
 }
 

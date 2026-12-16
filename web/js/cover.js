@@ -205,7 +205,7 @@ export function probeWindow(probe, opts) {
   return withProbeLock(() => probeWindowInner(probe, opts));
 }
 
-async function probeWindowInner(probe, { start, length, count = 10, thumbW = 160 }) {
+async function probeWindowInner(probe, { start, length, count = 10, thumbW = 160, onFrame, isCancelled }) {
   const margin = Math.min(0.1, length * 0.05);
   const from = start + margin;
   const to = start + length - margin;
@@ -213,13 +213,18 @@ async function probeWindowInner(probe, { start, length, count = 10, thumbW = 160
   let anyPixel = false;
   let blankRun = 0;
   for (let i = 0; i < count; i++) {
+    if (isCancelled?.()) throw new Error('cancelled');
     const t = count === 1 ? start + length / 2 : from + ((to - from) * i) / (count - 1);
     const { c, s } = await grabScored(probe, t, thumbW);
     if (s.mean > 0.5) { anyPixel = true; blankRun = 0; } else blankRun++;
     // 连续几帧都是空的就别一帧帧耗下去了，直接交给上层换 ffmpeg
     if (!anyPixel && blankRun >= 3) { c.width = 1; c.height = 1; throw new Error('video-element-black'); }
-    frames.push({ t, thumb: c.toDataURL('image/jpeg', 0.62), ...s });
+    const frame = { t, thumb: c.toDataURL('image/jpeg', 0.62), ...s };
+    frames.push(frame);
     c.width = 1; c.height = 1;
+    // 抽出一帧就交给界面显示，不等整批抽完
+    try { onFrame?.({ index: i, count, total: count, frame }); } catch { /* ignore */ }
+    if (isCancelled?.()) throw new Error('cancelled');
     await new Promise((r) => setTimeout(r, 0));
   }
   if (!anyPixel) throw new Error('video-element-black');
@@ -248,8 +253,9 @@ async function probeCoverInner(probe, t, maxSide = 4096) {
 // ---- ffmpeg.wasm 回退路径 ----
 
 // 一次解码出一串缩略图（fps 滤镜按固定间隔吐帧），比每帧单独 -ss 快得多
-export async function ffmpegThumbs(ff, exec, readBinary, input, { start, length, count, thumbW }, onStep) {
+export async function ffmpegThumbs(ff, exec, readBinary, input, { start, length, count, thumbW, onFrame, isCancelled }, onStep) {
   const { safeDelete } = await import('./ffmpeg.js');
+  if (isCancelled?.()) throw new Error('cancelled');
   const span = Math.max(0.1, length);
   const n = Math.max(1, Math.round(count));
   const fps = n / span;
@@ -263,22 +269,32 @@ export async function ffmpegThumbs(ff, exec, readBinary, input, { start, length,
     '-q:v', '5', 'th%02d.jpg',
   ]);
   const frames = [];
-  for (let i = 0; i < files.length; i++) {
-    let bytes;
-    try { bytes = await readBinary(ff, files[i]); } catch { break; }
-    await safeDelete(ff, files[i]);
-    if (!bytes || !bytes.length) break;
-    const blob = new Blob([bytes], { type: 'image/jpeg' });
-    const img = await loadImage(blob);
-    const c = document.createElement('canvas');
-    c.width = img.naturalWidth; c.height = img.naturalHeight;
-    const ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(img, 0, 0);
-    const { data } = ctx.getImageData(0, 0, c.width, c.height);
-    const s = scorePixels(data, c.width, c.height);
-    const t = start + (i + 0.5) / fps;
-    frames.push({ t, thumb: URL.createObjectURL(blob), blob, ...s });
-    onStep?.(i + 1, files.length);
+  try {
+    for (let i = 0; i < files.length; i++) {
+      if (isCancelled?.()) throw new Error('cancelled');
+      let bytes;
+      try { bytes = await readBinary(ff, files[i]); } catch { break; }
+      await safeDelete(ff, files[i]);
+      if (!bytes || !bytes.length) break;
+      const blob = new Blob([bytes], { type: 'image/jpeg' });
+      const img = await loadImage(blob);
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0);
+      const { data } = ctx.getImageData(0, 0, c.width, c.height);
+      const s = scorePixels(data, c.width, c.height);
+      const t = start + (i + 0.5) / fps;
+      const frame = { t, thumb: URL.createObjectURL(blob), blob, ...s };
+      frames.push(frame);
+      onStep?.(i + 1, files.length);
+      try { onFrame?.({ index: i, count: n, total: n, frame }); } catch { /* ignore */ }
+      if (i + 1 >= n) break; // 只要 n 帧，尾部多出的不要
+    }
+  } catch (e) {
+    for (const f of frames) { if (f.thumb && f.thumb.startsWith('blob:')) { try { URL.revokeObjectURL(f.thumb); } catch { /* ignore */ } } }
+    for (const f of files) await safeDelete(ff, f);
+    throw e;
   }
   for (const f of files) await safeDelete(ff, f);
   if (!frames.length) throw new Error('本地引擎没抽出画面');

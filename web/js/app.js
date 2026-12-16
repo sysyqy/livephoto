@@ -1,7 +1,7 @@
 import { analyzeSource, parseIso6709 } from './mp4.js';
 import { VideoProbe, probeWindow, ffmpegThumbs } from './cover.js';
 import { convert, resolveClip, resolveCaptureTime } from './pipeline.js';
-import { getFFmpeg, exec, readBinary, safeDelete } from './ffmpeg.js';
+import { getFFmpeg, exec, readBinary, safeDelete, engineCacheInfo, clearEngineCache } from './ffmpeg.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -53,12 +53,21 @@ const el = {
   saveIos: $('#saveIos'),
   saveIosNote: $('#saveIosNote'),
   saveDesktop: $('#saveDesktop'),
-  s2zip: $('#s2zip'),
   btnZip: $('#btnZip'),
   btnJpg: $('#btnJpg'),
   btnMov: $('#btnMov'),
   btnEditTrim: $('#btnEditTrim'),
   btnAgain: $('#btnAgain'),
+  bTitle: $('#bTitle'),
+  bMeta: $('#bMeta'),
+  batchList: $('#batchList'),
+  batchNote: $('#batchNote'),
+  btnBatchReset: $('#btnBatchReset'),
+  support: $('#support'),
+  supportQr: $('#supportQr'),
+  cacheRow: $('.cache-row'),
+  engineCacheState: $('#engineCacheState'),
+  btnClearEngine: $('#btnClearEngine'),
 };
 
 const state = {
@@ -75,15 +84,23 @@ const state = {
   bestIndex: 0,
   coverIndex: 0,
   coverTime: null,
+  coverPickTime: null,
   coverAuto: true,
   probeToken: 0,
+  timelineToken: 0,
+  timelineStarted: false,
   probeTimer: 0,
   converting: false,
   autoPending: false,
   autoDone: false,
   result: null,
   resultUrls: [],
+  batchToken: 0,
+  batchRunning: false,
+  batchItems: [],
 };
+
+let engineCached = false;
 
 const ICON = {
   clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
@@ -123,11 +140,29 @@ function inputExt() {
 }
 const inputName = () => 'source' + inputExt();
 
+// 手机屏幕：回退路径要少抽几帧，单线程 wasm 逐帧解码很慢
+function smallScreen() {
+  return (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) <= 500) || window.matchMedia('(max-width: 640px)').matches;
+}
+
+function isIOS() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
 // ---------- 文件入口 ----------
+
+function handleFiles(files) {
+  const list = [...(files || [])].filter(Boolean);
+  if (!list.length) return;
+  if (state.converting || state.batchRunning) return;
+  if (list.length === 1) handleFile(list[0]);
+  else startBatch(list);
+}
 
 async function handleFile(file) {
   if (!file) return;
-  if (state.converting) return;
+  if (state.converting || state.batchRunning) return;
+  cleanupBatch();
   cleanupFile();
   showStage('analyzing');
   el.analyzingTitle.textContent = '正在读视频信息';
@@ -191,12 +226,23 @@ function showError(title, text, tip) {
   showStage('error');
 }
 
+function revokeThumbUrls(frames) {
+  for (const f of frames || []) {
+    if (f && f.thumb && f.thumb.startsWith('blob:')) { try { URL.revokeObjectURL(f.thumb); } catch { /* ignore */ } }
+  }
+}
+
 function cleanupFile() {
   revokeResultUrls();
   if (state.probe) { try { state.probe.destroy(); } catch { /* ignore */ } state.probe = null; }
-  $$('#stripThumbs img').forEach(() => {});
+  revokeThumbUrls(state.coverFrames);
+  revokeThumbUrls(state.timelineFrames);
   el.stripThumbs.innerHTML = '';
   el.coverList.innerHTML = '';
+  el.coverList.classList.remove('reloading');
+  el.strip.classList.remove('thumbs-loading', 'has-thumbs');
+  el.strip.style.background = '';
+  el.stripCover.style.opacity = '0';
   state.inputInMemfs = false;
   state.timelineFrames = [];
   state.coverFrames = [];
@@ -207,8 +253,46 @@ function cleanupFile() {
   state.file = null;
   state.autoPending = false;
   state.autoDone = false;
+  state.timelineStarted = false;
+  state.timelineToken++;
   clearTimeout(state.probeTimer);
   state.probeToken++;
+}
+
+// ---------- 引擎缓存 UI ----------
+
+function updateEngineHint() {
+  if (!el.engineHint) return;
+  const cached = engineCached;
+  if (state.probe) {
+    el.engineHint.textContent = cached
+      ? '本机已有处理引擎，转换时不用再下载'
+      : '第一次转换会下载约 31 MB 的处理引擎，下载后缓存在本机';
+  } else {
+    el.engineHint.textContent = cached
+      ? '当前浏览器解不了画面，封面由已缓存的本地引擎抽取'
+      : '当前浏览器解不了画面，封面由本地引擎抽取；引擎约 31 MB，下载后缓存在本机';
+  }
+}
+
+async function refreshEngineCacheUI() {
+  if (!el.engineCacheState) return;
+  let info = { supported: false, cached: false, bytes: 0 };
+  try { info = await engineCacheInfo(); } catch { /* ignore */ }
+  engineCached = !!info.cached;
+  if (el.cacheRow) el.cacheRow.classList.toggle('cached', engineCached);
+  if (!info.supported) {
+    el.engineCacheState.textContent = '当前浏览器不支持持久缓存；每次打开页面都需要重新载入引擎。';
+    el.btnClearEngine.hidden = true;
+  } else if (engineCached) {
+    const size = info.bytes ? `（约 ${humanBytes(info.bytes)}）` : '';
+    el.engineCacheState.textContent = `处理引擎已缓存在本机${size}，下次打开不用再下载。`;
+    el.btnClearEngine.hidden = false;
+  } else {
+    el.engineCacheState.textContent = '本机还没有缓存处理引擎；第一次转换时会下载约 31 MB。';
+    el.btnClearEngine.hidden = true;
+  }
+  updateEngineHint();
 }
 
 // ---------- 截取 & 封面 ----------
@@ -220,6 +304,13 @@ function enterTrim() {
   const maxLen = Math.max(0.3, Math.min(4.9, dur));
   const minLen = Math.min(1, dur);
   state.length = Math.max(minLen, Math.min(4, maxLen));
+
+  state.timelineStarted = false;
+  state.timelineToken++;
+  state.coverFrames = [];
+  state.coverTime = null;
+  state.coverPickTime = null;
+  state.coverAuto = true;
 
   el.tName.textContent = state.file.name;
   const v = a.video;
@@ -239,16 +330,20 @@ function enterTrim() {
   paintRange(el.durRange);
   paintRange(el.startRange);
 
-  el.engineHint.textContent = state.probe ? '首次会下载约 31 MB 的处理引擎，之后就快了' : '这个浏览器解不了该视频的画面，缩略图改由本地引擎抽取（首次下载约 31 MB）';
+  updateEngineHint();
   el.coverList.innerHTML = '';
+  el.coverList.classList.remove('reloading');
   el.coverHint.textContent = '正在挑封面…';
+  el.stripThumbs.innerHTML = '';
+  el.strip.classList.remove('has-thumbs');
+  el.strip.style.background = '';
+  el.stripCover.style.opacity = '0';
 
   // 手机默认 4 秒 + 自动封面，挑完封面就直接开转，省掉一次点击；碰了任何控件就取消
   state.autoPending = smallScreen();
 
   showStage('trim');
   onWindowChanged(true);
-  loadTimeline();
 }
 
 function renderChips() {
@@ -291,6 +386,8 @@ async function ensureFFmpeg(onStatus) {
     onStatus?.(label, ratio);
   });
   state.ff = ff;
+  engineCached = true;
+  refreshEngineCacheUI();
   el.engineHint.textContent = '本地处理引擎已就绪';
   return ff;
 }
@@ -314,62 +411,77 @@ function withThumbLock(task) {
   return run;
 }
 
-// 手机屏幕：解不了画面的回退路径要少抽几帧，单线程 wasm 逐帧解码很慢
-function smallScreen() {
-  return (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) <= 500) || window.matchMedia('(max-width: 640px)').matches;
-}
-
-function isIOS() {
-  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-}
-
 // 优先用 <video> 抽帧；它解不了（比如没装 HEVC 解码器的桌面 Chromium）就换成本地引擎
 async function extractThumbs(opts) {
   return withThumbLock(async () => {
     if (!state.file) throw new Error('cancelled');
+    if (opts.isCancelled?.()) throw new Error('cancelled');
     if (state.probe) {
       try {
         return await probeWindow(state.probe, opts);
-      } catch {
+      } catch (e) {
+        if (e && e.message === 'cancelled') throw e;
         if (state.probe) { try { state.probe.destroy(); } catch { /* ignore */ } }
         state.probe = null;
-        opts = { ...opts, count: Math.min(opts.count, smallScreen() ? 4 : 10) };
+        opts = { ...opts, count: Math.min(opts.count, smallScreen() ? 4 : 8) };
       }
     }
-    if (!state.file) throw new Error('cancelled');
+    if (!state.file || opts.isCancelled?.()) throw new Error('cancelled');
     await ensureInputInFFmpeg();
+    if (!state.file || opts.isCancelled?.()) throw new Error('cancelled');
     return ffmpegThumbs(state.ff, exec, readBinary, inputName(), opts);
   });
 }
 
-function revokeThumbUrls(frames) {
-  for (const f of frames || []) {
-    if (f.thumb && f.thumb.startsWith('blob:')) { try { URL.revokeObjectURL(f.thumb); } catch { /* ignore */ } }
-  }
+function scheduleTimeline() {
+  if (state.timelineStarted || !state.analysis || !state.file) return;
+  state.timelineStarted = true;
+  loadTimeline().catch(() => {});
 }
 
+// 时间轴：抽一帧画一帧，从左边往右铺满；封面优先跑，不被它拖住
 async function loadTimeline() {
   const a = state.analysis;
-  el.strip.classList.add('thumbs-loading');
-  let frames = [];
-  try {
-    const res = await extractThumbs({ start: 0, length: a.duration, count: state.probe ? 14 : 10, thumbW: 96 });
-    frames = res.frames;
-  } catch (e) {
-    frames = [];
-  }
-  if (!state.analysis || state.file === null) return;
-  state.timelineFrames = frames;
+  if (!a) return;
+  const token = ++state.timelineToken;
+  const count = smallScreen() ? 8 : (state.probe ? 12 : 8);
   el.stripThumbs.innerHTML = '';
-  for (const f of frames) {
-    const img = document.createElement('img');
-    img.src = typeof f.thumb === 'string' ? f.thumb : '';
-    img.alt = '';
-    img.draggable = false;
-    el.stripThumbs.appendChild(img);
+  el.strip.classList.remove('has-thumbs');
+  el.strip.classList.add('thumbs-loading');
+  let shown = 0;
+  let total = count;
+  try {
+    const res = await extractThumbs({
+      start: 0,
+      length: a.duration,
+      count,
+      thumbW: 88,
+      isCancelled: () => token !== state.timelineToken || !state.file,
+      onFrame: ({ total: t, frame }) => {
+        if (token !== state.timelineToken) return;
+        if (t) total = t;
+        const img = document.createElement('img');
+        img.src = typeof frame.thumb === 'string' ? frame.thumb : '';
+        img.alt = '';
+        img.draggable = false;
+        img.style.flex = `0 0 ${(100 / Math.max(1, total)).toFixed(3)}%`;
+        el.stripThumbs.appendChild(img);
+        shown++;
+        if (shown === 1) {
+          el.strip.classList.add('has-thumbs');
+          el.strip.classList.remove('thumbs-loading');
+        }
+      },
+    });
+    if (token !== state.timelineToken) { revokeThumbUrls(res?.frames); return; }
+    state.timelineFrames = res.frames;
+  } catch (e) {
+    if (token !== state.timelineToken) return;
+    state.timelineFrames = [];
+    if (!shown) el.strip.style.background = '#EFE7DA';
+  } finally {
+    if (token === state.timelineToken) el.strip.classList.remove('thumbs-loading');
   }
-  el.strip.classList.remove('thumbs-loading');
-  if (!frames.length) el.strip.style.background = '#e8e8ed';
 }
 
 function onWindowChanged(immediate) {
@@ -389,30 +501,77 @@ function onWindowChanged(immediate) {
   paintRange(el.startRange);
 
   clearTimeout(state.probeTimer);
-  state.probeTimer = setTimeout(probeCoverCandidates, immediate ? 0 : 160);
+  state.probeTimer = setTimeout(probeCoverCandidates, immediate ? 0 : 150);
 }
 
-function setCoverPlaceholders() {
+function setCoverPlaceholders(count) {
   el.coverList.innerHTML = '';
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < count; i++) {
     const d = document.createElement('div');
     d.className = 'cover placeholder';
     el.coverList.appendChild(d);
   }
 }
 
+function fillCoverSlot(index, frame) {
+  const slot = el.coverList.children[index];
+  if (!slot || !slot.classList.contains('placeholder')) return;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'cover' + (state.coverPickTime != null && Math.abs(state.coverPickTime - frame.t) < 1e-6 ? ' selected' : '');
+  b.setAttribute('aria-label', `用这一帧当封面（片段第 ${Math.max(0, frame.t - (state.clip ? state.clip.keyStart : 0)).toFixed(1)} 秒）`);
+  const img = document.createElement('img');
+  img.src = frame.thumb;
+  img.alt = '';
+  img.draggable = false;
+  b.appendChild(img);
+  const t = document.createElement('span');
+  t.className = 'cover-time';
+  t.textContent = `${Math.max(0, frame.t - (state.clip ? state.clip.keyStart : 0)).toFixed(1)}s`;
+  b.appendChild(t);
+  // 还在抽帧时点某一帧，直接选它并取消手机端的自动转换
+  b.addEventListener('click', () => {
+    cancelAutoConvert();
+    state.coverPickTime = frame.t;
+    state.coverTime = frame.t;
+    state.coverIndex = index;
+    el.coverList.querySelectorAll('.cover').forEach((c) => c.classList.remove('selected'));
+    b.classList.add('selected');
+    updateStripCover();
+    el.coverHint.textContent = '已选这一帧，其余帧还在抽';
+  });
+  slot.replaceWith(b);
+}
+
 async function probeCoverCandidates() {
   const clip = state.clip;
   if (!clip) return;
   const token = ++state.probeToken;
-  setCoverPlaceholders();
+  const coverCount = smallScreen() ? 6 : 10;
+  const collected = [];
+  state.coverPickTime = null;
+  setCoverPlaceholders(coverCount);
+  el.coverHint.textContent = `正在挑封面 0/${coverCount}…`;
   let res = null;
   try {
-    res = await extractThumbs({ start: clip.keyStart, length: clip.length, count: 10, thumbW: 220 });
+    res = await extractThumbs({
+      start: clip.keyStart,
+      length: clip.length,
+      count: coverCount,
+      thumbW: smallScreen() ? 168 : 220,
+      isCancelled: () => token !== state.probeToken || !state.file,
+      onFrame: ({ index, total, frame }) => {
+        if (token !== state.probeToken) return;
+        collected.push(frame);
+        fillCoverSlot(index, frame);
+        el.coverHint.textContent = `正在挑封面 ${collected.length}/${total}…`;
+      },
+    });
   } catch (e) {
+    if (e && e.message === 'cancelled') { revokeThumbUrls(collected); return; }
     res = null;
   }
-  if (token !== state.probeToken) { revokeThumbUrls(res?.frames); return; }
+  if (token !== state.probeToken) { revokeThumbUrls(res?.frames || collected); return; }
   revokeThumbUrls(state.coverFrames);
   if (!res || !res.frames.length) {
     state.coverFrames = [];
@@ -422,17 +581,27 @@ async function probeCoverCandidates() {
     el.coverHint.textContent = '预览帧没抽出来，转换时会自动从片段中间取一帧';
     updateStripCover();
     maybeAutoConvert();
+    if (!state.converting) scheduleTimeline();
     return;
   }
   state.coverFrames = res.frames;
   state.bestIndex = res.best;
-  state.coverIndex = res.best;
-  state.coverAuto = true;
-  state.coverTime = res.frames[res.best].t;
+  let pick = res.best;
+  if (state.coverPickTime != null) {
+    let bestDist = Infinity;
+    res.frames.forEach((f, i) => {
+      const d = Math.abs(f.t - state.coverPickTime);
+      if (d < bestDist) { bestDist = d; pick = i; }
+    });
+  }
+  state.coverIndex = pick;
+  state.coverAuto = pick === res.best;
+  state.coverTime = res.frames[pick].t;
   renderCoverCandidates();
   updateStripCover();
-  el.coverHint.textContent = '自动挑了最清晰的一帧，点别的可以换';
+  el.coverHint.textContent = state.coverAuto ? '自动挑了最清晰的一帧，点别的可以换' : '已手动选帧';
   maybeAutoConvert();
+  if (!state.converting) scheduleTimeline();
 }
 
 function cancelAutoConvert() { state.autoPending = false; }
@@ -484,6 +653,7 @@ function updateStripCover() {
   const a = state.analysis;
   if (!a || state.coverTime == null) return;
   el.stripCover.style.left = `${((state.coverTime / a.duration) * 100).toFixed(2)}%`;
+  el.stripCover.style.opacity = '1';
 }
 
 // ---------- 转换 ----------
@@ -536,14 +706,17 @@ async function startConvert() {
   const clip = state.clip;
   const coverTime = state.coverTime != null ? state.coverTime : clip.keyStart + clip.length / 2;
   state.converting = true;
+  state.autoPending = false;
   el.btnConvert.disabled = true;
+  // 取消还在跑的封面 / 时间轴抽帧，转换优先
+  state.probeToken++;
+  state.timelineToken++;
+  clearTimeout(state.probeTimer);
   resetConvertingUI();
   showStage('converting');
   try {
-    await thumbQueue.catch(() => {});
-    if (state.probe === null) {
-      el.convSub.textContent = '别关页面，文件正在本机处理。当前浏览器解不了画面，封面由本地引擎抽取，会慢一点';
-    }
+    // ffmpeg 回退路径不能和转换同时跑，等它收尾；<video> 路径靠取消标记马上让路
+    if (state.probe === null) await thumbQueue.catch(() => {});
     const res = await convert({
       file: state.file,
       analysis: state.analysis,
@@ -556,6 +729,7 @@ async function startConvert() {
     state.inputInMemfs = false;
     state.converting = false;
     el.btnConvert.disabled = false;
+    refreshEngineCacheUI();
     showResult(res);
   } catch (e) {
     state.inputInMemfs = false;
@@ -565,6 +739,165 @@ async function startConvert() {
     el.convErrorText.textContent = `转换失败：${e && e.message ? e.message : e}`;
     el.convSteps.forEach((li) => li.classList.remove('active'));
     el.convBarWrap.classList.remove('indeterminate');
+  }
+}
+
+// ---------- 批量转换（多选） ----------
+
+function cleanupBatch() {
+  for (const it of state.batchItems) {
+    for (const u of it.urls || []) { try { URL.revokeObjectURL(u); } catch { /* ignore */ } }
+  }
+  state.batchItems = [];
+  if (el.batchList) el.batchList.innerHTML = '';
+}
+
+function createBatchItem(file, i) {
+  const li = document.createElement('li');
+  li.className = 'batch-item';
+  li.innerHTML = `<div class="batch-thumb"></div><div class="batch-info"><p class="batch-name"></p><p class="batch-status">等待中</p></div><div class="batch-act"><span class="batch-spin" hidden></span></div>`;
+  li.querySelector('.batch-thumb').textContent = String(i + 1);
+  li.querySelector('.batch-name').textContent = file.name;
+  el.batchList.appendChild(li);
+  return {
+    file,
+    li,
+    thumbEl: li.querySelector('.batch-thumb'),
+    statusEl: li.querySelector('.batch-status'),
+    actEl: li.querySelector('.batch-act'),
+    spin: li.querySelector('.batch-spin'),
+    urls: [],
+    result: null,
+  };
+}
+
+function startBatch(files) {
+  if (state.converting || state.batchRunning) return;
+  cleanupBatch();
+  cleanupFile();
+  showStage('batch');
+  const token = ++state.batchToken;
+  state.batchRunning = true;
+  el.fileInput.value = '';
+  el.bTitle.textContent = `${files.length} 个视频`;
+  el.bMeta.textContent = '每个默认取 4 秒、自动挑封面，转完一个就能下一个。';
+  const items = files.map((file, i) => createBatchItem(file, i));
+  state.batchItems = items;
+  try { el.workbench.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch { /* ignore */ }
+  runBatch(items, token);
+}
+
+async function convertOneForBatch(it) {
+  const file = it.file;
+  it.statusEl.textContent = '正在读视频信息…';
+  if (file.size === 0) throw new Error('文件是空的');
+  if (file.size > 2 * 1024 * 1024 * 1024) throw new Error('超过 2 GB');
+  let bytes;
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer());
+  } catch {
+    throw new Error('读不到文件内容');
+  }
+  let info;
+  try {
+    info = analyzeSource(bytes);
+  } catch (e) {
+    throw new Error(`解析失败：${e.message || e}`);
+  }
+  bytes = null;
+  if (!info.ok) throw new Error('不是 MP4 / MOV');
+  if (!(info.duration > 0.2)) throw new Error('读不出时长');
+  if (!info.compatible) throw new Error(info.reason || '不支持的编码');
+
+  const clip = resolveClip(info, 0, Math.min(4, info.duration));
+  let probe = null;
+  let coverTime = clip.keyStart + clip.length / 2;
+  try {
+    it.statusEl.textContent = '正在挑封面…';
+    probe = new VideoProbe(file);
+    await probe.ready();
+    const pr = await probeWindow(probe, {
+      start: clip.keyStart,
+      length: clip.length,
+      count: smallScreen() ? 4 : 6,
+      thumbW: smallScreen() ? 168 : 200,
+    });
+    if (pr.frames.length) coverTime = pr.frames[pr.best].t;
+  } catch {
+    if (probe) { try { probe.destroy(); } catch { /* ignore */ } }
+    probe = null;
+  }
+  try {
+    it.statusEl.textContent = '正在转换…';
+    const res = await convert({
+      file,
+      analysis: info,
+      keyStart: clip.keyStart,
+      length: clip.length,
+      coverTime,
+      probe,
+      onProgress: (p) => {
+        if (p && p.label) {
+          const pct = p.ratio != null && p.ratio >= 0 && p.ratio <= 1 ? ` ${Math.round(p.ratio * 100)}%` : '';
+          it.statusEl.textContent = `${p.label}${pct}`;
+        }
+      },
+    });
+    return res;
+  } finally {
+    if (probe) { try { probe.destroy(); } catch { /* ignore */ } }
+  }
+}
+
+async function runBatch(items, token) {
+  let okCount = 0;
+  let failCount = 0;
+  for (let i = 0; i < items.length; i++) {
+    if (token !== state.batchToken) return;
+    const it = items[i];
+    it.spin.hidden = false;
+    it.li.classList.add('active');
+    it.statusEl.textContent = '正在读视频信息…';
+    try {
+      const res = await convertOneForBatch(it);
+      if (token !== state.batchToken) return;
+      okCount++;
+      it.result = res;
+      it.li.classList.remove('active');
+      it.li.classList.add('done');
+      it.spin.hidden = true;
+      const jpgUrl = URL.createObjectURL(new Blob([res.jpgBytes], { type: 'image/jpeg' }));
+      it.urls.push(jpgUrl);
+      it.thumbEl.innerHTML = '';
+      const img = document.createElement('img');
+      img.src = jpgUrl;
+      img.alt = '';
+      it.thumbEl.appendChild(img);
+      it.statusEl.textContent = `完成 · ${res.outDuration.toFixed(2)} 秒 · ${humanBytes(res.zipBytes.length)}`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn primary small';
+      btn.textContent = '下载';
+      btn.addEventListener('click', () => downloadBlob(res.zipBytes, res.zipName, 'application/zip'));
+      it.actEl.innerHTML = '';
+      it.actEl.appendChild(btn);
+    } catch (e) {
+      if (token !== state.batchToken) return;
+      failCount++;
+      it.li.classList.remove('active');
+      it.li.classList.add('failed');
+      it.spin.hidden = true;
+      const msg = e && e.message ? e.message : String(e);
+      it.statusEl.textContent = msg === 'cancelled' ? '已跳过' : `没转成：${msg}`;
+    }
+  }
+  if (token === state.batchToken) {
+    state.batchRunning = false;
+    engineCached = true;
+    refreshEngineCacheUI();
+    el.bMeta.textContent = failCount
+      ? `${okCount} 个转好了，${failCount} 个没成功。点右边的「下载」保存 .pvt.zip。`
+      : '都转好了。点右边的「下载」保存 .pvt.zip。';
   }
 }
 
@@ -606,18 +939,17 @@ function showResult(res) {
     list.appendChild(li);
   }
   const failed = res.checks.filter((c) => !c.ok).length;
-  el.rChecksSummary.textContent = failed ? `自检明细（${failed} 项没通过）` : `自检明细（${res.checks.length} 项）`;
+  el.rChecksSummary.textContent = failed ? `校验明细（${failed} 项没通过）` : `校验明细（${res.checks.length} 项）`;
 
   const ios = isIOS();
   el.rTitle.textContent = '转好了';
-  el.s2zip.textContent = res.zipName;
   $$('.pvt-name').forEach((n) => { n.textContent = res.pvtName; });
   el.saveIos.hidden = !ios;
   el.saveIosNote.hidden = !ios;
   el.saveDesktop.hidden = ios;
   el.btnEditTrim.hidden = !state.autoDone;
   el.rSub.textContent = ios
-    ? '文件只在本机，按下面三步存进相册。'
+    ? '按下面三步存进相册。'
     : `ZIP（${humanBytes(res.zipBytes.length)}）已自动下载；没反应就点下面的按钮。`;
   el.btnZip.textContent = ios ? '下载实况照片' : '再下载一次';
 
@@ -636,19 +968,104 @@ function showResult(res) {
 
 function resetToPick() {
   if (state.converting) return;
+  state.batchToken++;
+  state.batchRunning = false;
+  cleanupBatch();
   cleanupFile();
   el.fileInput.value = '';
-  el.coverList.innerHTML = '';
-  el.stripThumbs.innerHTML = '';
-  el.strip.classList.remove('thumbs-loading');
   showStage('pick');
+}
+
+// ---------- 折叠动画（可打断） ----------
+
+function toggleFold(details, force) {
+  const body = details.querySelector('.fold-body');
+  if (!body) { details.open = force !== undefined ? !!force : !details.open; return; }
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wantOpen = force !== undefined ? !!force : !(details._wantOpen !== undefined ? details._wantOpen : details.open);
+  if (reduce || typeof body.animate !== 'function') {
+    details._wantOpen = undefined;
+    details.classList.remove('animating');
+    details.open = wantOpen;
+    return;
+  }
+  const cur = body.getBoundingClientRect().height;
+  if (details._anim) {
+    try { details._anim.cancel(); } catch { /* ignore */ }
+    details._anim = null;
+  }
+  details._wantOpen = wantOpen;
+  details.classList.add('animating');
+  const wasOpen = details.open;
+  if (wantOpen) details.open = true;
+  // 量出展开后的完整高度
+  if (wantOpen || wasOpen) details.open = true;
+  const full = body.scrollHeight;
+  if (!wantOpen && !wasOpen) details.open = false;
+  const anim = body.animate(
+    [{ height: `${Math.max(0, cur)}px` }, { height: wantOpen ? `${full}px` : '0px' }],
+    { duration: wantOpen ? 420 : 280, easing: wantOpen ? 'cubic-bezier(0.16, 1, 0.3, 1)' : 'cubic-bezier(0.4, 0, 0.2, 1)' },
+  );
+  details._anim = anim;
+  anim.onfinish = () => {
+    if (details._anim !== anim) return;
+    details._anim = null;
+    details._wantOpen = undefined;
+    details.classList.remove('animating');
+    if (!wantOpen) details.open = false;
+  };
+}
+
+function setFoldOpen(details, open, instant) {
+  if (!details) return;
+  if (instant) {
+    if (details._anim) { try { details._anim.cancel(); } catch { /* ignore */ } details._anim = null; }
+    details._wantOpen = undefined;
+    details.classList.remove('animating');
+    details.open = !!open;
+    return;
+  }
+  if (details.open !== !!open || details._wantOpen !== undefined) toggleFold(details, open);
+}
+
+// 折叠区：导航链条点过去时，把对应的那一块展开
+function openFold(hash, instant) {
+  const id = String(hash || '').replace(/^#/, '');
+  if (!id) return;
+  const node = document.getElementById(id);
+  if (node && node.tagName === 'DETAILS') setFoldOpen(node, true, instant);
+}
+
+function initFolds() {
+  $$('details.fold').forEach((d) => {
+    const summary = d.querySelector('summary');
+    if (!summary) return;
+    summary.addEventListener('click', (e) => {
+      e.preventDefault();
+      toggleFold(d, !(d._wantOpen !== undefined ? d._wantOpen : d.open));
+    });
+  });
+}
+
+// ---------- 赞赏码：图片存在才显示 ----------
+
+function initSponsor() {
+  if (!el.support || !el.supportQr) return;
+  const show = () => { el.support.hidden = false; };
+  const hide = () => { el.support.hidden = true; };
+  el.supportQr.addEventListener('load', show);
+  el.supportQr.addEventListener('error', hide);
+  if (el.supportQr.complete) {
+    if (el.supportQr.naturalWidth > 0) show(); else hide();
+  }
 }
 
 // ---------- 事件绑定 ----------
 
 el.fileInput.addEventListener('change', (e) => {
-  const f = e.target.files && e.target.files[0];
-  if (f) handleFile(f);
+  const files = [...(e.target.files || [])];
+  e.target.value = '';
+  handleFiles(files);
 });
 
 ['dragenter', 'dragover'].forEach((ev) => {
@@ -658,8 +1075,8 @@ el.fileInput.addEventListener('change', (e) => {
   el.drop.addEventListener(ev, (e) => { e.preventDefault(); el.drop.classList.remove('dragover'); });
 });
 el.drop.addEventListener('drop', (e) => {
-  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-  if (f) handleFile(f);
+  const files = [...((e.dataTransfer && e.dataTransfer.files) || [])];
+  if (files.length) handleFiles(files);
 });
 window.addEventListener('dragover', (e) => e.preventDefault());
 window.addEventListener('drop', (e) => e.preventDefault());
@@ -667,14 +1084,22 @@ window.addEventListener('drop', (e) => e.preventDefault());
 el.btnErrorBack.addEventListener('click', resetToPick);
 el.btnReset.addEventListener('click', resetToPick);
 el.btnAgain.addEventListener('click', resetToPick);
+el.btnBatchReset.addEventListener('click', resetToPick);
 el.btnEditTrim.addEventListener('click', () => {
   if (state.converting || !state.analysis) return;
   state.autoDone = false;
   state.autoPending = false;
   el.btnEditTrim.hidden = true;
   showStage('trim');
+  updateEngineHint();
+  scheduleTimeline();
 });
-el.btnBackTrim.addEventListener('click', () => { if (!state.converting) showStage('trim'); });
+el.btnBackTrim.addEventListener('click', () => {
+  if (!state.converting) {
+    showStage('trim');
+    scheduleTimeline();
+  }
+});
 el.btnRetry.addEventListener('click', startConvert);
 el.btnConvert.addEventListener('click', startConvert);
 
@@ -696,6 +1121,7 @@ el.durRange.addEventListener('change', () => {
   paintRange(el.startRange);
 });
 el.startRange.addEventListener('input', () => {
+  if (!state.analysis) return;
   cancelAutoConvert();
   state.desiredStart = Number(el.startRange.value);
   onWindowChanged(false);
@@ -734,18 +1160,26 @@ el.btnMov.addEventListener('click', () => {
   if (r) downloadBlob(r.movBytes, r.baseName + '.MOV', 'video/quicktime');
 });
 
-// 折叠区：导航链条点过去时，把对应的那一块展开
-function openFold(hash) {
-  const id = String(hash || '').replace(/^#/, '');
-  if (!id) return;
-  const node = document.getElementById(id);
-  if (node && node.tagName === 'DETAILS') node.open = true;
-}
-window.addEventListener('hashchange', () => openFold(location.hash));
-document.querySelectorAll('a[href^="#"]').forEach((a) => {
-  a.addEventListener('click', () => openFold(a.getAttribute('href')));
+el.btnClearEngine?.addEventListener('click', async () => {
+  if (!el.btnClearEngine) return;
+  el.btnClearEngine.disabled = true;
+  let ok = false;
+  try { ok = await clearEngineCache(); } catch { ok = false; }
+  el.btnClearEngine.disabled = false;
+  await refreshEngineCacheUI();
+  if (ok) {
+    engineCached = false;
+    el.cacheRow?.classList.remove('cached');
+    el.engineCacheState.textContent = '已清除。下次打开页面转换时会重新下载约 31 MB 的引擎，下载后仍会缓存到本机。';
+    el.btnClearEngine.hidden = true;
+    updateEngineHint();
+  }
 });
-openFold(location.hash);
+
+window.addEventListener('hashchange', () => openFold(location.hash, false));
+document.querySelectorAll('a[href^="#"]').forEach((a) => {
+  a.addEventListener('click', () => openFold(a.getAttribute('href'), false));
+});
 
 // 导航：往下滑就收窄变矮（液态玻璃胶囊收缩）
 function onScroll() {
@@ -756,5 +1190,11 @@ onScroll();
 
 window.addEventListener('pagehide', () => {
   cleanupFile();
-  if (state.probe) { try { state.probe.destroy(); } catch { /* ignore */ } }
+  cleanupBatch();
 });
+
+// 启动
+initFolds();
+initSponsor();
+openFold(location.hash, true);
+refreshEngineCacheUI();
