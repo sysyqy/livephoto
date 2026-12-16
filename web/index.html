@@ -290,7 +290,7 @@
       <summary>隐私说明</summary>
       <div class="fold-body">
         <p>视频、封面、EXIF、GPS 和转换结果全部在你的浏览器里处理，不会上传到任何服务器，也不会写进访问统计。</p>
-        <p>网站没有账号、广告、第三方统计脚本或外部字体 CDN。PWA 离线缓存只保存页面静态文件和 FFmpeg 引擎，不保存你选的视频或转换结果。</p>
+        <p>网站没有账号、广告、第三方统计脚本或外部字体 CDN。PWA 离线缓存只保存页面静态文件和 FFmpeg 引擎，不保存你选的视频或转换结果。海报素材页的里程碑海报会优先读取 GitHub 公开仓库数据（Stars、Forks、Watchers），接口不可用时显示部署时从 GitHub API 读取的真实快照；不携带用户数据。主工具页不请求任何第三方接口。</p>
         <p>网站托管在 GitHub Pages，托管平台仍可能按其自身政策记录正常的访问日志（例如 IP、访问时间）；这不是本工具收集的数据。</p>
       </div>
     </details>
@@ -301,7 +301,7 @@
         <p>视频和音频用流拷贝（<code>-c copy</code>）装进新容器，不重新编码，并在本地比对 SHA-256 码流哈希；封面 JPEG、容器和元数据会重新生成，所以不叫整文件“完全无损”。</p>
         <p>Apple 实况照片：MOV 写入 <code>com.apple.quicktime.content.identifier</code> 和 <code>still-image-time</code> 元数据轨，封面 EXIF 写入同一个 UUID，再打成 <code>.pvt</code> 目录套 ZIP。</p>
         <p>Android 动态照片：按 Motion Photo 1.0 把带 XMP 目录的 JPEG 和 MP4 拼成单文件，XMP 写明 <code>Primary</code> 与 <code>MotionPhoto</code> 项和视频字节长度，视频紧贴在文件末尾。</p>
-        <p>HDR / 10-bit 源视频的码流和色彩信息会保留在视频里，但封面是重新生成的 SDR JPEG，不保留 HDR 增益图；不同相册的显示效果可能有差异。详细说明见<a href="paper.html">原理与论文</a>。</p>
+        <p>HDR / 10-bit 源视频的码流和色彩信息会保留在视频里，但封面是重新生成的 SDR JPEG，不保留 HDR 增益图；不同相册的显示效果可能有差异。详细说明见<a href="paper.html">转换原理</a>。</p>
       </div>
     </details>
 
@@ -358,13 +358,25 @@
       <span>LivePhoto</span>
       <span class="footer-tag">本地把视频转成实况照片</span>
     </div>
-    <div class="footer-author">设计与开发：<a href="https://github.com/sysyqy" target="_blank" rel="noopener">sysyqy</a></div>
+    <div class="footer-author-card">
+      <span class="author-avatar" role="img" aria-label="作者头像位，待替换为真实头像">S</span>
+      <div class="author-info">
+        <div class="footer-author">设计与开发：<a href="https://github.com/sysyqy" target="_blank" rel="noopener">sysyqy</a></div>
+        <div class="author-links">
+          <a href="mailto:zg1949q@qq.com">zg1949q@qq.com</a><span>·</span>
+          <a href="https://github.com/sysyqy" target="_blank" rel="noopener">个人主页</a><span>·</span>
+          <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">项目仓库</a>
+        </div>
+      </div>
+    </div>
     <nav class="footer-links" aria-label="页脚链接">
-      <a href="paper.html">原理与论文</a>
+      <a href="paper.html">转换原理</a>
       <span>·</span>
       <button class="link-btn" type="button" data-open-qr>赞赏</button>
       <span>·</span>
       <button class="link-btn" type="button" id="btnShare">分享给朋友</button>
+      <span>·</span>
+      <a href="poster.html">海报素材</a>
       <span>·</span>
       <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">GitHub 源码</a>
       <span>·</span>

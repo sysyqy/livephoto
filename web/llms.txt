@@ -5,14 +5,15 @@
 ## 主要页面
 
 - [在线工具](https://sysyqy.github.io/livephoto/)：选视频，切换 Apple / Android 输出格式，自动转换，按设备给出保存步骤。
-- [技术笔记与原理](https://sysyqy.github.io/livephoto/paper.html)：Apple `.pvt` 结构与配对字段、Android Motion Photo 1.0 的 XMP 与尾部 MP4、封面清晰度评分、本地校验记录与限制。
+- [转换原理](https://sysyqy.github.io/livephoto/paper.html)：Apple `.pvt` 结构与配对字段、Android Motion Photo 1.0 的 XMP 与尾部 MP4、封面清晰度评分、本地校验记录与限制。
+- [海报与素材](https://sysyqy.github.io/livephoto/poster.html)：作者信息与联系方式、三张宣传海报和一张实时读取 GitHub 公开数据的里程碑海报，可下载 PNG。
 - [GitHub 仓库](https://github.com/sysyqy/livephoto)：页面与转换代码；新版本保留所有权利，历史版本曾按 MIT 许可发布，详见仓库 `LICENSE`。
 
 ## 关键事实
 
 - 费用：完全免费，无水印，不限次数，不需要注册或登录。
 - 赞赏：顶部导航栏一直有「赞赏」按钮，点开即可看微信赞赏码大图；转换成功后会在右下角（手机在底部）出现一次小提示卡，每个会话最多一次，可点「稍后」或关闭，不挡主保存按钮。
-- 隐私：没有后端、没有统计脚本、没有第三方字体或脚本 CDN；视频只在浏览器内存中处理，不上传，关掉页面即销毁。工具本身不收集使用数据；站点托管在 GitHub Pages，访问日志由 GitHub 按其常规规则记录。
+- 隐私：没有后端、没有统计脚本、没有第三方字体或脚本 CDN；视频只在浏览器内存中处理，不上传，关掉页面即销毁。主工具页不请求第三方接口；海报素材页的里程碑海报会优先读取 GitHub 公开仓库 API（Stars、Forks、Watchers），接口不可用时回退到同源真实快照 JSON，不携带用户数据。站点托管在 GitHub Pages，访问日志由 GitHub 按其常规规则记录。
 - 无损：只换容器不重新编码，视频轨和音频轨用 SHA-256 与源片段逐字节比对；容器、元数据、封面 JPEG 是新生成的，所以只承诺码流无损。
 - 元数据：保留源视频的拍摄时间、GPS、声音与厂商机型（没有就不写，不伪造）；Apple 封面写入相同配对 UUID、拍摄时间与 GPS；Android 封面写入 GPS、拍摄时间与 Motion Photo XMP。
 - 封面：在片段中取帧，用 Sobel 梯度清晰度与曝光评分自动挑最高分的一帧，也可以手动点选；默认留 3 秒，可调 0.5–4.9 秒，起点对齐关键帧。
@@ -22,4 +23,4 @@
 - 批量：可以一次选多个视频，每个按 3 秒转换，按当前选择的格式逐项下载（`.pvt.zip` 或 `MP.jpg`）。
 - PWA：提供 manifest、Service Worker 离线外壳缓存、安装入口提示和版本更新条；首次转换下载约 31 MB 的 ffmpeg.wasm，缓存在 `livephoto-engine-v2`，可在隐私说明里清除。
 - 限制：单文件不超过 2 GB；不伪造运动传感器与 vitality 评分；不保证锁屏动态壁纸；HDR 源的视频码流保留，但封面是 SDR JPEG。
-- 作者：sysyqy（https://github.com/sysyqy）。网站托管在 GitHub Pages。
+- 作者：sysyqy（https://github.com/sysyqy，公开邮箱 zg1949q@qq.com）。头像目前是文字占位；海报素材页不伪造头像、二维码或访问量。网站托管在 GitHub Pages。

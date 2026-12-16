@@ -33,7 +33,8 @@ function updateReading() {
   if (tocPercent) tocPercent.textContent = `${Math.round(ratio * 100)}%`;
 
   // 当前阅读到的小节：取最后一个已经越过顶部参考线的章节
-  const line = 150;
+  // 滚动对齐后章节顶部约在 166px（scroll-padding 84 + scroll-margin 92），参考线取 180 避免停在上一节
+  const line = 180;
   let current = sections[0];
   for (const s of sections) {
     if (s.getBoundingClientRect().top <= line) current = s;
@@ -128,7 +129,7 @@ function initQrDialog() {
 initQrDialog();
 
 initShare($('#btnShare'), $('#toast'), {
-  title: '视频无损转实况照片：原理与技术笔记 · LivePhoto',
+  title: '转换原理：视频怎么变成实况照片 · LivePhoto',
   text: 'Apple Live Photo 与 Android Motion Photo 1.0 的格式、封装与校验：',
-  copiedMsg: '论文链接已复制，可以发给朋友了',
+  copiedMsg: '原理页链接已复制，可以发给朋友了',
 });

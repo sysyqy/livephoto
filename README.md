@@ -5,7 +5,9 @@
 把 MP4 / MOV 视频放进来，自动留 3 秒、挑最清楚的封面，按设备转成 **Apple 实况照片**（`.pvt.zip`，内含同名 JPG + MOV + `metadata.plist`）或 **Android 动态照片**（`MP.jpg`，Motion Photo 1.0，实验支持）。觉得好用就分享给朋友，不用注册，打开网页就能用。
 
 在线使用：<https://sysyqy.github.io/livephoto/>
-技术笔记与原理：<https://sysyqy.github.io/livephoto/paper.html>
+转换原理：<https://sysyqy.github.io/livephoto/paper.html>
+海报与素材：<https://sysyqy.github.io/livephoto/poster.html>
+技术记录：[docs/technical-notes.md](docs/technical-notes.md) · Agent 经验：[docs/agent-notes.md](docs/agent-notes.md)
 
 > English: A free, local, browser-based converter that turns MP4/MOV clips into Apple Live Photos (`.pvt.zip`: paired JPG + MOV + metadata.plist) or Android Motion Photo 1.0 files (`MP.jpg`: JPEG with XMP container directory plus a trailing MP4). Video and audio streams are copied without re-encoding and checked against the source with SHA-256. No upload, no login, no analytics, no watermark. Android Motion Photo support is experimental and has not been verified on physical Android devices.
 
@@ -22,6 +24,7 @@
 - **可安装、可离线。** 提供 manifest、Service Worker 离线外壳、安装提示和版本更新条；首次转换下载约 31 MB 的 FFmpeg.wasm 引擎，之后从 Cache Storage 的 `livephoto-engine-v2` 读取，可在隐私说明里清除。
 - **赞赏入口在顶部导航。** 点「赞赏」随时打开微信赞赏码大图；转换成功后右下角（手机底部）会出现一次小提示卡，每个会话一次，可点「稍后」或关闭，不挡保存按钮。
 - **没有账号和后端。** 没有统计脚本、广告、第三方字体或脚本 CDN；工具本身不收集也不发送使用数据。
+- **作者与素材页。** 首页、原理页和海报页的页脚都有作者展示位、公开邮箱 `zg1949q@qq.com`、GitHub 个人主页与项目仓库入口。头像目前是统一的文字占位，等待真实头像文件后替换；海报页提供三张宣传海报和一张实时读取 GitHub 公开数据的里程碑海报，可下载 PNG，不伪造头像、二维码或统计数字。
 
 ## 怎么用
 
@@ -71,7 +74,7 @@
 
 - 没有账号、后端、上传接口、统计脚本和广告；只处理你主动选择的视频。
 - 视频全程停留在浏览器内存里，关闭页面即销毁，服务器上没有副本。
-- 只从本站加载自托管字体、静态资源和 FFmpeg 引擎，没有第三方字体或脚本 CDN；Cache Storage 只存静态外壳与引擎，不存用户视频、封面或结果。
+- 主工具页只从本站加载自托管字体、静态资源和 FFmpeg 引擎，没有第三方字体或脚本 CDN；Cache Storage 只存静态外壳与引擎，不存用户视频、封面或结果。海报素材页的里程碑海报会优先请求 GitHub 公开仓库 API（Stars、Forks、Watchers），接口不可用时显示 `web/data/milestone.json` 里由 GitHub API 读取的真实快照，不携带用户数据。
 - iPhone 的系统分享由 Web Share API 交给操作系统，网页无法得知最终存到了哪里。
 - 站点托管在 GitHub Pages，访问日志由 GitHub 按其常规规则记录；工具本身不接统计，不收集也不发送使用数据。
 - 无痕窗口或禁用缓存的浏览器可能不保存缓存，但转换仍可用。
@@ -86,16 +89,18 @@ cd livephoto/web
 python -m http.server 8000
 ```
 
-打开 <http://localhost:8000>。不要直接双击 `index.html`，ES module 和 Service Worker 在 `file://` 下不工作。修改页面文字后需要重新裁剪字体子集（`assets/fonts/*.woff2`），避免新字回退系统字体。发布通过 `.github/workflows/deploy.yml` 把 `web/` 部署到 GitHub Pages。
+打开 <http://localhost:8000>。不要直接双击 `index.html`，ES module 和 Service Worker 在 `file://` 下不工作。修改页面文字后需要重新裁剪字体子集（`assets/fonts/*.woff2`），避免新字回退系统字体；海报页的 Canvas 文字也依赖同一套字体子集。发布通过 `.github/workflows/deploy.yml` 把 `web/` 部署到 GitHub Pages。`web/data/milestone.json` 是 GitHub API 的真实快照，需更新时用 `gh api repos/sysyqy/livephoto` 的最新返回重新生成 `stargazers_count`、`forks_count`、`subscribers_count`、`pushed_at` 与 `fetchedAt`，不要手写数字。
 
 ## 目录
 
 ```text
 web/
   index.html               首页（工具页面）
-  paper.html               技术笔记 / 原理说明
-  styles.css               首页样式与共享主题变量
+  paper.html               转换原理 / 技术笔记
+  poster.html              海报与素材页（作者信息、三张宣传海报、里程碑海报）
+  styles.css               首页与共享页脚 / 导航样式
   paper.css                原理页样式
+  poster.css               海报素材页样式
   manifest.webmanifest     PWA manifest
   sw.js                    Service Worker 离线外壳与缓存管理
   robots.txt               robots.txt
@@ -105,6 +110,7 @@ web/
   js/
     app.js                 首页状态、目标格式切换、抽帧调度、保存教程、批量与 PWA
     paper.js               原理页目录高亮、阅读进度、入场动画与赞赏弹窗
+    poster.js              海报 Canvas 绘制、PNG 下载、GitHub 公开数据读取与真实快照回退
     share.js               系统分享 / 复制链接
     pipeline.js            Apple / Android 双目标转换主管线
     motionphoto.js         Android Motion Photo 1.0 XMP 构造、拼接、解析与检查
@@ -119,11 +125,16 @@ web/
     og-cover.png           1200×630 分享图
     sponsor-wechat.png     微信赞赏码
     fonts/                 四款自托管字体的 woff2 子集与 fonts.css
+  data/
+    milestone.json         GitHub API 读取的真实仓库数据快照（接口不可用时回退）
   vendor/ffmpeg/           ffmpeg.wasm 单线程引擎
+docs/
+  technical-notes.md       2026-12-17 技术问题与验证记录
+  agent-notes.md           面向后续开发者的增量经验规则
 ```
 
 ## 许可
 
 新版本为保留所有权利，详见根目录 `LICENSE` 与 `web/LICENSE`。早期版本曾按 MIT License 发布，仅适用于对应历史版本；自 2026-12-17 起的新版本不再沿用 MIT。项目内的 FFmpeg / ffmpeg.wasm 等第三方开源组件遵循各自许可。
 
-设计与开发：sysyqy · <https://github.com/sysyqy>
+设计与开发：sysyqy · <https://github.com/sysyqy> · 联系邮箱：<zg1949q@qq.com> · 头像展示位待提供真实头像文件后替换。

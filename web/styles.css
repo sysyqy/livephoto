@@ -820,8 +820,15 @@ input[type="range"]::-moz-range-thumb {
 .footer-brand { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-serif); font-weight: 700; font-size: 17px; color: var(--ink); }
 .footer-brand img { width: 26px; height: 26px; border-radius: 7px; }
 .footer-tag { font-family: var(--font-sans); font-weight: 400; font-size: 12.5px; color: var(--ink-2); }
+.footer-author-card { display: flex; align-items: center; gap: 12px; margin: 4px 0 2px; text-align: left; }
+.author-avatar { width: 46px; height: 46px; flex: 0 0 46px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-strong); background: var(--accent-pale); color: var(--accent-ink); font-family: var(--font-serif); font-size: 22px; font-weight: 800; line-height: 1; }
+.author-info { display: flex; flex-direction: column; gap: 2px; }
 .footer-author { color: var(--ink-3); }
 .footer-author a { font-weight: 600; }
+.author-links { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; font-size: 12.5px; color: var(--ink-2); }
+.author-links span { color: var(--line-strong); }
+.author-links a { color: var(--ink-2); text-decoration: none; border-bottom: 1px solid transparent; }
+.author-links a:hover { color: var(--accent-ink); border-bottom-color: currentColor; }
 .footer-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; }
 .footer-links span { color: var(--line-strong); }
 .footer-legal { margin: 4px 0 0; max-width: 680px; font-size: 12px; line-height: 1.6; color: var(--ink-2); }
