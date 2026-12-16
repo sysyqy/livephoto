@@ -100,8 +100,35 @@ function initReveal() {
 }
 
 initReveal();
+
+// 赞赏码弹窗：导航与页脚入口都可打开
+function initQrDialog() {
+  const dialog = $('#qrDialog');
+  if (!dialog) return;
+  const closeBtn = $('#qrDialogClose');
+  const close = () => {
+    if (typeof dialog.close === 'function' && dialog.open) dialog.close();
+    else dialog.removeAttribute('open');
+    document.documentElement.classList.remove('qr-open');
+  };
+  $$('[data-open-qr]').forEach((btn) => btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (typeof dialog.showModal === 'function') {
+      if (!dialog.open) dialog.showModal();
+    } else {
+      dialog.setAttribute('open', '');
+    }
+    document.documentElement.classList.add('qr-open');
+    closeBtn?.focus();
+  }));
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) close(); });
+  dialog.addEventListener('close', () => document.documentElement.classList.remove('qr-open'));
+  closeBtn?.addEventListener('click', close);
+}
+initQrDialog();
+
 initShare($('#btnShare'), $('#toast'), {
-  title: '视频无损转实况照片：原理与技术论文 · LivePhoto',
-  text: '一篇讲清视频怎么无损变成实况照片的技术论文：',
+  title: '视频无损转实况照片：原理与技术笔记 · LivePhoto',
+  text: 'Apple Live Photo 与 Android Motion Photo 1.0 的格式、封装与校验：',
   copiedMsg: '论文链接已复制，可以发给朋友了',
 });

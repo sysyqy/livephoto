@@ -55,9 +55,12 @@ const el = {
   rSub: $('#rSub'),
   rChecks: $('#rChecks'),
   rChecksSummary: $('#checksSummary'),
-  saveIos: $('#saveIos'),
-  saveIosNote: $('#saveIosNote'),
-  saveDesktop: $('#saveDesktop'),
+  savePanel: $('#savePanel'),
+  btnSavePrimary: $('#btnSavePrimary'),
+  btnSaveFallback: $('#btnSaveFallback'),
+  saveStatus: $('#saveStatus'),
+  guideTabs: $$('[data-guide]'),
+  guidePanel: $('#guidePanel'),
   btnZip: $('#btnZip'),
   btnJpg: $('#btnJpg'),
   btnMov: $('#btnMov'),
@@ -68,13 +71,21 @@ const el = {
   batchList: $('#batchList'),
   batchNote: $('#batchNote'),
   btnBatchReset: $('#btnBatchReset'),
-  support: $('#support'),
-  supportQr: $('#supportQr'),
-  supportQrFallback: $('#supportQrFallback'),
-  supportQrBtn: $('#supportQrBtn'),
-  btnOpenQr: $('#btnOpenQr'),
+  navSponsor: $('#navSponsor'),
   qrDialog: $('#qrDialog'),
   qrDialogClose: $('#qrDialogClose'),
+  sponsorSheet: $('#sponsorSheet'),
+  sponsorSheetClose: $('#sponsorSheetClose'),
+  sponsorSheetLater: $('#sponsorSheetLater'),
+  sponsorSheetQr: $('#sponsorSheetQr'),
+  targetButtons: $$('[data-choose-target]'),
+  targetNote: $('#targetNote'),
+  installHint: $('#installHint'),
+  installInApp: $('#installInApp'),
+  btnInstall: $('#btnInstall'),
+  updateBar: $('#updateBar'),
+  btnReloadUpdate: $('#btnReloadUpdate'),
+  offlineBar: $('#offlineBar'),
   cacheRow: $('.cache-row'),
   engineCacheState: $('#engineCacheState'),
   btnClearEngine: $('#btnClearEngine'),
@@ -88,8 +99,10 @@ const state = {
   probe: null,
   ff: null,
   inputInMemfs: false,
+  target: 'apple',
+  guide: null,
   desiredStart: 0,
-  length: 4,
+  length: 3,
   clip: null,
   timelineFrames: [],
   coverFrames: [],
@@ -143,6 +156,7 @@ function humanBytes(n) {
 
 function showStage(name) {
   el.stages.forEach((s) => s.classList.toggle('active', s.dataset.stage === name));
+  if (el.workbench) el.workbench.dataset.stage = name;
 }
 
 function codecLabel(codec) {
@@ -164,6 +178,60 @@ function isIOS() {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
+function isAndroidUA() {
+  return /Android/i.test(navigator.userAgent);
+}
+
+function isInAppBrowser() {
+  return /MicroMessenger|aweme|Instagram|FBAN|FBAV|Line\/|Weibo/i.test(navigator.userAgent);
+}
+
+function deviceKind() {
+  if (isIOS()) return 'ios';
+  if (isAndroidUA()) return 'android';
+  return 'desktop';
+}
+
+function preferredTarget() {
+  return isAndroidUA() ? 'android' : 'apple';
+}
+
+const TARGET_NOTE = {
+  apple: 'Apple 实况照片：导出 .pvt.zip（内含同名 JPG + MOV），给 iPhone / iPad 的「照片」用；Mac 上可解压整理。',
+  android: 'Android 动态照片：导出单文件 MP.jpg（JPEG 封面 + 尾部 MP4，Motion Photo 1.0）。属于实验支持，不同品牌相册识别情况不同。',
+};
+
+function syncTargetUI() {
+  const t = state.target;
+  el.targetButtons.forEach((b) => {
+    const on = b.dataset.chooseTarget === t;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  if (el.targetNote) {
+    const badVideo = t === 'android' && state.analysis?.video?.codec
+      && !['avc1', 'avc3', 'hvc1', 'hev1', 'av01'].includes(state.analysis.video.codec);
+    const badAudio = t === 'android' && state.analysis?.audio && state.analysis.audio.codec !== 'mp4a';
+    el.targetNote.textContent = badVideo
+      ? `当前视频编码是 ${state.analysis.video.codec}，Android Motion Photo 1.0 只支持 H.264 / HEVC / AV1；转成 Android 会报错，请选 Apple 实况照片或先转成 H.264。`
+      : badAudio
+      ? `当前音轨是 ${codecLabel(state.analysis.audio.codec)}，Android Motion Photo 规范只写了 AAC；转成 Android 会报错，请选 Apple 实况照片或先转成 AAC。`
+      : (TARGET_NOTE[t] || '');
+  }
+}
+
+function initTarget() {
+  state.target = preferredTarget();
+  el.targetButtons.forEach((b) => {
+    b.addEventListener('click', () => {
+      if (state.converting || state.batchRunning) return;
+      state.target = b.dataset.chooseTarget === 'android' ? 'android' : 'apple';
+      syncTargetUI();
+    });
+  });
+  syncTargetUI();
+}
+
 // ---------- 文件入口 ----------
 
 function handleFiles(files) {
@@ -179,6 +247,7 @@ async function handleFile(file) {
   if (state.converting || state.batchRunning) return;
   cleanupBatch();
   cleanupFile();
+  hideSponsorSheet();
   showStage('analyzing');
   el.analyzingTitle.textContent = '正在读取视频';
   el.analyzingSub.textContent = '马上就好';
@@ -218,6 +287,7 @@ async function handleFile(file) {
 
   state.file = file;
   state.analysis = info;
+  syncTargetUI();
 
   // 尝试用 <video> 解画面（Safari 能硬解 HEVC，抽帧很快）
   el.analyzingTitle.textContent = '正在挑封面';
@@ -321,7 +391,7 @@ function enterTrim() {
   state.desiredStart = 0;
   const maxLen = Math.max(0.3, Math.min(4.9, dur));
   const minLen = Math.min(1, dur);
-  state.length = Math.max(minLen, Math.min(4, maxLen));
+  state.length = Math.max(minLen, Math.min(3, maxLen));
 
   state.timelineStarted = false;
   state.timelineToken++;
@@ -361,7 +431,7 @@ function enterTrim() {
   el.stripCover.style.opacity = '0';
   if (el.stripEmpty) el.stripEmpty.textContent = '正在自动挑封面，完成后直接转换';
 
-  // 默认都走自动：留 4 秒 + 自动挑封面，挑完直接开转；动了任何控件就取消自动
+  // 默认都走自动：留 3 秒 + 自动挑封面，挑完直接开转；动了任何控件就取消自动
   state.autoPending = true;
 
   showStage('trim');
@@ -477,7 +547,7 @@ async function loadTimeline() {
   } catch (e) {
     if (token !== state.timelineToken) return;
     state.timelineFrames = [];
-    if (!shown) el.strip.style.background = '#E4EDF9';
+    if (!shown) el.strip.style.background = 'var(--paper-2)';
   } finally {
     if (token === state.timelineToken) el.strip.classList.remove('thumbs-loading');
   }
@@ -661,10 +731,10 @@ function withConvertLock(task) {
 const STEP_TEXT = {
   engine: '正在准备转换引擎',
   copy: '正在无损转换',
-  meta: '写入实况信息',
+  meta: '正在写入元数据',
   cover: '正在生成封面',
   verify: '正在核对文件',
-  zip: '正在打包',
+  zip: '正在整理文件',
   done: '完成',
 };
 
@@ -748,6 +818,7 @@ async function startConvert() {
       length: clip.length,
       coverTime,
       probe: state.probe,
+      target: state.target,
       onProgress: handleProgress,
     }));
     stopTrickle();
@@ -805,7 +876,7 @@ function startBatch(files) {
   el.btnBatchReset.disabled = false;
   el.fileInput.value = '';
   el.bTitle.textContent = `${files.length} 个视频`;
-  el.bMeta.textContent = '每个默认取 4 秒、自动挑封面，转完一个就能下一个。';
+  el.bMeta.textContent = `每个默认取 3 秒、自动挑封面；输出${state.target === 'android' ? ' Android 动态照片（MP.jpg）' : ' Apple 实况照片（.pvt.zip）'}，转完一个就能下一个。`;
   const items = files.map((file, i) => createBatchItem(file, i));
   state.batchItems = items;
   alignWorkbench(true);
@@ -839,7 +910,7 @@ async function convertOneForBatch(it, token) {
   if (!(info.duration > 0.2)) throw new Error('读不出时长');
   if (!info.compatible) throw new Error(info.reason || '不支持的编码');
 
-  const clip = resolveClip(info, 0, Math.min(4, info.duration));
+  const clip = resolveClip(info, 0, Math.min(3, info.duration));
   let probe = null;
   let coverTime = clip.keyStart + clip.length / 2;
   try {
@@ -870,6 +941,7 @@ async function convertOneForBatch(it, token) {
       length: clip.length,
       coverTime,
       probe,
+      target: state.target,
       onProgress: (p) => {
         if (p && p.label) {
           const pct = p.ratio != null && p.ratio >= 0 && p.ratio <= 1 ? ` ${Math.round(p.ratio * 100)}%` : '';
@@ -907,12 +979,12 @@ async function runBatch(items, token) {
       img.src = jpgUrl;
       img.alt = '';
       it.thumbEl.appendChild(img);
-      it.statusEl.textContent = `完成 · ${res.outDuration.toFixed(2)} 秒 · ${humanBytes(res.zipBytes.length)}`;
+      it.statusEl.textContent = `完成 · ${res.outDuration.toFixed(2)} 秒 · ${humanBytes(res.outBytes.length)}`;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'btn primary small';
       btn.textContent = '下载';
-      btn.addEventListener('click', () => downloadBlob(res.zipBytes, res.zipName, 'application/zip'));
+      btn.addEventListener('click', () => downloadBlob(res.outBytes, res.outName, res.outMime));
       it.actEl.innerHTML = '';
       it.actEl.appendChild(btn);
     } catch (e) {
@@ -930,9 +1002,11 @@ async function runBatch(items, token) {
     el.btnBatchReset.disabled = false;
     engineCached = true;
     refreshEngineCacheUI();
+    const saveHint = state.target === 'android' ? 'MP.jpg' : '.pvt.zip';
     el.bMeta.textContent = failCount
-      ? `${okCount} 个转好了，${failCount} 个没成功。点右边的「下载」保存 .pvt.zip。`
-      : '都转好了。点右边的「下载」保存 .pvt.zip。';
+      ? `${okCount} 个转好了，${failCount} 个没成功。点右边的「下载」保存 ${saveHint}。`
+      : `都转好了。点右边的「下载」保存 ${saveHint}。`;
+    if (okCount > 0) maybeShowSponsorSheet('batch');
   }
 }
 
@@ -956,6 +1030,124 @@ function downloadBlob(data, filename, type) {
   setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 300000);
 }
 
+let resultShareBusy = false;
+
+function setSaveStatus(msg, tone = '') {
+  if (!el.saveStatus) return;
+  el.saveStatus.textContent = msg || '';
+  el.saveStatus.hidden = !msg;
+  el.saveStatus.dataset.tone = tone;
+}
+
+function guideHtml(target, device, res) {
+  const zipSize = res ? humanBytes(res.zipBytes?.length || 0) : '';
+  if (target === 'apple') {
+    if (device === 'ios') {
+      return `<h3>iPhone / iPad 保存步骤</h3>
+<ol class="save-steps">
+<li><span class="step-n num">1</span><span>点上方「保存到手机」。系统弹出分享面板且能找到「照片」时可直接选；找不到就选「存储到文件」，把 <code>${esc(res.zipName)}</code> 存进「文件」App。</span></li>
+<li><span class="step-n num">2</span><span>打开「文件」App →「下载项」，点一下 ZIP 解压出 <code>.pvt</code> 文件夹（内有同名 JPG、MOV 和 <code>metadata.plist</code>）。</span></li>
+<li><span class="step-n num">3</span><span>长按 <code>.pvt</code> 文件夹 →「共享」→ 尝试选择「照片」或「存储到照片」导入；不同 iOS 版本入口不一样，系统不识别时请把 ZIP 传到 Mac 用「照片」导入。</span></li>
+</ol>
+<p class="save-note">网页不能直接调用 iOS 相册接口写入照片；分享面板只负责把文件交给系统。导入效果需按你的 iOS 版本实测。</p>`;
+    }
+    if (device === 'android') {
+      return `<h3>Android 设备说明</h3>
+<ol class="save-steps">
+<li><span class="step-n num">1</span><span>Apple 实况照片（<code>.pvt.zip</code>）是 iOS / Mac「照片」App 的格式，Android 相册不会把它识别成动态照片。</span></li>
+<li><span class="step-n num">2</span><span>想在 Android 上用动态照片，请点「再转一个」，把格式切到「Android 动态照片」重新转换。</span></li>
+<li><span class="step-n num">3</span><span>只想要静态封面或视频，可在下面「素材文件」里单独下载 JPG 和 MOV。</span></li>
+</ol>`;
+    }
+    return `<h3>电脑（Windows / Mac）保存步骤</h3>
+<ol class="save-steps">
+<li><span class="step-n num">1</span><span>点「下载实况照片」保存 <code>${esc(res.zipName)}</code>（约 ${zipSize}，桌面浏览器也会自动下载一次）。</span></li>
+<li><span class="step-n num">2</span><span>Mac：解压后把整个 <code>.pvt</code> 文件夹拖进「照片」App，或用「文件 → 导入」；不同 macOS 版本识别情况可能不同。</span></li>
+<li><span class="step-n num">3</span><span>Windows：解压可查看 JPG、MOV 和 metadata.plist，系统相册不使用 Apple 实况照片格式；要导入请把 ZIP 传到 iPhone 或 Mac。</span></li>
+</ol>`;
+  }
+  if (device === 'android') {
+    return `<h3>Android 保存步骤</h3>
+<ol class="save-steps">
+<li><span class="step-n num">1</span><span>点上方「下载 Android 动态照片」，保存 <code>${esc(res.androidName)}</code> 单文件（约 ${res ? humanBytes(res.motionBytes.length) : ''}）。</span></li>
+<li><span class="step-n num">2</span><span>到系统「文件 / 下载」确认文件已保存；如果相册没显示，把它移动到 <code>DCIM/Camera</code> 目录。</span></li>
+<li><span class="step-n num">3</span><span>用 Google Photos 或系统相册打开，长按照片或点顶部「动态照片」标记播放。</span></li>
+</ol>
+<p class="save-note">Android 动态照片目前属实验支持：Google Photos / Pixel 是标准读取路径，Samsung Gallery 等品牌相册未做真机验证，不保证全部识别；不识别时可下载封面 JPG 兜底。</p>`;
+  }
+  if (device === 'ios') {
+    return `<h3>iPhone / iPad 说明</h3>
+<ol class="save-steps">
+<li><span class="step-n num">1</span><span>Android 动态照片是 <code>MP.jpg</code> 单文件，iPhone「照片」不会把它当 Apple 实况照片播放。</span></li>
+<li><span class="step-n num">2</span><span>要在 iPhone 上当实况照片用，请点「再转一个」，把格式切回「Apple 实况照片」重新转换。</span></li>
+<li><span class="step-n num">3</span><span>当前文件在 iPhone 上只能作为静态图查看或分享。</span></li>
+</ol>`;
+  }
+  return `<h3>电脑（Windows / Mac）说明</h3>
+<ol class="save-steps">
+<li><span class="step-n num">1</span><span>点「下载 Android 动态照片」保存 <code>${esc(res.androidName)}</code>（桌面浏览器也会自动下载一次）。</span></li>
+<li><span class="step-n num">2</span><span>传到 Android 手机的「下载」或 <code>DCIM/Camera</code> 目录，再用 Google Photos / 系统相册打开。</span></li>
+<li><span class="step-n num">3</span><span>Windows / macOS 自带相册不保证播放动态部分；可用支持 Motion Photo 的工具检查 XMP 与尾部 MP4。</span></li>
+</ol>`;
+}
+
+function syncGuideTabs() {
+  const r = state.result;
+  if (!r || !el.guidePanel) return;
+  const device = state.guide || deviceKind();
+  el.guideTabs.forEach((b) => {
+    const on = b.dataset.guide === device;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  el.guidePanel.innerHTML = guideHtml(r.target, device, r);
+}
+
+async function handleAppleShare(r) {
+  const file = new File([r.zipBytes], r.zipName, { type: 'application/zip' });
+  const data = { files: [file], title: 'Apple 实况照片', text: '由 LivePhoto 在本地生成的实况照片包' };
+  let canShare = false;
+  try { canShare = !!(navigator.canShare && navigator.share && navigator.canShare(data)); } catch { canShare = false; }
+  if (!canShare) {
+    downloadBlob(r.zipBytes, r.zipName, 'application/zip');
+    setSaveStatus('当前浏览器不支持把文件交给系统分享面板，已改为下载 .pvt.zip。在「文件」App 的「下载项」里找到它，再按下面步骤处理。', 'ok');
+    return;
+  }
+  resultShareBusy = true;
+  if (el.btnSavePrimary) el.btnSavePrimary.disabled = true;
+  try {
+    await navigator.share(data);
+    setSaveStatus('已打开系统分享面板。这只是把文件交给系统，网页无法确认是否已存进相册；按下面步骤完成导入。', 'ok');
+  } catch (e) {
+    if (e && e.name === 'AbortError') {
+      setSaveStatus('已取消分享，文件还在结果页，可以再点一次或下载到本机。', 'muted');
+      return;
+    }
+    setSaveStatus('系统分享没完成，已改为下载 .pvt.zip。', 'warn');
+    downloadBlob(r.zipBytes, r.zipName, 'application/zip');
+  } finally {
+    resultShareBusy = false;
+    if (el.btnSavePrimary) el.btnSavePrimary.disabled = false;
+  }
+}
+
+function onSavePrimary() {
+  const r = state.result;
+  if (!r) return;
+  if (r.target === 'apple' && isIOS()) {
+    handleAppleShare(r);
+    return;
+  }
+  downloadBlob(r.outBytes, r.outName, r.outMime);
+  if (r.target === 'android') {
+    setSaveStatus(`已开始下载 ${r.androidName}。到系统「下载」里找到它，再用 Google Photos 或系统相册打开。`, 'ok');
+  } else if (isAndroidUA()) {
+    setSaveStatus('已下载 .pvt.zip。当前是 Android 设备，这个包给 iPhone / Mac 的「照片」用；想在 Android 用动态照片请切到 Android 动态照片重新转换。', 'warn');
+  } else {
+    setSaveStatus(`已开始下载 ${r.zipName}。解压后按下面电脑步骤导入。`, 'ok');
+  }
+}
+
 function showResult(res) {
   state.result = res;
   revokeResultUrls();
@@ -963,7 +1155,11 @@ function showResult(res) {
   state.resultUrls.push(jpgUrl);
   el.rCover.src = jpgUrl;
 
-  el.rMeta.textContent = `封面 ${res.coverWidth}×${res.coverHeight} · JPG ${humanBytes(res.jpgBytes.length)} · MOV ${humanBytes(res.movBytes.length)} · 片段 ${res.outDuration.toFixed(2)} 秒`;
+  if (res.target === 'android') {
+    el.rMeta.textContent = `封面 ${res.coverWidth}×${res.coverHeight} · JPG ${humanBytes(res.jpgBytes.length)} · MP4 ${humanBytes(res.mp4Bytes.length)} · 动态照片 ${humanBytes(res.motionBytes.length)} · 片段 ${res.outDuration.toFixed(2)} 秒`;
+  } else {
+    el.rMeta.textContent = `封面 ${res.coverWidth}×${res.coverHeight} · JPG ${humanBytes(res.jpgBytes.length)} · MOV ${humanBytes(res.movBytes.length)} · 片段 ${res.outDuration.toFixed(2)} 秒`;
+  }
 
   const list = el.rChecks;
   list.innerHTML = '';
@@ -977,29 +1173,49 @@ function showResult(res) {
   el.rChecksSummary.textContent = failed ? `校验明细（${failed} 项没通过）` : `校验明细（${res.checks.length} 项）`;
 
   const ios = isIOS();
-  el.rTitle.textContent = failed ? '转好了，但有检查没通过' : '转好了';
+  const android = isAndroidUA();
+  el.rTitle.textContent = failed ? '转好了，但有检查没通过' : (res.target === 'android' ? 'Android 动态照片转好了' : 'Apple 实况照片转好了');
   const help = document.querySelector('.save-help');
   if (help) help.open = failed > 0;
-  el.saveIos.hidden = !ios;
-  el.saveIosNote.hidden = !ios;
-  el.saveDesktop.hidden = ios;
   el.btnEditTrim.hidden = false;
-  el.rSub.textContent = failed
-    ? `有 ${failed} 项自检没通过，先展开下面的明细看看再决定要不要存。`
-    : (ios
-      ? `下载后按下面三步存进「照片」，文件 ${humanBytes(res.zipBytes.length)}。`
-      : `已自动下载，文件 ${humanBytes(res.zipBytes.length)}。`);
-  el.btnZip.textContent = ios ? '下载实况照片' : '再下载一次';
+  if (res.target === 'android') {
+    el.btnSavePrimary.textContent = '下载 Android 动态照片（.jpg）';
+    el.btnSaveFallback.hidden = true;
+    el.rSub.textContent = failed
+      ? `有 ${failed} 项自检没通过，先展开下面的明细看看再决定要不要存。`
+      : `文件 ${res.androidName}，${humanBytes(res.motionBytes.length)}。下载后按下面 Android 步骤用相册打开；不同品牌支持有差异，属实验支持。`;
+    setSaveStatus('', '');
+  } else {
+    el.btnSavePrimary.textContent = ios ? '保存到手机（系统分享）' : '下载实况照片（.pvt.zip）';
+    el.btnSaveFallback.hidden = !ios;
+    if (failed) {
+      el.rSub.textContent = `有 ${failed} 项自检没通过，先展开下面的明细看看再决定要不要存。`;
+    } else if (ios) {
+      el.rSub.textContent = `文件 ${res.zipName}，${humanBytes(res.zipBytes.length)}。先点「保存到手机」把文件交给系统，再按下面 iPhone 步骤存入「照片」；网页不能直接写相册。`;
+    } else if (android) {
+      el.rSub.textContent = `文件 ${res.zipName}，${humanBytes(res.zipBytes.length)}。当前是 Android 设备，Apple 实况照片不能在 Android 相册原生识别；可在电脑上导入或切到 Android 动态照片重新转换。`;
+    } else {
+      el.rSub.textContent = `已开始下载 ${res.zipName}，${humanBytes(res.zipBytes.length)}。解压后按下面电脑步骤导入。`;
+    }
+    setSaveStatus('', '');
+  }
+  if (el.btnJpg) el.btnJpg.textContent = '单独下载封面 JPG';
+  if (el.btnMov) el.btnMov.textContent = res.target === 'android' ? '单独下载 MP4 视频' : '单独下载 MOV 视频';
+
+  // 教程默认按当前设备选，用户点标签可手动切换
+  state.guide = deviceKind();
+  syncGuideTabs();
 
   showStage('result');
   alignWorkbench(true);
 
-  // 桌面自动下载；iPhone 上要用户自己点按钮，Safari 才肯把文件存进「文件」App
-  if (!ios) {
+  // 桌面只自动下载一次；手机等用户点主按钮，避免重复触发下载或打断系统分享手势
+  if (!ios && !android) {
     setTimeout(() => {
-      if (state.result === res) downloadBlob(res.zipBytes, res.zipName, 'application/zip');
+      if (state.result === res) downloadBlob(res.outBytes, res.outName, res.outMime);
     }, 450);
   }
+  if (!failed) maybeShowSponsorSheet('single');
 }
 
 function resetToPick() {
@@ -1010,6 +1226,8 @@ function resetToPick() {
   stopTrickle();
   cleanupBatch();
   cleanupFile();
+  hideSponsorSheet();
+  syncTargetUI();
   el.fileInput.value = '';
   showStage('pick');
   alignWorkbench(true);
@@ -1110,33 +1328,55 @@ function initFolds() {
   });
 }
 
-// ---------- 赞赏码：区块始终显示；按钮或点击二维码放大 ----------
+// ---------- 赞赏码：导航入口随时可点；转换成功后的小面板每次会话只自动出现一次 ----------
+
+const SPONSOR_KEY = 'lp-sponsor-auto-v3';
+let sponsorAutoTimer = 0;
+
+function sponsorSeen() {
+  try { return sessionStorage.getItem(SPONSOR_KEY) === '1'; } catch { return false; }
+}
+function markSponsorSeen() {
+  try { sessionStorage.setItem(SPONSOR_KEY, '1'); } catch { /* ignore */ }
+}
+
+function hideSponsorSheet() {
+  if (!el.sponsorSheet) return;
+  el.sponsorSheet.hidden = true;
+  el.sponsorSheet.classList.remove('show');
+}
+
+function showSponsorSheet(focus = false) {
+  if (!el.sponsorSheet) return;
+  el.sponsorSheet.hidden = false;
+  requestAnimationFrame(() => el.sponsorSheet?.classList.add('show'));
+  markSponsorSeen();
+  if (focus) el.sponsorSheetClose?.focus();
+}
+
+function maybeShowSponsorSheet() {
+  if (!el.sponsorSheet || sponsorAutoTimer || sponsorSeen()) return;
+  sponsorAutoTimer = setTimeout(() => {
+    sponsorAutoTimer = 0;
+    if (sponsorSeen() || resultShareBusy || document.hidden) return;
+    if (el.qrDialog && el.qrDialog.open) return;
+    if (!el.workbench || !el.workbench.querySelector('.stage.active')) return;
+    showSponsorSheet(false);
+  }, 1600);
+}
+
+function initGuides() {
+  el.guideTabs.forEach((b) => {
+    b.addEventListener('click', () => {
+      state.guide = b.dataset.guide;
+      syncGuideTabs();
+    });
+  });
+}
 
 function initSponsor() {
-  if (!el.support) return;
-  el.support.hidden = false;
-  const img = el.supportQr;
-  const fb = el.supportQrFallback;
   const dialog = el.qrDialog;
-  const openers = [el.btnOpenQr, el.supportQrBtn].filter(Boolean);
-  if (!img || !fb) return;
-  const lead = $('#supportLead');
-  const caption = $('#supportCaption');
-  const showImg = () => {
-    img.hidden = false;
-    fb.hidden = true;
-    if (caption) { caption.hidden = false; caption.textContent = '点图放大'; }
-    if (lead) lead.textContent = '工具免费。觉得做得好的话，可以微信扫码支持一下，1 元、5 元、10 元都行，金额随意。';
-    openers.forEach((b) => { b.disabled = false; });
-  };
-  const showFallback = () => {
-    img.hidden = true;
-    fb.hidden = false;
-    if (caption) caption.hidden = true;
-    if (lead) lead.textContent = '工具免费。赞赏码加载失败，刷新页面再试，或者先把 LivePhoto 分享给需要的人。';
-    openers.forEach((b) => { b.disabled = true; });
-  };
-  const openDialog = () => {
+  const openDialog = (trigger) => {
     if (!dialog) return;
     if (typeof dialog.showModal === 'function') {
       if (!dialog.open) dialog.showModal();
@@ -1144,25 +1384,49 @@ function initSponsor() {
       dialog.setAttribute('open', '');
     }
     document.documentElement.classList.add('qr-open');
+    el.qrDialogClose?.focus();
+    if (trigger) dialog._returnFocus = trigger;
   };
   const closeDialog = () => {
     if (!dialog) return;
     if (typeof dialog.close === 'function' && dialog.open) dialog.close();
     else dialog.removeAttribute('open');
     document.documentElement.classList.remove('qr-open');
+    markSponsorSeen();
+    if (dialog._returnFocus && typeof dialog._returnFocus.focus === 'function') dialog._returnFocus.focus();
   };
-  openers.forEach((b) => b.addEventListener('click', openDialog));
+  $$('[data-open-qr], #navSponsor').forEach((b) => b.addEventListener('click', (e) => {
+    e.preventDefault();
+    openDialog(b);
+  }));
   if (dialog) {
     dialog.addEventListener('click', (e) => { if (e.target === dialog) closeDialog(); });
-    dialog.addEventListener('close', () => document.documentElement.classList.remove('qr-open'));
+    dialog.addEventListener('close', () => {
+      document.documentElement.classList.remove('qr-open');
+      markSponsorSeen();
+    });
   }
   el.qrDialogClose?.addEventListener('click', closeDialog);
-  if (!img.getAttribute('src')) { showFallback(); return; }
-  img.addEventListener('load', showImg);
-  img.addEventListener('error', showFallback);
-  if (img.complete) {
-    if (img.naturalWidth > 0) showImg(); else showFallback();
-  }
+  el.sponsorSheetClose?.addEventListener('click', hideSponsorSheet);
+  el.sponsorSheetLater?.addEventListener('click', hideSponsorSheet);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && el.sponsorSheet && !el.sponsorSheet.hidden) hideSponsorSheet();
+  });
+  const markBroken = () => {
+    if (el.sponsorSheetQr) el.sponsorSheetQr.hidden = true;
+    const fb = $('#sponsorSheetFallback');
+    if (fb) fb.hidden = false;
+    if (dialog) {
+      const img = dialog.querySelector('.qr-dialog-img');
+      if (img) img.hidden = true;
+      const dq = dialog.querySelector('.qr-dialog-quote');
+      if (dq) dq.textContent = '赞赏码图片没加载出来，刷新页面再试。';
+    }
+  };
+  [el.sponsorSheetQr, dialog?.querySelector('.qr-dialog-img')].filter(Boolean).forEach((img) => {
+    img.addEventListener('error', markBroken);
+    if (img.complete && img.naturalWidth === 0) markBroken();
+  });
 }
 
 // ---------- 事件绑定 ----------
@@ -1262,17 +1526,26 @@ el.strip.addEventListener('click', (e) => {
   onWindowChanged(false);
 });
 
-el.btnZip.addEventListener('click', () => {
+el.btnSavePrimary?.addEventListener('click', onSavePrimary);
+el.btnSaveFallback?.addEventListener('click', () => {
   const r = state.result;
-  if (r) downloadBlob(r.zipBytes, r.zipName, 'application/zip');
+  if (!r || r.target !== 'apple') return;
+  downloadBlob(r.zipBytes, r.zipName, 'application/zip');
+  setSaveStatus('已开始下载 .pvt.zip。到「文件」App 的「下载项」里找到它，再按下面步骤处理。', 'ok');
 });
-el.btnJpg.addEventListener('click', () => {
+el.btnZip?.addEventListener('click', () => {
   const r = state.result;
-  if (r) downloadBlob(r.jpgBytes, r.baseName + '.JPG', 'image/jpeg');
+  if (r) downloadBlob(r.outBytes, r.outName, r.outMime);
 });
-el.btnMov.addEventListener('click', () => {
+el.btnJpg?.addEventListener('click', () => {
   const r = state.result;
-  if (r) downloadBlob(r.movBytes, r.baseName + '.MOV', 'video/quicktime');
+  if (r) downloadBlob(r.jpgBytes, r.target === 'android' ? r.baseName + '_cover.jpg' : r.baseName + '.JPG', 'image/jpeg');
+});
+el.btnMov?.addEventListener('click', () => {
+  const r = state.result;
+  if (!r) return;
+  if (r.target === 'android') downloadBlob(r.mp4Bytes, r.baseName + '.mp4', 'video/mp4');
+  else downloadBlob(r.movBytes, r.baseName + '.MOV', 'video/quicktime');
 });
 
 el.btnClearEngine?.addEventListener('click', async () => {
@@ -1376,10 +1649,98 @@ window.addEventListener('pagehide', () => {
   cleanupBatch();
 });
 
+// ---------- PWA：安装提示、离线状态、更新提示与 Service Worker ----------
+
+function initPWA() {
+  const syncOnline = () => {
+    if (el.offlineBar) el.offlineBar.hidden = navigator.onLine;
+  };
+  window.addEventListener('online', syncOnline);
+  window.addEventListener('offline', syncOnline);
+  syncOnline();
+
+  // 按设备给出安装说明；只有浏览器真的派发 beforeinstallprompt 时才显示安装按钮
+  if (el.installInApp) {
+    el.installInApp.hidden = !isInAppBrowser();
+    el.installInApp.textContent = isInAppBrowser() ? '当前是内置浏览器（微信 / 抖音等），请点右上角菜单选「在浏览器打开」。' : '';
+  }
+  if (el.installHint) {
+    if (isInAppBrowser()) {
+      el.installHint.textContent = '用系统浏览器打开后：iPhone Safari 分享 → 「添加到主屏幕」；Android Chrome 菜单 ⋮ → 「安装应用」或「添加到主屏幕」。';
+    } else if (isIOS()) {
+      el.installHint.textContent = '添加到主屏幕：Safari 底部分享按钮 → 「添加到主屏幕」。';
+    } else if (isAndroidUA()) {
+      el.installHint.textContent = '安装 / 添加到主屏幕：Chrome 菜单 ⋮ → 「安装应用」或「添加到主屏幕」；其他浏览器看菜单里有没有同类入口。';
+    } else {
+      el.installHint.textContent = '电脑端：浏览器地址栏或菜单里的「安装」可把 LivePhoto 装成桌面应用；不安装也能直接用。';
+    }
+  }
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (el.btnInstall) el.btnInstall.hidden = false;
+  });
+  el.btnInstall?.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    const promptEvent = deferredPrompt;
+    deferredPrompt = null;
+    el.btnInstall.hidden = true;
+    try {
+      promptEvent.prompt();
+      await promptEvent.userChoice;
+    } catch { /* 用户关掉安装提示就算了 */ }
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    if (el.btnInstall) el.btnInstall.hidden = true;
+  });
+
+  if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+  const hadController = !!navigator.serviceWorker.controller;
+  let waitingWorker = null;
+  let reloading = false;
+
+  const showUpdate = (worker) => {
+    waitingWorker = worker;
+    if (el.updateBar) el.updateBar.hidden = false;
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloading) location.reload();
+  });
+  el.btnReloadUpdate?.addEventListener('click', () => {
+    reloading = true;
+    if (waitingWorker && typeof waitingWorker.postMessage === 'function') waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+    else location.reload();
+  });
+
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+      if (reg.waiting && hadController) showUpdate(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const sw = reg.installing;
+        if (!sw) return;
+        sw.addEventListener('statechange', () => {
+          if (sw.state === 'installed' && navigator.serviceWorker.controller) showUpdate(sw);
+        });
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update().catch(() => {});
+      });
+      const timer = setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
+      window.addEventListener('pagehide', () => clearInterval(timer), { once: true });
+    } catch { /* 不支持或被禁用时，在线转换主流程仍可用 */ }
+  });
+}
+
 // 启动
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 initFolds();
 initSponsor();
+initGuides();
+initTarget();
+initPWA();
 initShare(el.btnShare, el.toast);
 bootLocation();
 refreshEngineCacheUI();

@@ -1,31 +1,34 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
+<title>视频转实况照片 · LivePhoto — iPhone 实况照片与 Android 动态照片</title>
+<meta name="description" content="免费、免登录、不上传的视频转实况照片工具。在浏览器本地把 MP4 / MOV 无损转成 iPhone 用的 Apple 实况照片（.pvt.zip）或 Android Motion Photo 1.0 动态照片（MP.jpg），自动留 3 秒、挑最清楚的封面。">
+<meta name="keywords" content="视频转实况照片,视频无损转实况照片,MP4转Live Photo,MOV转实况照片,免费实况照片制作,iPhone实况照片,Android动态照片,Android Motion Photo,video to live photo,MP4 to Live Photo,free Live Photo maker,Android Motion Photo maker">
 <meta name="author" content="sysyqy">
-<title>视频无损转实况照片 · 免费免登录 · LivePhoto</title>
-<meta name="description" content="免费在线把 MP4/MOV 视频无损转成 iPhone 实况照片（Live Photo）。不重新编码，保留拍摄时间、GPS、声音和原始编码；自动挑最清晰的封面，支持批量转换，免登录、不上传、无水印，浏览器本地完成，不用装 App。">
-<meta name="keywords" content="视频无损转实况照片,视频转实况照片,MP4转Live Photo,MOV转实况照片,Live Photo制作,免费实况照片,批量转换,免登录,无水印,不上传,iPhone实况照片">
-<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#FAF9F5">
 <link rel="canonical" href="https://sysyqy.github.io/livephoto/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LivePhoto">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:title" content="视频无损转实况照片 · 免费免登录">
-<meta property="og:description" content="MP4/MOV 丢进浏览器，自动留 4 秒、挑最清楚的封面，无损转成 iPhone 实况照片。免费、免登录、支持批量、不上传，不用装 App。">
+<meta property="og:title" content="视频转实况照片 · LivePhoto">
+<meta property="og:description" content="本地、免费、不上传。把视频无损转成 Apple 实况照片或 Android Motion Photo 动态照片，自动留 3 秒、挑封面。">
 <meta property="og:url" content="https://sysyqy.github.io/livephoto/">
 <meta property="og:image" content="https://sysyqy.github.io/livephoto/assets/og-cover.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="LivePhoto：视频无损转实况照片，免费、免登录、不上传、支持批量">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="视频无损转实况照片 · 免费免登录">
-<meta name="twitter:description" content="不重新编码，保留拍摄时间、GPS、声音；自动挑封面、支持批量，浏览器本地完成。">
+<meta name="twitter:title" content="视频转实况照片 · LivePhoto">
+<meta name="twitter:description" content="本地、免费、不上传。视频无损转 Apple 实况照片或 Android 动态照片。">
 <meta name="twitter:image" content="https://sysyqy.github.io/livephoto/assets/og-cover.png">
-<meta name="theme-color" content="#F2F5FA">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LivePhoto">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preload" href="assets/fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/fonts/fonts.css">
@@ -35,376 +38,341 @@
   "@context": "https://schema.org",
   "@type": "WebApplication",
   "name": "LivePhoto",
-  "alternateName": "视频无损转实况照片",
+  "alternateName": "LivePhoto 视频转实况照片",
   "url": "https://sysyqy.github.io/livephoto/",
-  "description": "免费、免登录、不上传的浏览器端视频无损转实况照片工具。MP4/MOV 流拷贝为 MOV，保留拍摄时间、GPS、声音和原始编码，自动挑选最清晰封面并打包为 Apple .pvt。",
+  "description": "免费、免登录、本地处理的视频转实况照片工具：生成 Apple 实况照片（.pvt.zip）与 Android Motion Photo 1.0 动态照片（MP.jpg）。",
   "applicationCategory": "MultimediaApplication",
-  "operatingSystem": "Web browser",
+  "operatingSystem": "Any",
   "browserRequirements": "Requires JavaScript and WebAssembly",
   "isAccessibleForFree": true,
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
-  "featureList": [
-    "视频无损转实况照片，不重新编码",
-    "保留拍摄时间、GPS、声音与原始编码格式",
-    "自动挑选最清晰封面帧",
-    "支持多选批量转换",
-    "免登录、不上传、无统计、无水印"
-  ],
   "author": { "@type": "Person", "name": "sysyqy", "url": "https://github.com/sysyqy" },
-  "license": "https://opensource.org/licenses/MIT"
+  "featureList": [
+    "视频流拷贝转 Apple 实况照片",
+    "Android Motion Photo 1.0 动态照片（实验支持）",
+    "自动挑最清楚封面",
+    "本地处理、不上传视频",
+    "PWA 添加到主屏幕与离线缓存"
+  ]
 }
 </script>
 </head>
-<body>
-<div class="ambient" aria-hidden="true">
-  <i class="glow glow-a"></i>
-  <i class="glow glow-b"></i>
-  <i class="glow glow-c"></i>
-  <i class="grain"></i>
-</div>
+<body id="top">
+
+<div id="offlineBar" class="offline-bar" role="status" hidden>当前离线：已缓存的页面和本地引擎仍可用；第一次使用需要联网下载引擎。</div>
+<div id="updateBar" class="update-bar" role="status" hidden>LivePhoto 有新版本可用 <button type="button" id="btnReloadUpdate">重新加载</button></div>
 
 <header class="nav">
   <div class="nav-inner">
-    <a class="brand" href="#top" aria-label="LivePhoto 首页">LivePhoto</a>
+    <a class="brand" href="#top" aria-label="LivePhoto 首页">
+      <img src="assets/logo.svg" alt="" width="30" height="30">
+      <span>LivePhoto</span>
+    </a>
     <nav class="nav-links" aria-label="页面导航">
-      <a href="#howto">怎么用</a>
       <a href="paper.html">原理</a>
-      <a href="#support">赞赏</a>
-      <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">GitHub</a>
+      <button class="nav-sponsor" type="button" id="navSponsor" aria-haspopup="dialog">赞赏</button>
+      <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener" aria-label="LivePhoto GitHub 源码">GitHub</a>
     </nav>
   </div>
 </header>
 
-<main id="top">
+<main>
   <section class="hero">
+    <p class="hero-eyebrow">本地转换 · 不上传 · 免费无水印</p>
     <h1>视频无损转<span class="hero-em">实况照片</span></h1>
-    <p class="lead">选一段视频，自动留 4 秒、挑最清楚的封面。</p>
+    <p class="hero-lead">选一段视频，自动留 3 秒、挑最清楚的<span class="nb">封面</span>，<span class="nb">转成</span>手机相册认得出的<span class="nb">实况照片</span>。</p>
+    <p class="hero-sub">iPhone 生成 Apple 实况照片，Android 生成 Motion Photo 动态照片，电脑也能下载整理。</p>
   </section>
 
-  <section class="support" id="support" aria-label="赞赏作者">
-    <figure class="support-qr" id="supportQrWrap">
-      <button class="support-qr-btn" id="supportQrBtn" type="button" aria-label="放大查看 sysyqy 的微信赞赏码">
-        <img id="supportQr" src="assets/sponsor-wechat.png" alt="sysyqy 的微信赞赏码" width="510" height="510" decoding="async">
-        <span class="support-placeholder" id="supportQrFallback" hidden>
-          <span class="support-seal">赞</span>
-          <span class="support-placeholder-text">赞赏码加载失败</span>
-        </span>
-      </button>
-      <figcaption id="supportCaption">点图放大</figcaption>
-    </figure>
-    <div class="support-copy">
-      <h2>赞赏作者</h2>
-      <p id="supportLead">工具免费。觉得做得好的话，可以微信扫码支持一下，1 元、5 元、10 元都行，金额随意。</p>
+  <section class="workbench" id="workbench" data-stage="pick" aria-live="polite">
+
+    <div class="target-bar">
+      <div class="target-head">
+        <span class="target-label">输出格式</span>
+        <span class="target-hint">默认按当前设备选，可以手动切换</span>
+      </div>
+      <div class="target-switch" role="group" aria-label="选择输出格式">
+        <button class="target-btn" type="button" data-choose-target="apple" aria-pressed="true">
+          <strong>Apple 实况照片</strong>
+          <span>.pvt.zip · iPhone / iPad</span>
+        </button>
+        <button class="target-btn" type="button" data-choose-target="android" aria-pressed="false">
+          <strong>Android 动态照片</strong>
+          <span>MP.jpg · Motion Photo 1.0（实验）</span>
+        </button>
+      </div>
+      <p class="target-note" id="targetNote"></p>
     </div>
-    <button class="btn ghost small support-open" type="button" id="btnOpenQr">打开赞赏码</button>
-  </section>
 
-  <section class="workbench" id="workbench" aria-live="polite">
-
+    <!-- 1. 选视频 -->
     <div class="stage active" data-stage="pick">
-      <label class="drop" id="drop">
-        <input type="file" id="fileInput" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" multiple>
-        <span class="drop-icon" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/><path d="M4 15.5v2.5A2 2 0 0 0 6 20h12a2 2 0 0 0 2-2v-2.5"/></svg>
+      <label class="drop" id="drop" for="fileInput">
+        <span class="drop-mark" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5"/><path d="M7.5 9.5L12 5l4.5 4.5"/><path d="M4.5 15.5v2.2A1.8 1.8 0 0 0 6.3 19.5h11.4a1.8 1.8 0 0 0 1.8-1.8v-2.2"/></svg>
         </span>
-        <span class="drop-title">选视频</span>
-        <span class="drop-sub">MP4 / MOV，可以多选</span>
+        <span class="btn primary big drop-btn">选择视频</span>
+        <span class="drop-sub">支持 MP4 / MOV，可多选；电脑上也可以把视频拖到这里</span>
+        <span class="drop-meta">视频只在本机浏览器处理，不会上传</span>
+        <input id="fileInput" type="file" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" multiple hidden>
       </label>
+      <p class="pick-note">自动留 3 秒 · 自动挑最清楚的封面 · 不用登录 · 没有水印</p>
+      <div class="install-box">
+        <p id="installInApp" class="install-warn" hidden></p>
+        <p id="installHint"></p>
+        <button class="btn ghost small" type="button" id="btnInstall" hidden>安装应用</button>
+      </div>
     </div>
 
+    <!-- 读取中 -->
     <div class="stage" data-stage="analyzing">
-      <div class="loading-block">
-        <span class="spinner" aria-hidden="true"></span>
-        <p class="loading-title" id="analyzingTitle">正在读取视频</p>
-        <p class="loading-sub" id="analyzingSub">正在准备封面</p>
-      </div>
+      <div class="spin" aria-hidden="true"></div>
+      <h2 id="analyzingTitle">正在读取视频</h2>
+      <p id="analyzingSub">马上就好</p>
     </div>
 
+    <!-- 错误 -->
     <div class="stage" data-stage="error">
-      <div class="error-block">
-        <h2 id="errorTitle">这个视频转不了</h2>
-        <p id="errorText"></p>
-        <p class="error-tip" id="errorTip"></p>
-        <div class="actions center">
-          <button class="btn ghost" type="button" id="btnErrorBack">重新选一个</button>
-        </div>
-      </div>
+      <h2 id="errorTitle">出了点问题</h2>
+      <p id="errorText" class="error-text"></p>
+      <p id="errorTip" class="error-tip" hidden></p>
+      <button class="btn primary" type="button" id="btnErrorBack">换一个视频</button>
     </div>
 
+    <!-- 2. 确认片段与封面 -->
     <div class="stage" data-stage="trim">
-      <div class="filehead">
-        <div class="filehead-text">
-          <p class="fname" id="tName">video.mp4</p>
-          <p class="fmeta" id="tMeta">—</p>
+      <div class="trim-head">
+        <div>
+          <h2 id="tName" class="trim-name"></h2>
+          <p id="tMeta" class="trim-meta"></p>
         </div>
         <button class="btn ghost small" type="button" id="btnReset">换一个</button>
       </div>
 
-      <div class="block">
-        <div class="block-head">
-          <h2>片段</h2>
-          <span class="hint" id="clipHint">默认 4 秒</span>
-        </div>
-        <div class="strip" id="strip">
-          <div class="strip-thumbs" id="stripThumbs"></div>
-          <div class="strip-window" id="stripWindow"></div>
-          <div class="strip-cover" id="stripCover"></div>
-          <span class="strip-empty" id="stripEmpty" aria-hidden="true">正在自动挑封面，完成后直接转换</span>
-        </div>
-        <div class="controls">
-          <div class="ctrl">
-            <label for="durRange">时长</label>
-            <div class="range-row">
-              <input type="range" id="durRange" min="0.5" max="4.9" step="0.1" value="4">
-              <output id="durOut" class="num">4.0 秒</output>
-            </div>
-          </div>
-          <div class="ctrl">
-            <label for="startRange">起点</label>
-            <div class="range-row">
-              <input type="range" id="startRange" min="0" max="0" step="0.05" value="0">
-              <output id="startOut" class="num">0.00 秒</output>
-            </div>
-          </div>
-        </div>
-        <p class="note" id="trimNote"></p>
+      <div class="timeline" id="strip">
+        <div class="strip-thumbs" id="stripThumbs"></div>
+        <span class="strip-empty" id="stripEmpty">正在生成时间轴</span>
+        <span class="strip-window" id="stripWindow"></span>
+        <span class="strip-cover" id="stripCover"></span>
       </div>
 
-      <div class="block">
-        <div class="block-head">
-          <h2>封面</h2>
-          <span class="hint" id="coverHint">正在挑最清楚的一帧</span>
+      <div class="trim-controls">
+        <label class="field">
+          <span class="field-label">片段长度 <output id="durOut">3.0 秒</output></span>
+          <input type="range" id="durRange" min="0.5" max="4.9" step="0.1" value="3">
+        </label>
+        <label class="field">
+          <span class="field-label">从哪里开始 <output id="startOut">0.00 秒</output></span>
+          <input type="range" id="startRange" min="0" max="10" step="0.05" value="0">
+        </label>
+      </div>
+      <p class="hint-line" id="clipHint"></p>
+      <p class="trim-note" id="trimNote"></p>
+
+      <div class="cover-area">
+        <div class="cover-hero">
+          <img id="coverHeroImg" alt="当前封面预览" hidden>
+          <span class="cover-empty" id="coverHeroEmpty">正在挑封面</span>
+          <span class="cover-badge" id="coverHeroBadge" hidden>最清楚</span>
         </div>
-        <div class="cover-hero" id="coverHero">
-          <img id="coverHeroImg" alt="封面预览" draggable="false" hidden>
-          <span class="cover-hero-empty" id="coverHeroEmpty">正在挑封面</span>
-          <span class="cover-hero-badge" id="coverHeroBadge" hidden>最清晰</span>
+        <div class="cover-side">
+          <p class="cover-hint" id="coverHint">正在挑最清楚的一帧</p>
+          <div class="cover-list" id="coverList" role="group" aria-label="候选封面"></div>
+          <p class="cover-tip">不点也没关系，挑完会自动开始转换。</p>
         </div>
-        <div class="covers" id="coverList"></div>
       </div>
 
-      <div class="actions">
-        <button class="btn primary big" id="btnConvert" type="button">开始转换</button>
-        <span class="actions-note" id="engineHint"></span>
+      <div class="trim-actions">
+        <button class="btn primary big" type="button" id="btnConvert">开始转换</button>
+        <p class="engine-hint" id="engineHint"></p>
       </div>
     </div>
 
+    <!-- 3. 转换中 -->
     <div class="stage" data-stage="converting">
-      <div class="conv-head">
-        <span class="spinner" aria-hidden="true"></span>
+      <div class="conv-top">
+        <div class="spin" aria-hidden="true"></div>
         <div class="conv-copy">
-          <p class="conv-title" id="convTitle">正在转换</p>
-          <p class="conv-sub" id="convSub"></p>
+          <h2 id="convTitle">正在转换</h2>
+          <p id="convSub" class="conv-sub"></p>
         </div>
-        <span class="conv-pct num" id="convPct">0%</span>
+        <span class="conv-pct" id="convPct">0%</span>
       </div>
-      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="convBar"></i></div>
+      <div class="bar" role="progressbar" aria-label="转换进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="convBar"></span></div>
       <div class="conv-error" id="convError" hidden>
         <p id="convErrorText"></p>
-        <div class="actions">
-          <button class="btn primary" type="button" id="btnRetry">重试</button>
-          <button class="btn ghost" type="button" id="btnBackTrim">返回修改</button>
+        <div class="links">
+          <button class="btn primary small" type="button" id="btnRetry">重试</button>
+          <button class="btn ghost small" type="button" id="btnBackTrim">回去调整</button>
         </div>
       </div>
+      <p class="conv-note">转换在本机完成，期间请不要关闭页面。转换中不能取消，完成后才能换文件。</p>
     </div>
 
+    <!-- 4. 结果 -->
     <div class="stage" data-stage="result">
       <div class="result-grid">
-        <div class="result-preview">
-          <div class="cover-frame">
-            <img id="rCover" alt="生成的封面帧">
-            <span class="live-badge">LIVE</span>
-          </div>
-          <p class="result-meta" id="rMeta">—</p>
+        <div class="result-media">
+          <img id="rCover" alt="转换后的封面预览">
+          <p class="result-meta" id="rMeta"></p>
         </div>
         <div class="result-body">
           <h2 class="result-title" id="rTitle">转好了</h2>
           <p class="result-sub" id="rSub"></p>
 
-          <ol class="save-steps" id="saveIos" hidden>
-            <li><span class="step-n num">1</span><span>点「下载实况照片」，存进「文件」。</span></li>
-            <li><span class="step-n num">2</span><span>打开「文件」→「下载」，点一下那个 ZIP。</span></li>
-            <li><span class="step-n num">3</span><span>点开解压出的实况照片，点顶部名称 →「存储到照片」。</span></li>
-          </ol>
-          <p class="save-note" id="saveIosNote" hidden>不会新建相册。照片在照片 App 的「最近项目」里，长按会动。</p>
-
-          <ol class="save-steps" id="saveDesktop" hidden>
-            <li><span class="step-n num">1</span><span>ZIP 已自动下载，解压出实况照片文件。</span></li>
-            <li><span class="step-n num">2</span><span>Mac 双击它就能导入「照片」。</span></li>
-            <li><span class="step-n num">3</span><span>要存到 iPhone，把 ZIP 发到手机，按手机上的三步走。</span></li>
-          </ol>
-
-          <div class="result-actions">
-            <button class="btn primary big" type="button" id="btnZip">下载实况照片</button>
-            <div class="links">
-              <button class="btn ghost small" type="button" id="btnEditTrim">改片段</button>
-              <button class="btn ghost small" type="button" id="btnAgain">再转一个</button>
-            </div>
+          <div class="save-panel" id="savePanel">
+            <button class="btn primary big" type="button" id="btnSavePrimary">保存到手机</button>
+            <button class="btn ghost" type="button" id="btnSaveFallback" hidden>下载文件到本机</button>
+            <p class="save-status" id="saveStatus" role="status" hidden></p>
           </div>
 
-          <details class="more-files">
-            <summary>单独下载 JPG 或 MOV</summary>
-            <div class="more-links">
-              <button class="btn ghost small" type="button" id="btnJpg">下载 JPG</button>
-              <button class="btn ghost small" type="button" id="btnMov">下载 MOV</button>
+          <div class="guide-tabs" role="tablist" aria-label="按设备查看保存步骤">
+            <button type="button" role="tab" data-guide="ios" aria-selected="false">iPhone / iPad</button>
+            <button type="button" role="tab" data-guide="android" aria-selected="false">Android</button>
+            <button type="button" role="tab" data-guide="desktop" aria-selected="false">电脑</button>
+          </div>
+          <div class="guide-panel" id="guidePanel" role="tabpanel"></div>
+
+          <details class="save-help fold" id="checks">
+            <summary id="checksSummary">校验明细</summary>
+            <div class="fold-body">
+              <ul class="checks" id="rChecks"></ul>
             </div>
           </details>
 
-          <details class="save-help">
-            <summary id="checksSummary">文件自检</summary>
-            <ul class="checks" id="rChecks"></ul>
+          <details class="more-files fold" id="moreFiles">
+            <summary>素材文件（单独下载，不会自动合并成实况照片）</summary>
+            <div class="fold-body">
+              <div class="links">
+                <button class="btn ghost small" type="button" id="btnJpg">单独下载封面 JPG</button>
+                <button class="btn ghost small" type="button" id="btnMov">单独下载 MOV 视频</button>
+              </div>
+              <p class="fold-note">JPG 和 MOV 分开保存不会自动配对；要导入手机相册，请用上面的实况照片文件。</p>
+            </div>
           </details>
+
+          <div class="links result-links">
+            <button class="btn ghost small" type="button" id="btnEditTrim">调整片段 / 封面</button>
+            <button class="btn ghost small" type="button" id="btnAgain">再转一个</button>
+          </div>
         </div>
       </div>
     </div>
 
+    <!-- 批量 -->
     <div class="stage" data-stage="batch">
-      <div class="filehead">
-        <div class="filehead-text">
-          <p class="fname" id="bTitle">批量转换</p>
-          <p class="fmeta" id="bMeta">—</p>
+      <div class="batch-head">
+        <div>
+          <h2 id="bTitle">批量转换</h2>
+          <p class="batch-meta" id="bMeta"></p>
         </div>
         <button class="btn ghost small" type="button" id="btnBatchReset">换一批</button>
       </div>
-      <ul class="batch-list" id="batchList"></ul>
-      <p class="note" id="batchNote">每个视频取 4 秒、自动挑封面，转完一个就能下载一个。想自己挑片段，一次选一个视频。</p>
+      <ol class="batch-list" id="batchList"></ol>
+      <p class="batch-note" id="batchNote"></p>
     </div>
+
   </section>
 
-  <section class="info-list" aria-label="说明">
-
-    <details class="fold" id="howto">
-      <summary>
-        <span class="fold-title">怎么用</span>
-        <span class="fold-mark" aria-hidden="true"></span>
-      </summary>
+  <section class="info" aria-label="使用说明">
+    <details class="fold info-card" id="howto">
+      <summary>怎么用</summary>
       <div class="fold-body">
-        <ol class="how-list">
-          <li>
-            <span class="how-num num">01</span>
-            <div>
-              <h3>选视频</h3>
-              <p>点一下从相册选，或直接拖进来。MP4 / MOV 都行，一次可以选多个。</p>
-            </div>
-          </li>
-          <li>
-            <span class="how-num num">02</span>
-            <div>
-              <h3>自动转</h3>
-              <p>自动留 4 秒、挑最清楚的封面，然后直接开始转换。想改片段或封面，点结果页的「改片段」。</p>
-            </div>
-          </li>
-          <li>
-            <span class="how-num num">03</span>
-            <div>
-              <h3>存进相册</h3>
-              <p>iPhone：点「下载实况照片」→ 打开「文件」的「下载」→ 点一下 ZIP → 点开解压出的实况照片 → 点顶部名称选「存储到照片」。照片在「最近项目」里，不会新建相册。<br>Mac：解压后双击 <code>.pvt</code> 就能导入。</p>
-            </div>
-          </li>
+        <ol class="save-steps">
+          <li><span class="step-n num">1</span><span>点「选择视频」，选一段 MP4 / MOV。可以一次选多个。</span></li>
+          <li><span class="step-n num">2</span><span>自动留 3 秒、自动挑最清楚的封面，然后直接开始无损转换。</span></li>
+          <li><span class="step-n num">3</span><span>在结果页按你的设备看保存步骤。iPhone 用 Apple 实况照片，Android 用 Android 动态照片，两个格式不一样。</span></li>
         </ol>
+        <p>想改片段长度、起点或封面，在结果页点「调整片段 / 封面」就行。</p>
       </div>
     </details>
 
-    <details class="fold" id="privacy">
-      <summary>
-        <span class="fold-title">隐私说明</span>
-        <span class="fold-mark" aria-hidden="true"></span>
-      </summary>
+    <details class="fold info-card" id="privacy">
+      <summary>隐私说明</summary>
+      <div class="fold-body">
+        <p>视频、封面、EXIF、GPS 和转换结果全部在你的浏览器里处理，不会上传到任何服务器，也不会写进访问统计。</p>
+        <p>网站没有账号、广告、第三方统计脚本或外部字体 CDN。PWA 离线缓存只保存页面静态文件和 FFmpeg 引擎，不保存你选的视频或转换结果。</p>
+        <p>网站托管在 GitHub Pages，托管平台仍可能按其自身政策记录正常的访问日志（例如 IP、访问时间）；这不是本工具收集的数据。</p>
+      </div>
+    </details>
+
+    <details class="fold info-card" id="how">
+      <summary>转换原理</summary>
+      <div class="fold-body">
+        <p>视频和音频用流拷贝（<code>-c copy</code>）装进新容器，不重新编码，并在本地比对 SHA-256 码流哈希；封面 JPEG、容器和元数据会重新生成，所以不叫整文件“完全无损”。</p>
+        <p>Apple 实况照片：MOV 写入 <code>com.apple.quicktime.content.identifier</code> 和 <code>still-image-time</code> 元数据轨，封面 EXIF 写入同一个 UUID，再打成 <code>.pvt</code> 目录套 ZIP。</p>
+        <p>Android 动态照片：按 Motion Photo 1.0 把带 XMP 目录的 JPEG 和 MP4 拼成单文件，XMP 写明 <code>Primary</code> 与 <code>MotionPhoto</code> 项和视频字节长度，视频紧贴在文件末尾。</p>
+        <p>HDR / 10-bit 源视频的码流和色彩信息会保留在视频里，但封面是重新生成的 SDR JPEG，不保留 HDR 增益图；不同相册的显示效果可能有差异。详细说明见<a href="paper.html">原理与论文</a>。</p>
+      </div>
+    </details>
+
+    <details class="fold info-card" id="limits">
+      <summary>支持范围与限制</summary>
       <div class="fold-body">
         <ul class="limit-list">
-          <li>不读取设备里的其它文件，也不上传视频。视频只在浏览器内存里处理，不保存到服务器，关掉页面就没了。</li>
-          <li>页面只从本站取字体（约 <span id="fontSizeNote">600 KB</span>）和第一次转换用的处理引擎（约 31 MB）。引擎缓存在本机，下次打开不再下载。</li>
-          <li>这个工具本身不接统计、不收集也不发送使用数据；页面托管在 GitHub Pages，访问日志由 GitHub 按其规则记录。</li>
-        </ul>
-        <div class="cache-row">
-          <div class="cache-line">
-            <span class="cache-dot" aria-hidden="true"></span>
-            <span id="engineCacheState">正在检查本地引擎缓存…</span>
-          </div>
-          <button class="text-btn" type="button" id="btnClearEngine" hidden>清除引擎缓存</button>
-        </div>
-      </div>
-    </details>
-
-    <details class="fold" id="how">
-      <summary>
-        <span class="fold-title">它是怎么做到无损的</span>
-        <span class="fold-mark" aria-hidden="true"></span>
-      </summary>
-      <div class="fold-body">
-        <ol class="how-list">
-          <li>
-            <span class="how-num num">01</span>
-            <div>
-              <h3>只换壳，不动画面</h3>
-              <p>选定片段用 ffmpeg 以 <code>-c copy</code> 封装进 MOV，视频和音频码流一个字节都不改，转完拿 SHA-256 逐字节比对。</p>
-            </div>
-          </li>
-          <li>
-            <span class="how-num num">02</span>
-            <div>
-              <h3>写上实况照片认的字段</h3>
-              <p>MOV 里写配对编号和 <code>still-image-time</code> 轨道；封面 JPEG 里写同一个编号、拍摄时间和 GPS。最后打成 Apple 的 <code>.pvt</code> 包，整包导入时相册才会认。</p>
-            </div>
-          </li>
-          <li>
-            <span class="how-num num">03</span>
-            <div>
-              <h3>封面挑最清楚的</h3>
-              <p>在片段里均匀取帧，按图像梯度算清晰度，扣掉过暗、过曝的帧，选分数最高的再抽全分辨率封面。</p>
-            </div>
-          </li>
-        </ol>
-        <p class="fold-more"><a href="paper.html">完整格式字段、算法公式和实测数据，见技术论文 →</a></p>
-      </div>
-    </details>
-
-    <details class="fold" id="limits">
-      <summary>
-        <span class="fold-title">先说清楚做不到的</span>
-        <span class="fold-mark" aria-hidden="true"></span>
-      </summary>
-      <div class="fold-body">
-        <ul class="limit-list">
-          <li><strong>只处理 H.264 / HEVC 的 MP4、MOV。</strong> WebM、AV1、VP9、ProRes 装不进 QuickTime，会直接拒绝，不会偷偷转码。</li>
-          <li><strong>剪切点对齐关键帧。</strong> 为了不重新编码，起点会落在滑块之前最近的关键帧，成片时长可能多 0.1 秒左右。</li>
-          <li><strong>网页不能直接写进相册。</strong> iPhone 要把 <code>.pvt.zip</code> 解压成 <code>.pvt</code>，在「文件」里点开预览后选「存储到照片」。ZIP 只是包装，里面码流没有重新编码。</li>
-          <li><strong>不伪造锁屏动态壁纸要的数据。</strong> 相机拍的运动传感器轨、vitality 评分这里不写，适合放在「照片」里当实况照片。</li>
-          <li><strong>超大文件吃内存。</strong> 几百 MB 的片子没问题，几个 G 的长视频先裁短；超过 2 GB 会被拒绝。</li>
+          <li>浏览器本地处理，单个文件上限 2 GB；更大的文件请先裁短。</li>
+          <li>源视频需为 MP4 / MOV（ISO BMFF），视频编码 H.264 / HEVC，音轨支持 AAC、ALAC、MP3 等常见 MP4 音频；WebM / VP9 / AV1 不接受。</li>
+          <li>默认留 3 秒，可调到 0.5–4.9 秒；起点会对齐到最近的关键帧，所以实际起点和时长与滑块可能略有出入，结果页会写明实际值。</li>
+          <li>Android 动态照片只接受 AAC 音轨（规范要求），视频要求 H.264 / HEVC；10-bit HEVC 或 HDR 视频在部分 Android 相册里的还原情况未知。当前属实验支持，不同品牌相册识别情况不同。</li>
+          <li>iPhone 端网页不能直接写入「照片」App；系统分享或「文件」App 导入的实际表现取决于 iOS 版本和浏览器，发布前仍需真机核验。</li>
+          <li>首次转换会下载约 31 MB 的 FFmpeg.wasm 引擎，之后从本机缓存读取；可在下方清除缓存。</li>
         </ul>
       </div>
     </details>
 
+    <div class="cache-row">
+      <div>
+        <p class="cache-title">本地处理引擎</p>
+        <p class="cache-state" id="engineCacheState">正在检查本地缓存…</p>
+      </div>
+      <button class="btn ghost small" type="button" id="btnClearEngine" hidden>清除引擎缓存</button>
+    </div>
   </section>
 </main>
 
 <dialog class="qr-dialog" id="qrDialog" aria-labelledby="qrDialogTitle">
   <div class="qr-dialog-inner">
     <button class="qr-close" id="qrDialogClose" type="button" aria-label="关闭赞赏码">×</button>
-    <h2 id="qrDialogTitle">sysyqy 的赞赏码</h2>
-    <p class="qr-dialog-quote">“觉得做得好的话可以支持一下，谢谢！”</p>
-    <img class="qr-dialog-img" src="assets/sponsor-wechat.png" alt="sysyqy 的微信赞赏码大图" width="510" height="510">
-    <p class="qr-dialog-hint">打开微信「扫一扫」识别，或长按图片识别。1 元、5 元、10 元都行，金额随意，不影响任何功能。</p>
+    <h2 id="qrDialogTitle">赞赏作者</h2>
+    <p class="qr-dialog-quote">觉得好用？请我喝杯咖啡。</p>
+    <img class="qr-dialog-img" src="assets/sponsor-wechat.png" alt="sysyqy 的微信赞赏码" width="510" height="510">
+    <p class="qr-dialog-hint">微信扫一扫 · 金额随意<br>自愿支持，不影响使用。</p>
   </div>
 </dialog>
 
+<aside class="sponsor-sheet" id="sponsorSheet" role="dialog" aria-modal="false" aria-labelledby="sponsorSheetTitle" hidden>
+  <button class="sponsor-close" type="button" id="sponsorSheetClose" aria-label="关闭赞赏提示">×</button>
+  <img class="sponsor-sheet-qr" id="sponsorSheetQr" src="assets/sponsor-wechat.png" alt="sysyqy 的微信赞赏码" width="92" height="92">
+  <div class="sponsor-sheet-copy">
+    <h2 id="sponsorSheetTitle">觉得好用？请我喝杯咖啡。</h2>
+    <p>微信扫一扫 · 金额随意</p>
+    <p class="sponsor-sheet-note">自愿支持，不影响使用。</p>
+    <p class="sponsor-sheet-fallback" id="sponsorSheetFallback" hidden>赞赏码图片没加载出来，刷新页面再试。</p>
+    <button class="btn ghost small" type="button" id="sponsorSheetLater">稍后</button>
+  </div>
+</aside>
+
 <footer class="footer">
   <div class="footer-inner">
-    <p class="footer-brand">LivePhoto</p>
-    <p class="footer-credit">设计与开发 <a href="https://github.com/sysyqy" target="_blank" rel="noopener">sysyqy</a></p>
-    <p class="footer-links">
+    <div class="footer-brand">
+      <img src="assets/logo.svg" alt="" width="26" height="26">
+      <span>LivePhoto</span>
+      <span class="footer-tag">本地把视频转成实况照片</span>
+    </div>
+    <div class="footer-author">设计与开发：<a href="https://github.com/sysyqy" target="_blank" rel="noopener">sysyqy</a></div>
+    <nav class="footer-links" aria-label="页脚链接">
       <a href="paper.html">原理与论文</a>
+      <span>·</span>
+      <button class="link-btn" type="button" data-open-qr>赞赏</button>
       <span>·</span>
       <button class="link-btn" type="button" id="btnShare">分享给朋友</button>
       <span>·</span>
-      <a href="#support">赞赏</a>
+      <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">GitHub 源码</a>
       <span>·</span>
       <a href="#privacy">隐私</a>
       <span>·</span>
-      <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">源代码</a>
-      <span>·</span>
-      <span>MIT License</span>
-    </p>
+      <a href="LICENSE">许可说明</a>
+    </nav>
+    <p class="footer-legal">© 2026 sysyqy 保留所有权利；第三方开源组件遵循各自许可。历史版本曾按 MIT 许可发布，新版本不再沿用 MIT。</p>
   </div>
 </footer>
 

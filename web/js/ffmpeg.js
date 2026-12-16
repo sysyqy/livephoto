@@ -4,7 +4,8 @@
 let instance = null;
 let loading = null;
 
-const CACHE_NAME = 'livephoto-engine-v1';
+// 更新 vendor/ffmpeg 里的任何文件时，必须同步改这里和 sw.js 的 CACHE_VERSION，避免旧 JS 配新 WASM。
+const CACHE_NAME = 'livephoto-engine-v2';
 
 function vendorUrl(name) {
   return new URL('vendor/ffmpeg/' + name, document.baseURI).href;
@@ -49,6 +50,7 @@ async function fetchBuffer(url, onProgress) {
 async function readCachedWasm() {
   if (!cacheSupported()) return null;
   try {
+    if (!(await caches.has(CACHE_NAME))) return null;
     const cache = await caches.open(CACHE_NAME);
     const hit = await cache.match(vendorUrl('ffmpeg-core.wasm'));
     if (!hit) return null;
@@ -113,7 +115,9 @@ export async function getFFmpeg(onStatus) {
 export async function engineCacheInfo() {
   if (!cacheSupported()) return { supported: false, cached: false, bytes: 0 };
   try {
-    const hit = await caches.match(vendorUrl('ffmpeg-core.wasm'));
+    if (!(await caches.has(CACHE_NAME))) return { supported: true, cached: false, bytes: 0 };
+    const cache = await caches.open(CACHE_NAME);
+    const hit = await cache.match(vendorUrl('ffmpeg-core.wasm'));
     if (!hit) return { supported: true, cached: false, bytes: 0 };
     let bytes = Number(hit.headers.get('content-length')) || 0;
     if (!bytes) {

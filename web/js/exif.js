@@ -68,13 +68,13 @@ export function buildExifApp1(o) {
   const dateStamp = o.dateTime ? ascii(o.dateTime.slice(0, 10).replace(/-/g, ':') + '\0') : null;
 
   const makeIfd0 = (exifStart, gpsStart) => {
-    const list = [
-      { tag: 0x010f, type: 2, data: ascii((o.make || 'Apple') + '\0') },
-      { tag: 0x0110, type: 2, data: ascii((o.model || 'iPhone') + '\0') },
-      { tag: 0x0112, type: 3, data: u16(1) },
-      { tag: 0x0131, type: 2, data: ascii((o.software || 'livephoto') + '\0') },
-      { tag: 0x8769, type: 4, data: u32(exifStart) },
-    ];
+    const list = [];
+    // 设备厂商和机型只在源视频确实写了时才写入，不伪造 Apple / iPhone。
+    if (o.make) list.push({ tag: 0x010f, type: 2, data: ascii(String(o.make) + '\0') });
+    if (o.model) list.push({ tag: 0x0110, type: 2, data: ascii(String(o.model) + '\0') });
+    list.push({ tag: 0x0112, type: 3, data: u16(1) });
+    list.push({ tag: 0x0131, type: 2, data: ascii((o.software || 'LivePhoto') + '\0') });
+    list.push({ tag: 0x8769, type: 4, data: u32(exifStart) });
     if (dt) list.push({ tag: 0x0132, type: 2, data: dt });
     if (gps) list.push({ tag: 0x8825, type: 4, data: u32(gpsStart) });
     return list;
