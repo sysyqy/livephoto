@@ -148,8 +148,7 @@ function drawIntro(canvas, logo) {
   setFont(ctx, 128, 800, FONT_SERIF);
   const firstW = ctx.measureText('视频转').width;
   text(ctx, '实况照片', M + firstW + 4, 404, { size: 128, weight: 800, family: FONT_SERIF, color: C.accent2 });
-  text(ctx, '把一段视频，变成手机里的动态照片。', M + 2, 488, { size: 38, weight: 500, color: C.ink3 });
-  rule(ctx, M, 566, W - M);
+  rule(ctx, M, 486, W - M);
 
   const colW = (W - M * 2) / 3;
   const items = [
@@ -163,22 +162,22 @@ function drawIntro(canvas, logo) {
       ctx.strokeStyle = C.line;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(x - 26, 610);
-      ctx.lineTo(x - 26, 812);
+      ctx.moveTo(x - 26, 570);
+      ctx.lineTo(x - 26, 792);
       ctx.stroke();
     }
-    text(ctx, item.no, x, 646, { size: 24, weight: 700, color: C.accent2 });
-    text(ctx, item.title, x, 716, { size: 44, weight: 800, family: FONT_SERIF, color: C.ink });
-    item.lines.forEach((line, j) => text(ctx, line, x, 772 + j * 36, { size: 24, weight: 500, color: C.ink2 }));
+    text(ctx, item.no, x, 610, { size: 24, weight: 700, color: C.accent2 });
+    text(ctx, item.title, x, 682, { size: 44, weight: 800, family: FONT_SERIF, color: C.ink });
+    item.lines.forEach((line, j) => text(ctx, line, x, 742 + j * 36, { size: 24, weight: 500, color: C.ink2 }));
   });
 
-  rule(ctx, M, 888, W - M);
-  text(ctx, '免费使用 · 免登录 · 无广告 · 本地处理', M, 964, { size: 31, weight: 700, color: C.accentInk });
-  text(ctx, '视频文件只在浏览器本地处理，不上传转换服务器。', M, 1016, { size: 25, weight: 500, color: C.ink2 });
+  rule(ctx, M, 858, W - M);
+  text(ctx, '免费使用 · 免登录 · 无广告 · 本地处理', M, 938, { size: 31, weight: 700, color: C.accentInk });
+  text(ctx, '视频文件只在浏览器本地处理，不上传转换服务器。', M, 992, { size: 25, weight: 500, color: C.ink2 });
 
-  rule(ctx, M, 1084, W - M);
-  text(ctx, 'LivePhoto · sysyqy', M, 1154, { size: 31, weight: 800, family: FONT_SERIF, color: C.ink });
-  text(ctx, 'sysyqy.github.io/livephoto', W - M, 1154, { size: 24, weight: 500, color: C.ink2, align: 'right' });
+  rule(ctx, M, 1052, W - M);
+  text(ctx, 'LivePhoto · sysyqy', M, 1124, { size: 31, weight: 800, family: FONT_SERIF, color: C.ink });
+  text(ctx, 'sysyqy.github.io/livephoto', W - M, 1124, { size: 24, weight: 500, color: C.ink2, align: 'right' });
 }
 
 function drawSteps(canvas, logo) {
@@ -353,7 +352,7 @@ function loadLogo() {
 async function loadFonts() {
   if (!document.fonts) return;
   try { await document.fonts.ready; } catch {}
-  const sample = '视频转实况照片 把一段视频变成手机里的动态照片 使用步骤 隐私与技术说明 里程碑 LivePhoto sysyqy 0123456789';
+  const sample = '视频转实况照片 使用步骤 隐私与技术说明 里程碑 LivePhoto sysyqy 0123456789';
   const specs = [
     '800 120px "Source Serif 4"',
     '800 120px "Noto Serif SC"',
