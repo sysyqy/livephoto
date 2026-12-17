@@ -142,17 +142,17 @@ export async function convert({ file, analysis, keyStart, length, coverTime, pro
   const finalName = isAndroid ? 'final.mp4' : 'final.mov';
   const tmp = ['source' + ext, 'clip.mov', 'clip.mp4', 'final.mov', 'final.mp4', 'h_ref.bin', 'h_out.bin'];
 
-  report('engine', '载入无损引擎', 0);
+  report('engine', '载入转换引擎', 0);
   const ff = await getFFmpeg((label, ratio) => report('engine', label, ratio));
   const progressHandler = ({ progress }) => {
     // ffmpeg 的 progress 事件是全局的：进入自检后 hash 命令也会触发，不能把阶段标题拉回「无损转换」
     if (currentStep !== 'copy') return;
-    if (progress >= 0 && progress <= 1) report('copy', '无损封装视频（不重新编码）', progress);
+    if (progress >= 0 && progress <= 1) report('copy', '重封装视频（不重新编码）', progress);
   };
   ff.on('progress', progressHandler);
 
   try {
-    report('copy', '无损封装视频（不重新编码）', 0);
+    report('copy', '重封装视频（不重新编码）', 0);
     const srcBuf = new Uint8Array(await file.arrayBuffer());
     await safeDelete(ff, inputName);
     await ff.writeFile(inputName, srcBuf);

@@ -125,188 +125,143 @@ function drawBrand(ctx, x, y, logo, scale = 1) {
   text(ctx, 'LivePhoto', x + size + 14 * scale, y + size * 0.7, { size: 38 * scale, weight: 800, family: FONT_SERIF, color: C.ink });
 }
 
+// 统一的细线分隔，海报只用横线、留白和字号层级，不用胶囊标签和营销卡片。
+function rule(ctx, x1, y, x2, color = C.line, width = 2) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(x1, y);
+  ctx.lineTo(x2, y);
+  ctx.stroke();
+}
+
 function drawIntro(canvas, logo) {
   const ctx = setup(canvas);
   const W = canvas.width;
+  const M = 100;
 
-  // 右上轻装饰圆环，不影响文字区
-  ctx.save();
-  ctx.strokeStyle = 'rgba(37, 99, 217, 0.14)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(W - 130, 176, 236, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(W - 130, 176, 166, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
+  drawBrand(ctx, M, 78, logo, 1.06);
+  text(ctx, '视频转实况照片', W - M, 122, { size: 25, weight: 500, color: C.ink2, align: 'right' });
+  rule(ctx, M, 194, W - M);
 
-  drawBrand(ctx, 100, 86, logo, 1.12);
-  pill(ctx, W - 100, 88, '免费 · 免登录 · 无广告', { align: 'right', size: 24, height: 56 });
-
-  ctx.fillStyle = C.accent2;
-  roundRect(ctx, 100, 282, 78, 8, 4);
-  ctx.fill();
-
-  const titleSize = 132;
-  text(ctx, '视频转', 100, 438, { size: titleSize, weight: 800, family: FONT_SERIF, color: C.ink });
-  setFont(ctx, titleSize, 800, FONT_SERIF);
+  text(ctx, '视频转', M, 404, { size: 128, weight: 800, family: FONT_SERIF, color: C.ink });
+  setFont(ctx, 128, 800, FONT_SERIF);
   const firstW = ctx.measureText('视频转').width;
-  text(ctx, '实况照片', 100 + firstW + 4, 438, { size: titleSize, weight: 800, family: FONT_SERIF, color: C.accent2 });
-  text(ctx, '一个免费、免登录的实用小工具', 104, 520, { size: 42, weight: 500, family: FONT_SANS, color: C.ink3 });
+  text(ctx, '实况照片', M + firstW + 4, 404, { size: 128, weight: 800, family: FONT_SERIF, color: C.accent2 });
+  text(ctx, '把一段视频，变成手机里的动态照片。', M + 2, 488, { size: 38, weight: 500, color: C.ink3 });
+  rule(ctx, M, 566, W - M);
 
-  const cardX = 100;
-  const cardY = 602;
-  const cardW = W - 200;
-  const cardH = 350;
-  ctx.fillStyle = C.card;
-  roundRect(ctx, cardX, cardY, cardW, cardH, 26);
-  ctx.fill();
-  ctx.strokeStyle = C.line;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
+  const colW = (W - M * 2) / 3;
   const items = [
-    { no: '01', title: '选择视频', l1: '选一段 MP4 或 MOV', l2: '可以一次选多个' },
-    { no: '02', title: '自动转换', l1: '自动留 3 秒、挑封面', l2: '音视频码流不重新编码' },
-    { no: '03', title: '保存到手机', l1: '按设备生成对应文件', l2: '按页面步骤保存' },
+    { no: '01', title: '选平台与视频', lines: ['先选 iPhone 或 Android，', '再选 MP4 / MOV；可以一次选多个。'] },
+    { no: '02', title: '自动转换', lines: ['自动留 3 秒、挑最清楚的封面；', '音视频码流不重新编码。'] },
+    { no: '03', title: '保存到手机', lines: ['按结果页步骤保存。', 'iPhone 用 .pvt.zip，Android 用 MP.jpg（实验）。'] },
   ];
-  const colW = cardW / 3;
   items.forEach((item, i) => {
-    const x = cardX + i * colW;
+    const x = M + i * colW;
     if (i > 0) {
       ctx.strokeStyle = C.line;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(x, cardY + 54);
-      ctx.lineTo(x, cardY + cardH - 54);
+      ctx.moveTo(x - 26, 610);
+      ctx.lineTo(x - 26, 812);
       ctx.stroke();
     }
-    text(ctx, item.no, x + 44, cardY + 76, { size: 25, weight: 700, family: FONT_SANS, color: C.accent2 });
-    text(ctx, item.title, x + 44, cardY + 164, { size: 52, weight: 800, family: FONT_SERIF, color: C.ink });
-    text(ctx, item.l1, x + 44, cardY + 232, { size: 25, weight: 500, family: FONT_SANS, color: C.ink2 });
-    text(ctx, item.l2, x + 44, cardY + 274, { size: 25, weight: 500, family: FONT_SANS, color: C.ink2 });
+    text(ctx, item.no, x, 646, { size: 24, weight: 700, color: C.accent2 });
+    text(ctx, item.title, x, 716, { size: 44, weight: 800, family: FONT_SERIF, color: C.ink });
+    item.lines.forEach((line, j) => text(ctx, line, x, 772 + j * 36, { size: 24, weight: 500, color: C.ink2 }));
   });
 
-  ctx.strokeStyle = C.line;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(100, 1018);
-  ctx.lineTo(W - 100, 1018);
-  ctx.stroke();
+  rule(ctx, M, 888, W - M);
+  text(ctx, '免费使用 · 免登录 · 无广告 · 本地处理', M, 964, { size: 31, weight: 700, color: C.accentInk });
+  text(ctx, '视频文件只在浏览器本地处理，不上传转换服务器。', M, 1016, { size: 25, weight: 500, color: C.ink2 });
 
-  text(ctx, 'LivePhoto · sysyqy', 100, 1086, { size: 32, weight: 800, family: FONT_SERIF, color: C.ink });
-  text(ctx, '无广告 · 浏览器本地处理', 100, 1134, { size: 24, weight: 500, family: FONT_SANS, color: C.ink2 });
-  text(ctx, 'sysyqy.github.io/livephoto', W - 100, 1086, { size: 24, weight: 500, family: FONT_SANS, color: C.ink2, align: 'right' });
+  rule(ctx, M, 1084, W - M);
+  text(ctx, 'LivePhoto · sysyqy', M, 1154, { size: 31, weight: 800, family: FONT_SERIF, color: C.ink });
+  text(ctx, 'sysyqy.github.io/livephoto', W - M, 1154, { size: 24, weight: 500, color: C.ink2, align: 'right' });
 }
 
 function drawSteps(canvas, logo) {
   const ctx = setup(canvas);
   const W = canvas.width;
+  const M = 80;
 
-  drawBrand(ctx, 72, 64, logo, 1);
-  text(ctx, 'LivePhoto 使用攻略 · 3 步完成', 80, 192, { size: 26, weight: 700, family: FONT_SANS, color: C.accentInk });
-  text(ctx, '视频怎么变成', 80, 302, { size: 84, weight: 800, family: FONT_SERIF, color: C.ink });
-  text(ctx, '实况照片？', 80, 396, { size: 84, weight: 800, family: FONT_SERIF, color: C.accent2 });
-  text(ctx, '选一段 MP4 / MOV，剩下的交给页面。', 82, 472, { size: 28, weight: 500, family: FONT_SANS, color: C.ink2 });
+  drawBrand(ctx, M, 66, logo, 1);
+  text(ctx, '使用步骤', W - M, 104, { size: 24, weight: 600, color: C.accentInk, align: 'right' });
+  rule(ctx, M, 168, W - M);
 
-  const cardX = 80;
-  const cardW = W - 160;
-  const cardH = 252;
-  const gap = 18;
+  text(ctx, '视频怎么变成', M, 316, { size: 88, weight: 800, family: FONT_SERIF, color: C.ink });
+  text(ctx, '实况照片？', M, 422, { size: 88, weight: 800, family: FONT_SERIF, color: C.accent2 });
+  text(ctx, '选一段 MP4 / MOV，剩下的交给页面。', M + 2, 494, { size: 28, weight: 500, color: C.ink2 });
+  rule(ctx, M, 552, W - M);
+
   const steps = [
-    { no: '01', title: '选择视频', l1: '打开网页，选一段 MP4 / MOV。', l2: '点「选择视频」，可以一次选多个。' },
-    { no: '02', title: '自动转换', l1: '自动留 3 秒，挑最清楚的封面。', l2: '按设备生成 Apple 或 Android 文件。' },
-    { no: '03', title: '按设备提示保存', l1: 'iPhone：系统分享或下载 .pvt.zip 后导入。', l2: 'Android：保存 MP.jpg（实验支持）。' },
+    { no: '01', title: '选择平台与视频', body: '先选 iPhone 或 Android，再点「选择视频」；MP4 / MOV 可以一次选多个，也可以直接拖进去。' },
+    { no: '02', title: '自动转换', body: '页面自动留 3 秒、挑最清楚的封面；音视频码流不重新编码。想改片段或封面，点「调整片段 / 封面」。' },
+    { no: '03', title: '按设备提示保存', body: 'iPhone：系统分享或下载 .pvt.zip，再按页面步骤导入「照片」。Android：保存 MP.jpg（实验支持）。' },
   ];
-  steps.forEach((item, i) => {
-    const y = 520 + i * (cardH + gap);
-    ctx.fillStyle = C.card;
-    roundRect(ctx, cardX, y, cardW, cardH, 22);
-    ctx.fill();
-    ctx.strokeStyle = C.line;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    text(ctx, item.no, 118, y + 156, { size: 72, weight: 800, family: FONT_SERIF, color: C.accent2 });
-    ctx.strokeStyle = C.line;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(260, y + 42);
-    ctx.lineTo(260, y + cardH - 42);
-    ctx.stroke();
-
-    text(ctx, item.title, 292, y + 88, { size: 44, weight: 800, family: FONT_SERIF, color: C.ink });
-    text(ctx, item.l1, 292, y + 152, { size: 25, weight: 500, family: FONT_SANS, color: C.ink2 });
-    text(ctx, item.l2, 292, y + 196, { size: 25, weight: 500, family: FONT_SANS, color: C.ink2 });
+  let y = 552;
+  steps.forEach((item) => {
+    y += 42;
+    text(ctx, item.no, M, y + 102, { size: 64, weight: 800, family: FONT_SERIF, color: C.accent2 });
+    text(ctx, item.title, M + 176, y + 58, { size: 44, weight: 800, family: FONT_SERIF, color: C.ink });
+    const last = block(ctx, item.body, M + 176, y + 112, { size: 25, weight: 500, color: C.ink2, maxWidth: W - M * 2 - 176, lineHeight: 38 });
+    y = last + 36;
+    rule(ctx, M, y, W - M);
   });
 
-  const boxX = 80;
-  const boxY = 1340;
-  const boxW = W - 160;
-  const boxH = 108;
-  ctx.fillStyle = C.accentPale;
-  roundRect(ctx, boxX, boxY, boxW, boxH, 16);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(37, 99, 217, 0.22)';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  text(ctx, '说明：iPhone 与 Android 均未做真机验证，导入入口以页面步骤为准；', 112, 1384, { size: 22, weight: 500, family: FONT_SANS, color: C.accentInk });
-  text(ctx, 'Android 动态照片属实验支持，不保证所有品牌相册识别。', 112, 1418, { size: 22, weight: 500, family: FONT_SANS, color: C.accentInk });
+  // 边界说明用左侧细线，不做圆角卡片。
+  const noteY = y + 44;
+  ctx.fillStyle = C.accent2;
+  ctx.fillRect(M, noteY, 4, 104);
+  text(ctx, '说明', M + 24, noteY + 30, { size: 24, weight: 700, color: C.ink });
+  text(ctx, '网页不能直接写入 iPhone「照片」App；系统分享面板只负责交付文件。', M + 24, noteY + 68, { size: 22, weight: 500, color: C.ink2 });
+  text(ctx, 'Android 动态照片属实验支持，不同品牌相册是否识别未做真机验证。', M + 24, noteY + 102, { size: 22, weight: 500, color: C.ink2 });
 
-  text(ctx, '免费 · 免登录 · 无广告', 80, 1508, { size: 25, weight: 700, family: FONT_SANS, color: C.accentInk });
-  text(ctx, 'LivePhoto · sysyqy', W - 80, 1508, { size: 30, weight: 800, family: FONT_SERIF, color: C.ink, align: 'right' });
-  text(ctx, 'sysyqy.github.io/livephoto', 80, 1550, { size: 22, weight: 500, family: FONT_SANS, color: C.ink2 });
-  text(ctx, '本地转换 · 不上传', W - 80, 1550, { size: 22, weight: 500, family: FONT_SANS, color: C.ink2, align: 'right' });
+  rule(ctx, M, 1502, W - M);
+  text(ctx, 'LivePhoto · sysyqy', M, 1558, { size: 30, weight: 800, family: FONT_SERIF, color: C.ink });
+  text(ctx, 'sysyqy.github.io/livephoto', W - M, 1558, { size: 22, weight: 500, color: C.ink2, align: 'right' });
 }
 
 function drawPrivacy(canvas, logo) {
   const ctx = setup(canvas);
   const W = canvas.width;
+  const M = 72;
 
-  drawBrand(ctx, 72, 64, logo, 0.95);
-  pill(ctx, W - 72, 68, '隐私与技术说明', { align: 'right', size: 21, height: 50 });
+  drawBrand(ctx, M, 64, logo, 0.95);
+  text(ctx, '隐私与技术说明', W - M, 102, { size: 22, weight: 600, color: C.ink2, align: 'right' });
+  rule(ctx, M, 156, W - M);
 
-  text(ctx, '视频不用上传，', 72, 318, { size: 86, weight: 800, family: FONT_SERIF, color: C.ink });
-  text(ctx, '也能转换', 72, 416, { size: 86, weight: 800, family: FONT_SERIF, color: C.accent2 });
-  text(ctx, '音视频码流保持原样，文件留在你的浏览器里。', 76, 482, { size: 27, weight: 500, family: FONT_SANS, color: C.ink2 });
+  text(ctx, '视频文件只在', M, 300, { size: 80, weight: 800, family: FONT_SERIF, color: C.ink });
+  text(ctx, '浏览器里处理', M, 398, { size: 80, weight: 800, family: FONT_SERIF, color: C.accent2 });
+  text(ctx, '不上传到转换服务器，也不需要登录。', M + 2, 474, { size: 28, weight: 500, color: C.ink2 });
+  rule(ctx, M, 528, W - M);
 
   const rows = [
-    { title: '在浏览器本地处理', desc: '视频、封面和转换结果都在内存里流转，关掉页面即销毁。' },
-    { title: '音视频码流不重新编码', desc: '只换容器；视频轨和音频轨分别做 SHA-256 与源片段比对。' },
-    { title: '保留可读取的拍摄信息', desc: '拍摄时间、GPS、厂商机型有就写，没有不编造。' },
+    { no: '01', title: '只在本地处理', desc: '视频、封面、EXIF、GPS 和转换结果都在浏览器内存里流转，关掉页面即销毁。' },
+    { no: '02', title: '码流不重新编码', desc: '只重封装容器；视频轨和音频轨分别做 SHA-256，与源片段逐字节比对。' },
+    { no: '03', title: '元数据不编造', desc: '拍摄时间、GPS、厂商和机型只在源文件确实包含时按映射写入，没有就留空。' },
   ];
-  rows.forEach((row, i) => {
-    const base = 588 + i * 156;
-    ctx.fillStyle = C.accent2;
-    roundRect(ctx, 74, base - 38, 10, 46, 5);
-    ctx.fill();
-    text(ctx, row.title, 112, base, { size: 40, weight: 800, family: FONT_SERIF, color: C.ink });
-    block(ctx, row.desc, 112, base + 48, { size: 24.5, weight: 500, family: FONT_SANS, color: C.ink2, maxWidth: 860, lineHeight: 36 });
+  let y = 528;
+  rows.forEach((row) => {
+    y += 40;
+    text(ctx, row.no, M, y + 48, { size: 24, weight: 700, color: C.accent2 });
+    text(ctx, row.title, M + 72, y + 46, { size: 38, weight: 800, family: FONT_SERIF, color: C.ink });
+    const last = block(ctx, row.desc, M + 72, y + 94, { size: 24, weight: 500, color: C.ink2, maxWidth: W - M * 2 - 72, lineHeight: 36 });
+    y = last + 28;
+    rule(ctx, M, y, W - M);
   });
 
-  const boxX = 72;
-  const boxY = 1020;
-  const boxW = W - 144;
-  const boxH = 150;
-  ctx.fillStyle = C.paper2;
-  roundRect(ctx, boxX, boxY, boxW, boxH, 20);
-  ctx.fill();
-  ctx.strokeStyle = C.line;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  text(ctx, '“无损”只指音视频码流不重新编码。封面 JPEG、', 104, 1082, { size: 24, weight: 600, family: FONT_SANS, color: C.ink3 });
-  text(ctx, '容器和元数据会重新生成，所以不承诺整文件完全无损。', 104, 1124, { size: 24, weight: 600, family: FONT_SANS, color: C.ink3 });
+  const noteY = y + 38;
+  ctx.fillStyle = C.accent2;
+  ctx.fillRect(M, noteY, 4, 134);
+  text(ctx, '“无损”的边界', M + 24, noteY + 30, { size: 24, weight: 700, color: C.ink });
+  text(ctx, '只指音视频压缩码流不重新编码；容器、元数据轨和封面 JPEG 会重新生成，', M + 24, noteY + 68, { size: 22, weight: 500, color: C.ink2 });
+  text(ctx, '不承诺整文件无损。iPhone 端不能直接写入「照片」App，需经 .pvt.zip 中转。', M + 24, noteY + 102, { size: 22, weight: 500, color: C.ink2 });
 
-  ctx.strokeStyle = C.line;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(72, 1214);
-  ctx.lineTo(W - 72, 1214);
-  ctx.stroke();
-  text(ctx, 'LivePhoto · sysyqy', 72, 1272, { size: 32, weight: 800, family: FONT_SERIF, color: C.ink });
-  text(ctx, 'sysyqy.github.io/livephoto', W - 72, 1272, { size: 22, weight: 500, family: FONT_SANS, color: C.ink2, align: 'right' });
-  text(ctx, '免费 · 免登录 · 无广告', 72, 1318, { size: 23, weight: 700, family: FONT_SANS, color: C.accentInk });
+  rule(ctx, M, 1214, W - M);
+  text(ctx, 'LivePhoto · sysyqy', M, 1276, { size: 30, weight: 800, family: FONT_SERIF, color: C.ink });
+  text(ctx, 'sysyqy.github.io/livephoto', W - M, 1276, { size: 22, weight: 500, color: C.ink2, align: 'right' });
 }
 
 function formatBeijing(iso) {
@@ -328,22 +283,18 @@ function formatBeijing(iso) {
 function drawMilestone(canvas, logo, state) {
   const ctx = setup(canvas);
   const W = canvas.width;
+  const M = 72;
   const snapshot = !!(state && state.data && state.data.mode === 'snapshot');
   const failedState = !!(state && state.error);
 
-  drawBrand(ctx, 72, 64, logo, 0.95);
-  pill(ctx, W - 72, 68, failedState ? '读取失败' : (snapshot ? '真实快照 · 非实时' : 'GitHub 公开数据'), { align: 'right', size: 21, height: 50 });
+  drawBrand(ctx, M, 64, logo, 0.95);
+  text(ctx, failedState ? '读取失败' : (snapshot ? '真实快照 · 非实时' : 'GitHub 公开数据'), W - M, 102, { size: 22, weight: 600, color: failedState ? C.red : C.ink2, align: 'right' });
+  rule(ctx, M, 156, W - M);
 
-  text(ctx, '里程碑 · MILESTONE', 74, 190, { size: 24, weight: 700, family: FONT_SANS, color: C.accentInk });
-  text(ctx, 'LivePhoto 里程碑', 72, 294, { size: 80, weight: 800, family: FONT_SERIF, color: C.ink });
-  text(ctx, failedState ? '实时接口与本地快照都未读取成功' : (snapshot ? 'GitHub 公开接口快照（实时接口当前不可用）' : '来自 GitHub 公开接口的真实数据'), 76, 358, { size: 27, weight: 500, family: FONT_SANS, color: C.ink2 });
-
-  ctx.strokeStyle = C.line;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(72, 414);
-  ctx.lineTo(W - 72, 414);
-  ctx.stroke();
+  text(ctx, '里程碑', M, 240, { size: 26, weight: 700, color: C.accentInk });
+  text(ctx, 'LivePhoto 里程碑', M, 348, { size: 76, weight: 800, family: FONT_SERIF, color: C.ink });
+  text(ctx, failedState ? '实时接口与本地快照都未读取成功' : (snapshot ? 'GitHub 公开接口快照（实时接口当前不可用）' : '来自 GitHub 公开接口的真实数据'), M + 2, 414, { size: 26, weight: 500, color: C.ink2 });
+  rule(ctx, M, 470, W - M);
 
   if (state && state.data) {
     const { stars, forks, watchers, readAt, pushedAt } = state.data;
@@ -352,64 +303,42 @@ function drawMilestone(canvas, logo, state) {
       { value: forks, label: 'Forks' },
       { value: watchers, label: 'Watchers' },
     ];
-    const centers = [228, 540, 852];
+    const centers = [220, 528, 836];
     cols.forEach((col, i) => {
-      text(ctx, String(col.value), centers[i], 594, { size: 108, weight: 800, family: FONT_SERIF, color: C.accent2, align: 'center' });
-      text(ctx, col.label, centers[i], 650, { size: 24, weight: 600, family: FONT_SANS, color: C.ink2, align: 'center' });
+      text(ctx, String(col.value), centers[i], 630, { size: 104, weight: 800, family: FONT_SERIF, color: C.accent2, align: 'center' });
+      text(ctx, col.label, centers[i], 688, { size: 24, weight: 600, color: C.ink2, align: 'center' });
       if (i > 0) {
         ctx.strokeStyle = C.line;
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(72 + i * 312, 468);
-        ctx.lineTo(72 + i * 312, 676);
+        ctx.moveTo(M + i * 312, 520);
+        ctx.lineTo(M + i * 312, 706);
         ctx.stroke();
       }
     });
 
-    ctx.strokeStyle = C.line;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(72, 718);
-    ctx.lineTo(W - 72, 718);
-    ctx.stroke();
-
-    ctx.fillStyle = C.card;
-    roundRect(ctx, 72, 756, W - 144, snapshot ? 342 : 304, 22);
-    ctx.fill();
-    ctx.strokeStyle = C.line;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    text(ctx, snapshot ? '数据口径与快照说明' : '数据口径与边界', 104, 814, { size: 26, weight: 800, family: FONT_SERIF, color: C.ink });
-    text(ctx, '来源：GitHub REST API · repos/sysyqy/livephoto', 104, 868, { size: 23, weight: 500, family: FONT_SANS, color: C.ink2 });
-    text(ctx, `${snapshot ? '快照读取' : '读取时间'}：${readAt}（UTC+8）`, 104, 914, { size: 23, weight: 500, family: FONT_SANS, color: C.ink2 });
-    text(ctx, `最近推送：${pushedAt}（UTC+8）`, 104, 960, { size: 23, weight: 500, family: FONT_SANS, color: C.ink2 });
-    text(ctx, '本站不收集访问量和生成次数，不展示这两类数字。', 104, 1008, { size: 23, weight: 500, family: FONT_SANS, color: C.ink3 });
+    rule(ctx, M, 748, W - M);
+    text(ctx, snapshot ? '数据口径与快照说明' : '数据口径与边界', M, 816, { size: 26, weight: 800, family: FONT_SERIF, color: C.ink });
+    text(ctx, '来源：GitHub REST API · repos/sysyqy/livephoto', M, 868, { size: 23, weight: 500, color: C.ink2 });
+    text(ctx, `${snapshot ? '快照读取' : '读取时间'}：${readAt}（UTC+8）`, M, 914, { size: 23, weight: 500, color: C.ink2 });
+    text(ctx, `最近推送：${pushedAt}（UTC+8）`, M, 960, { size: 23, weight: 500, color: C.ink2 });
+    text(ctx, '本站不收集访问量和生成次数，不展示这两类数字。', M, 1006, { size: 23, weight: 500, color: C.ink3 });
     if (snapshot) {
-      text(ctx, '当前为部署时保存的真实快照；点「刷新数据」可重新尝试实时接口。', 104, 1052, { size: 21, weight: 600, family: FONT_SANS, color: C.accentInk });
+      text(ctx, '当前为部署时保存的真实快照；点「刷新数据」可重新尝试实时接口。', M, 1050, { size: 21, weight: 600, color: C.accentInk });
     }
   } else {
-    ctx.fillStyle = C.card;
-    roundRect(ctx, 72, 480, W - 144, 530, 24);
-    ctx.fill();
-    ctx.strokeStyle = C.line;
-    ctx.lineWidth = 2;
-    ctx.stroke();
     const failed = state && state.error;
-    text(ctx, failed ? '接口读取失败' : '正在读取数据…', W / 2, 718, { size: 42, weight: 800, family: FONT_SERIF, color: failed ? C.red : C.ink3, align: 'center' });
-    text(ctx, failed ? '没有拿到真实接口数据，这张海报不显示任何统计数字。' : '正在请求 GitHub 公开仓库 API', W / 2, 778, { size: 25, weight: 500, family: FONT_SANS, color: C.ink2, align: 'center' });
-    text(ctx, failed ? '可以点击右侧「刷新数据」重试。' : '请稍候，读取完成后会自动绘制。', W / 2, 824, { size: 23, weight: 500, family: FONT_SANS, color: C.ink2, align: 'center' });
+    rule(ctx, M, 620, W - M);
+    text(ctx, failed ? '接口读取失败' : '正在读取数据…', W / 2, 760, { size: 44, weight: 800, family: FONT_SERIF, color: failed ? C.red : C.ink3, align: 'center' });
+    text(ctx, failed ? '没有拿到真实接口数据，这张海报不显示任何统计数字。' : '正在请求 GitHub 公开仓库 API', W / 2, 824, { size: 25, weight: 500, color: C.ink2, align: 'center' });
+    text(ctx, failed ? '可以点击「刷新数据」重试。' : '请稍候，读取完成后会自动绘制。', W / 2, 872, { size: 23, weight: 500, color: C.ink2, align: 'center' });
+    rule(ctx, M, 960, W - M);
   }
 
-  ctx.strokeStyle = C.line;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(72, 1180);
-  ctx.lineTo(W - 72, 1180);
-  ctx.stroke();
-  text(ctx, 'LivePhoto · sysyqy', 72, 1242, { size: 32, weight: 800, family: FONT_SERIF, color: C.ink });
-  text(ctx, 'sysyqy.github.io/livephoto', W - 72, 1242, { size: 22, weight: 500, family: FONT_SANS, color: C.ink2, align: 'right' });
-  text(ctx, '只展示真实公开数据 · 不写估算值', 72, 1290, { size: 22, weight: 600, family: FONT_SANS, color: C.accentInk });
+  rule(ctx, M, 1180, W - M);
+  text(ctx, 'LivePhoto · sysyqy', M, 1242, { size: 32, weight: 800, family: FONT_SERIF, color: C.ink });
+  text(ctx, 'sysyqy.github.io/livephoto', W - M, 1242, { size: 22, weight: 500, color: C.ink2, align: 'right' });
+  text(ctx, '只展示真实公开数据 · 不写估算值', M, 1290, { size: 22, weight: 600, color: C.accentInk });
 }
 
 function loadLogo() {
@@ -424,7 +353,7 @@ function loadLogo() {
 async function loadFonts() {
   if (!document.fonts) return;
   try { await document.fonts.ready; } catch {}
-  const sample = '视频转实况照片 转换原理 里程碑 LivePhoto 0123456789';
+  const sample = '视频转实况照片 把一段视频变成手机里的动态照片 使用步骤 隐私与技术说明 里程碑 LivePhoto sysyqy 0123456789';
   const specs = [
     '800 120px "Source Serif 4"',
     '800 120px "Noto Serif SC"',

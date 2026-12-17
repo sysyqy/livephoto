@@ -7,7 +7,7 @@
 <meta name="author" content="sysyqy">
 <title>转换原理：视频怎么变成实况照片 · LivePhoto</title>
 <meta name="description" content="LivePhoto 的转换原理：两种动态照片格式的区别，浏览器里怎么流拷贝音视频、补 Apple .pvt 或 Android Motion Photo 1.0 的字段，以及封面抽帧、校验、缓存和未验证边界。">
-<meta name="keywords" content="Live Photo 原理,视频转实况照片 原理,Android Motion Photo 原理,无损转码,容器重封装,EXIF,still-image-time,ffmpeg.wasm,浏览器端处理">
+<meta name="keywords" content="Live Photo 原理,视频转实况照片 原理,Android Motion Photo 原理,码流重封装,容器重封装,EXIF,XMP,still-image-time,ffmpeg.wasm,浏览器端处理">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://sysyqy.github.io/livephoto/paper.html">
 <meta property="og:type" content="article">
@@ -19,7 +19,7 @@
 <meta property="og:image" content="https://sysyqy.github.io/livephoto/assets/og-cover.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="LivePhoto：视频无损转实况照片">
+<meta property="og:image:alt" content="LivePhoto：视频转实况照片">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="转换原理：视频怎么变成实况照片">
 <meta name="twitter:description" content="Apple .pvt 与 Android Motion Photo 1.0 的格式细节、封面抽帧与本地校验。">
@@ -43,7 +43,7 @@
   "url": "https://sysyqy.github.io/livephoto/paper.html",
   "datePublished": "2026-12-17",
   "inLanguage": "zh-CN",
-  "author": { "@type": "Person", "name": "sysyqy", "url": "https://sysyqy.github.io/", "email": "zg1949q@qq.com", "sameAs": ["https://sysyqy.github.io/", "https://github.com/sysyqy"] },
+  "author": { "@type": "Person", "name": "sysyqy", "url": "https://sysyqy.github.io/", "sameAs": ["https://sysyqy.github.io/", "https://github.com/sysyqy"] },
   "isPartOf": { "@type": "WebApplication", "name": "LivePhoto", "url": "https://sysyqy.github.io/livephoto/" }
 }
 </script>
@@ -71,7 +71,7 @@
     <p class="paper-kicker">转换原理 · ENGINEERING NOTE</p>
     <h1>转换原理</h1>
     <p class="paper-sub">视频怎么变成手机认得的动态照片</p>
-    <p class="paper-dek">先说结论：Apple 实况照片是一对同名 JPG + MOV 加上配对编号和时间轨；Android Motion Photo 1.0 是一张写有 XMP 目录的 JPEG，文件末尾紧接着一段 MP4。LivePhoto 用浏览器里的 ffmpeg.wasm 流拷贝码流，再各自补齐格式，整个过程在内存里完成，不上传、不登录。</p>
+    <p class="paper-dek">先说结论：Apple 实况照片是一对同名 JPG + MOV 加上配对编号和时间轨；Android Motion Photo 1.0 是一张写有 XMP 目录的 JPEG，文件末尾紧接着一段 MP4。LivePhoto 用浏览器里的 ffmpeg.wasm 流拷贝码流，再各自补齐格式，视频文件只在浏览器内存里处理，不上传转换服务器，也不需要登录。</p>
     <div class="paper-meta">
       <span>作者 <a href="https://sysyqy.github.io/" target="_blank" rel="noopener">sysyqy</a></span>
       <span>2026-12-17</span>
@@ -147,6 +147,19 @@
           </div>
         </div>
         <p>两者不能互换：把 <code>.pvt.zip</code> 改名成 <code>.jpg</code> 并不会变成 Motion Photo；Android 的 <code>MP.jpg</code> 拿到 iPhone「照片」里也只会被当作一张静态图片，不会按实况照片播放。页面在结果页和设备教程里反复写明这个边界。</p>
+        <h3>容器与编码不是一回事</h3>
+        <p>MP4、MOV 都属于 ISO BMFF 容器，负责装轨道、时间戳、索引和元数据，本身不决定画面怎么压缩；画面由编码决定。当前工具的视频白名单是 H.264（<code>avc1</code> / <code>avc3</code>）和 HEVC / H.265（<code>hvc1</code> / <code>hev1</code>），AV1（<code>av01</code>）规范上允许但尚未通过独立验证，会被解析器直接拒绝。音频轨会保留原编码；Apple 路径接受 AAC、ALAC、PCM、MP3、AC-3 等 QuickTime 常见音频，Android 路径目前只接受 AAC（<code>mp4a</code>）。</p>
+        <table class="paper-table">
+          <caption>容器里会影响兼容性的轨道信息</caption>
+          <thead><tr><th>信息</th><th>作用</th><th>当前实现</th></tr></thead>
+          <tbody>
+            <tr><td>编码</td><td>决定视频/音频怎么压缩，决定设备能不能解码</td><td>只接受白名单内的编码，不做隐式转码</td></tr>
+            <tr><td>旋转矩阵</td><td>竖拍视频常用矩阵而不是重编码来表示方向</td><td>解析器读取矩阵角度用于封面与结果方向；流拷贝保留原矩阵</td></tr>
+            <tr><td>时间戳 / 帧率 / 时长</td><td>影响播放速度、音画同步和片段边界</td><td>流拷贝保留轨道时间信息；VFR 源在封面抽帧时按时间戳取帧</td></tr>
+            <tr><td>关键帧</td><td>不重新编码时，剪切起点只能落在关键帧上</td><td>起点吸附到最近关键帧，实际片段范围写进结果页和校验明细</td></tr>
+          </tbody>
+        </table>
+        <p>浏览器能预览某个编码，不等于手机相册能识别对应的输出文件：预览依赖当前浏览器的解码器，相册识别还取决于系统版本、文件结构、元数据配对和厂商实现。因此本项目把浏览器预览、文件结构自检和真机相册验证分开记录，没有真机验证的项目明确标为未验证。</p>
       </section>
 
       <section id="apple-pipeline">
@@ -167,6 +180,17 @@
 
       <section id="apple-meta">
         <h2><span class="sec-no">04</span>Apple 元数据</h2>
+        <h3>EXIF 是什么</h3>
+        <p>EXIF（Exchangeable Image File Format）是跟随 JPEG 等图像文件的元数据格式，通常放在 JPEG 的 APP1 段中。它按 IFD（Image File Directory）表组织字段，既可记录拍摄信息，也可记录设备、方向与 GPS。常见的 EXIF 字段包括：拍摄时间 <code>DateTimeOriginal</code>、设备厂商与型号 <code>Make</code> / <code>Model</code>、图像方向 <code>Orientation</code>，以及曝光时间 <code>ExposureTime</code>、光圈 <code>FNumber</code>、感光度 <code>ISO</code>、焦距 <code>FocalLength</code>；位置信息位于 GPS IFD，包括经纬度与海拔（只有源文件确实带位置时才写）。</p>
+        <p>必须区分：视频里的 MP4 / QuickTime 元数据不等同于 JPEG EXIF。MP4 没有 JPEG 的 EXIF IFD，也没有曝光时间、光圈、ISO、焦距这些拍照字段；把视频帧转成静态照片时，封面 JPEG 会生成一套新的图像元数据。只有源视频确实带有、且代码明确映射的字段才能声称保留：当前映射的是拍摄时间与偏移、设备厂商与型号、ISO 6709 位置以及 Apple 配对 UUID；曝光参数等不存在的字段保持为空，不填默认相机参数，也不伪造 GPS。</p>
+        <h3>JPEG / EXIF 结构</h3>
+        <pre class="code-block"><code>JPEG SOI (FF D8)
+  → APP0 / APP1(EXIF)        ← Exif\0\0 + TIFF Header + IFD0 / Exif IFD / GPS IFD
+  → 其他 Marker（XMP、量化表、哈夫曼表等）
+  → 图像数据（SOS 扫描段）
+  → EOI (FF D9)</code></pre>
+        <p>EXIF APP1 段使用 <code>Exif\0\0</code> 标识，随后是 TIFF Header：前两字节声明字节序，<code>II</code> 表示小端、<code>MM</code> 表示大端，接下来是 TIFF 魔数与第一个 IFD 的偏移。每个 IFD 由条目数、若干 12 字节的 IFD Entry 和指向下一个 IFD 的偏移组成；每个 Entry 包含 Tag（字段编号）、Type（数据类型）、Count（个数）和 Value/Offset（值或指向数据区的偏移）。GPS IFD 通过 IFD0 里的 GPS 标签指针挂载。</p>
+        <p>插入或修改 APP1 必须同时处理段长度（两字节长度包含长度字段本身，上限 65535）、TIFF 内部偏移、字节序与已有 APP 段，否则会破坏 JPEG 结构或让解析器读不到字段。本项目 <code>exif.js</code> 按大端 <code>MM</code> 自行拼 TIFF/IFD 并输出带两字节长度的完整 APP1；<code>motionphoto.js</code> 把 XMP APP1 插在已有 EXIF 段之后，已有 XMP 时替换而不是重复插入。</p>
         <p>拍摄信息分布在两个文件里，各管一段：</p>
         <div class="spec-grid">
           <div class="spec-item">
@@ -181,6 +205,7 @@
         <p>时区按源视频时间字符串解析；源文件完全没写拍摄时间时，文件名用转换时的本地时间，不会伪造 EXIF 拍摄时间。位置同理：只有源视频带 ISO 6709 坐标时，封面才写 GPS。</p>
         <p>不写的东西同样明确：相机运动传感器轨、vitality 评分、live-photo-info 这些只有真机拍摄才有的数据不伪造。因此成品在结构上符合配对要求，但设成锁屏动态壁纸能不能动并不保证，需要按具体 iOS 版本实测。</p>
         <p>还有一处格式边界：封面统一编码为 JPEG，按 sRGB 解读，不带 ICC。源视频是 HDR 或 10-bit 时，MOV 里的码流和色彩信息原样保留，但封面这一帧是浏览器或 ffmpeg 解出来的 SDR 画面，不包含 HDR 增益图。</p>
+        <div class="paper-callout"><strong>四种结果不要混为一谈：</strong>① 文件生成成功：浏览器内存里生成了 JPG、MOV 与 <code>metadata.plist</code>（或 Android <code>MP.jpg</code>）；② 浏览器下载成功：文件落到了「文件」或「下载」目录；③ iOS「照片」识别为 Live Photo：系统把 JPG 与配对 MOV 当成一组资源导入；④ 照片 App 里实际播放动态效果。它们是四个不同层面的结果。当前自动化测试验证到第 ① 和第 ② 层，第 ③、④ 层没有 iPhone 真机相册验证，不能写成已保证成功。</div>
       </section>
 
       <section id="android-format">
@@ -201,6 +226,7 @@ Container:Directory / rdf:Seq:
   2) Item:Mime="video/mp4"  Item:Semantic="MotionPhoto"
      Item:Length="&lt;MP4 字节数&gt;"</code></pre>
         <p><code>Primary</code> 是前面的 JPEG 主图，<code>Length=0</code> 表示它从文件开头一路读到视频起点；<code>MotionPhoto</code> 项写明尾部 MP4 的精确字节数。时间戳由封面所在秒数乘 1,000,000 取整，单位是微秒。JPEG 的 EOI（<code>FF D9</code>）之后不允许再夹别的数据，MP4 的第一个字节必须紧贴 EOI 起点，且最后一个字节正好是文件末尾——解析时用「文件长度减视频长度」反推视频起点，再检查该位置前面的两字节是否为 EOI。</p>
+        <p>规范里还有旧版兼容字段 <code>GCamera:MicroVideo</code> / <code>MicroVideoVersion</code>，以及描述资源间填充的 <code>Item:Padding</code>。本项目按 Motion Photo 1.0 的 <code>MotionPhoto</code> 字段写入，不写旧版 <code>MicroVideo</code>；主图与尾部视频紧贴，没有额外填充，因此不显式写 <code>Item:Padding</code>（解析时缺省按 0 处理，并兼容读取已有 Padding）。只要这些长度或偏移与实际字节布局不一致，相册就可能无法识别。</p>
         <h3>尾部 MP4</h3>
         <p>Android 分支同样用流拷贝，但不写 Apple 的配对字段，并把索引移到文件头，方便尾部解析：</p>
         <pre class="code-block"><code>ffmpeg -ss &lt;关键帧起点&gt; -i source.mp4 -t &lt;时长&gt; \
@@ -263,8 +289,8 @@ Container:Directory / rdf:Seq:
           </tbody>
         </table>
         <h3>引擎缓存</h3>
-        <p>ffmpeg.wasm 核心约 30.7 MB（32,232,419 字节），首次使用会显示下载进度，下载完写入本机 Cache Storage 的 <code>livephoto-engine-v2</code>；之后打开页面直接读本地缓存，不再重复下载 wasm。隐私说明底部提供「清除引擎缓存」按钮，点击后删除该缓存并在下次转换时重新下载。GitHub Pages 不能自定义 COOP / COEP 响应头，缺少 <code>SharedArrayBuffer</code>，因此引擎采用单线程 core，这是托管环境的硬限制。</p>
-        <p>PWA 的页面外壳（HTML、CSS、脚本、字体、图标、OG 图）由 Service Worker 缓存 <code>livephoto-shell-v11-20261217</code> 管理，和 31 MB 的引擎缓存分开；离线时已缓存页面和已下载引擎仍能打开，首次使用或换设备仍需联网获取引擎。</p>
+        <p>ffmpeg.wasm 核心约 30.7 MB（32,232,419 字节），首次使用会显示下载进度，下载完写入本机 Cache Storage 的 <code>livephoto-engine-v2</code>；之后打开页面直接读本地缓存，不再重复下载 wasm。页脚「隐私说明」里提供「清除引擎缓存」按钮，点击后删除该缓存并在下次转换时重新下载。GitHub Pages 不能自定义 COOP / COEP 响应头，缺少 <code>SharedArrayBuffer</code>，因此引擎采用单线程 core，这是托管环境的硬限制。</p>
+        <p>PWA 的页面外壳（HTML、CSS、脚本、字体、图标、OG 图）由 Service Worker 缓存 <code>livephoto-shell-v12-20261217</code> 管理，和 31 MB 的引擎缓存分开；离线时已缓存页面和已下载引擎仍能打开，首次使用或换设备仍需联网获取引擎。</p>
       </section>
 
       <section id="privacy">
@@ -278,7 +304,7 @@ Container:Directory / rdf:Seq:
         <h2><span class="sec-no">09</span>限制与未验证</h2>
         <ul class="dot-list">
           <li><strong>编码范围。</strong>源文件只接受 H.264 / HEVC 的 MP4、MOV；WebM、VP9、AV1、ProRes 会被解析器直接拒绝，不会偷偷转码。Android 路径另要求音轨为 AAC。规范允许 Android 主视频轨使用 AV1，但当前解析器尚未放开 AV1 输入。</li>
-          <li><strong>iPhone 没有直接写相册的接口。</strong>iOS Safari 没有向「照片」App 写入实况照片的 Web API。页面提供「保存到手机（系统分享）」与「下载文件到本机」两条路：分享不支持或失败时改为下载 <code>.pvt.zip</code>，用户在「文件」App 的「下载项」解压后，把 <code>.pvt</code> 文件夹或其中的配对文件交给「照片」导入。不同 iOS 版本对 ZIP 与 <code>.pvt</code> 的识别入口不同，本轮未做真机验证，不能宣称所有 iPhone 都能按同一入口导入。</li>
+          <li><strong>iPhone 没有直接写相册的接口。</strong>iOS Safari 没有向「照片」App 写入实况照片的 Web API。页面提供「保存到手机（系统分享）」与「下载文件到本机」两条路：分享不支持或失败时改为下载 <code>.pvt.zip</code>，用户在「文件」App 的「下载项」解压后，把 <code>.pvt</code> 文件夹或其中的配对文件交给「照片」导入。不同 iOS 版本对 ZIP 与 <code>.pvt</code> 的识别入口不同；当前只验证了文件生成、下载与分享调用分支，Photos 识别和动态播放未做真机验证，不能宣称所有 iPhone 都能按同一入口导入。原生 PhotoKit 保存桥接的可行性见 <a href="https://github.com/sysyqy/livephoto/blob/main/docs/ios-photokit-bridge-feasibility.md" target="_blank" rel="noopener">可行性报告</a>，尚未开发。</li>
           <li><strong>Android 相册兼容性未知。</strong>Motion Photo 1.0 文件结构与字节长度已通过独立工具读回，但 Google Photos / Pixel、Samsung Gallery、小米、OPPO、vivo 等品牌相册没有真机实测；不保证全部识别，也不保证动态效果正常播放。</li>
           <li><strong>PWA 安装与离线。</strong>桌面 Edge 本地测试覆盖了 Service Worker 注册、缓存命中与离线加载；iOS Safari「添加到主屏幕」和 Android Chrome 的真实安装表现未做真机验证。</li>
           <li><strong>关键帧对齐与内存。</strong>不重新编码意味着剪切点落在关键帧上，起点和时长可能与滑块有小偏差；文件全程放在内存里，单个文件上限 2 GB，更长的视频需要先裁短。</li>
@@ -312,40 +338,18 @@ Container:Directory / rdf:Seq:
 
 <footer class="footer">
   <div class="footer-inner">
-    <div class="footer-brand">
-      <img src="assets/logo.svg" alt="" width="26" height="26">
-      <span>LivePhoto</span>
-      <span class="footer-tag">本地把视频转成实况照片</span>
-    </div>
-    <div class="footer-author-card">
-      <img class="author-avatar" src="assets/author-avatar.jpg" alt="sysyqy 的头像" width="46" height="46">
-      <div class="author-info">
-        <div class="footer-author">设计与开发：<a href="https://sysyqy.github.io/" target="_blank" rel="noopener">sysyqy</a></div>
-        <div class="author-links">
-          <a href="mailto:zg1949q@qq.com">zg1949q@qq.com</a><span>·</span>
-          <a href="https://sysyqy.github.io/" target="_blank" rel="noopener">个人主页</a><span>·</span>
-          <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">项目仓库</a>
-        </div>
-      </div>
-    </div>
     <nav class="footer-links" aria-label="页脚链接">
       <a href="./">在线工具</a>
       <span>·</span>
-      <a href="./#support">赞赏</a>
+      <a href="paper.html" aria-current="page">转换原理</a>
       <span>·</span>
-      <button class="link-btn" type="button" id="btnShare">分享给朋友</button>
+      <a href="#privacy">隐私说明</a>
       <span>·</span>
       <a href="poster.html">海报素材</a>
       <span>·</span>
       <a href="https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml" target="_blank" rel="noopener">反馈问题</a>
-      <span>·</span>
-      <a href="mailto:zg1949q@qq.com">联系作者</a>
-      <span>·</span>
-      <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">GitHub 源码</a>
-      <span>·</span>
-      <a href="LICENSE">许可说明</a>
     </nav>
-    <p class="footer-legal">© 2026 sysyqy 保留所有权利；第三方开源组件遵循各自许可。历史版本曾按 MIT 许可发布，新版本不再沿用 MIT。</p>
+    <p class="footer-legal">© 2026 sysyqy</p>
   </div>
 </footer>
 

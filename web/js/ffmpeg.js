@@ -78,7 +78,7 @@ async function loadWasm(onStatus) {
     onStatus?.('读取本机缓存的引擎', 0.55);
     return cached;
   }
-  const buf = await fetchBuffer(vendorUrl('ffmpeg-core.wasm'), (ratio) => onStatus?.('下载无损引擎（约 31 MB，只下一次）', ratio));
+  const buf = await fetchBuffer(vendorUrl('ffmpeg-core.wasm'), (ratio) => onStatus?.('下载转换引擎（约 31 MB，只下一次）', ratio));
   await writeCachedWasm(buf);
   return buf;
 }
@@ -99,7 +99,7 @@ export async function getFFmpeg(onStatus) {
     const wasmBuf = await loadWasm(onStatus);
     const wasmURL = URL.createObjectURL(new Blob([wasmBuf], { type: 'application/wasm' }));
     const coreURL = vendorUrl('ffmpeg-core.js');
-    onStatus?.('启动无损引擎', 0.8);
+    onStatus?.('启动转换引擎', 0.8);
     await ff.load({ coreURL, wasmURL });
     instance = ff;
     return ff;

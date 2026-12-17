@@ -377,7 +377,7 @@ async function handleFile(file) {
 
   if (!info.ok) {
     if (ebml) {
-      return showError('这是 WebM / MKV 文件，不是 MP4 / MOV', '实况照片要的 QuickTime 容器只有 MP4 / MOV（ISO BMFF）这一种，WebM 的 VP9、AV1 编码装不进去。', '要转的话，先在剪辑软件里按原分辨率导出成 H.264 或 HEVC 的 MP4——那一步会重新编码，这里不替你做转码，因为转完就不是无损了。');
+      return showError('这是 WebM / MKV 文件，不是 MP4 / MOV', '实况照片要的 QuickTime 容器只有 MP4 / MOV（ISO BMFF）这一种，WebM 的 VP9、AV1 编码装不进去。', '要转的话，先在剪辑软件里按原分辨率导出成 H.264 或 HEVC 的 MP4——那一步会重新编码，这里不替你做转码，因为转完码流就变了，不再是原码流。');
     }
     return showError('这不是 MP4 / MOV 文件', '文件开头不是 ISO BMFF（ftyp/moov）结构，读不出视频轨。', '支持手机拍的 .mov、.mp4 和常见剪辑软件导出的 MP4。');
   }
@@ -858,7 +858,7 @@ function withConvertLock(task) {
 
 const STEP_TEXT = {
   engine: '正在准备转换引擎',
-  copy: '正在无损转换',
+  copy: '正在重封装（不重编码）',
   meta: '正在写入元数据',
   cover: '正在生成封面',
   verify: '正在核对文件',
@@ -1213,7 +1213,7 @@ function guideHtml(target, device, res) {
   if (device === 'android') {
     return `<h3>Android 保存步骤</h3>
 <ol class="save-steps">
-<li><span class="step-n num">1</span><span>点上方「下载 Android 动态照片」，保存 <code>${esc(res.androidName)}</code> 单文件（约 ${res ? humanBytes(res.motionBytes.length) : ''}）。</span></li>
+<li><span class="step-n num">1</span><span>点上方「保存动态照片」，保存 <code>${esc(res.androidName)}</code> 单文件（约 ${res ? humanBytes(res.motionBytes.length) : ''}）。</span></li>
 <li><span class="step-n num">2</span><span>到系统「文件 / 下载」确认文件已保存；如果相册没显示，把它移动到 <code>DCIM/Camera</code> 目录。</span></li>
 <li><span class="step-n num">3</span><span>用 Google Photos 或系统相册打开，长按照片或点顶部「动态照片」标记播放。</span></li>
 </ol>
@@ -1229,7 +1229,7 @@ function guideHtml(target, device, res) {
   }
   return `<h3>电脑（Windows / Mac）说明</h3>
 <ol class="save-steps">
-<li><span class="step-n num">1</span><span>点「下载 Android 动态照片」保存 <code>${esc(res.androidName)}</code>（桌面浏览器也会自动下载一次）。</span></li>
+<li><span class="step-n num">1</span><span>点「保存动态照片」保存 <code>${esc(res.androidName)}</code>（桌面浏览器也会自动下载一次）。</span></li>
 <li><span class="step-n num">2</span><span>传到 Android 手机的「下载」或 <code>DCIM/Camera</code> 目录，再用 Google Photos / 系统相册打开。</span></li>
 <li><span class="step-n num">3</span><span>Windows / macOS 自带相册不保证播放动态部分；可用支持 Motion Photo 的工具检查 XMP 与尾部 MP4。</span></li>
 </ol>`;
@@ -1442,7 +1442,7 @@ function showResult(res) {
   if (help) help.open = failed > 0;
   el.btnEditTrim.hidden = false;
   if (res.target === 'android') {
-    el.btnSavePrimary.textContent = '下载 Android 动态照片（.jpg）';
+    el.btnSavePrimary.textContent = '保存动态照片';
     el.btnSaveFallback.hidden = true;
     el.rSub.textContent = failed
       ? `有 ${failed} 项自检没通过，先展开下面的明细看看再决定要不要存。`
@@ -1713,6 +1713,14 @@ function initSponsor() {
     e.preventDefault();
     openDialog(b);
   }));
+  // 非选片阶段 #support 不可见，导航「赞赏」直接打开赞赏码弹窗
+  el.navSponsor?.addEventListener('click', (e) => {
+    const stage = el.workbench?.dataset.stage;
+    if (stage && stage !== 'pick') {
+      e.preventDefault();
+      openDialog(el.navSponsor);
+    }
+  });
   if (dialog) {
     dialog.addEventListener('click', (e) => { if (e.target === dialog) closeDialog(); });
     dialog.addEventListener('close', () => {

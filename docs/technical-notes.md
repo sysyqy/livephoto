@@ -145,7 +145,7 @@
 - 键盘与状态：`#drop` 增加 `role="button" tabindex="0"` 与 `aria-label`，Enter / Space 触发文件选择；转换中 `beforeunload` 才提示离开，选文件 / 结果页不拦；批量进行中按钮改为「取消剩余」，取消后恢复「换一批」并截断剩余队列；批量下载按钮增加 `aria-label="下载 <outName>"`。
 - 错误提示：新增 `browserRuntimeIssue()` 前置检查 `WebAssembly` / `Worker`，不可用时给出更换浏览器或从内置浏览器菜单打开的说明；`explainConvertError()` 按引擎下载 / 内存 / 配额 / 解码失败映射可读提示，写入 `#convErrorTip`。
 - `web/styles.css`：页脚链接与按钮统一 `inline-flex` 最小高度 36px（移动端 44px），作者链接移动端 40px，赞助关闭按钮移动端 44×44，`.batch-status` 增加 `overflow-wrap:anywhere`，上传区 `:focus-visible` 有清楚焦点样式。
-- 反馈入口：首页、原理页、海报页页脚统一加入「反馈问题」与「联系作者」；反馈指向 `https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml`，联系作者为 `mailto:zg1949q@qq.com`；新增 `.github/ISSUE_TEMPLATE/bug_report.yml`，只收集问题现象、设备和浏览器（可选）、平台格式（Apple / Android）、复现步骤（可选），顶部明确要求不要上传视频、照片、结果、EXIF、GPS 或路径截图，表单不自动附加任何用户数据。
+- 反馈入口：首页、原理页、海报页页脚统一加入「反馈问题」与「联系作者」；反馈指向 `https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml`，当时还提供过「联系作者」邮箱入口（后续已移除）；新增 `.github/ISSUE_TEMPLATE/bug_report.yml`，只收集问题现象、设备和浏览器（可选）、平台格式（Apple / Android）、复现步骤（可选），顶部明确要求不要上传视频、照片、结果、EXIF、GPS 或路径截图，表单不自动附加任何用户数据。
 - `web/js/share.js`、`paper.js`、`poster.js`：统一文案为一句客观介绍加链接（首页为「这个网页可以把视频转换成手机实况照片」）；优先 `navigator.share({title,text,url})`，用户取消 `AbortError` 静默结束，不支持或失败时复制「介绍 + URL」；结果页保存按钮下方新增轻量「分享这个工具」入口，页脚分享按钮与结果页共用逻辑。
 - SEO：首页增加 `robots` 与图片 alt 元数据；`poster.html` 移除 `noindex` 改为 `index,follow,max-image-preview:large` 并补 keywords / Open Graph / Twitter 元数据；`sitemap.xml` 加入 `poster.html`；三个页面保留各自 canonical、title 与 description。
 - 缓存：`web/sw.js` 的 `CACHE_VERSION` 升到 `livephoto-shell-v6-20261217`，引擎缓存 `livephoto-engine-v2` 不变；改后的 HTML / CSS / JS 文案同步重跑字体子集。
@@ -279,3 +279,30 @@
 **验证结果**：Playwright Edge headless 在本地 `127.0.0.1:8126` 核对首页、原理页、海报页的导航文本与计算样式：首页当前项为 `工具`，原理页当前项为 `原理`，两页的 `赞赏` 背景均为透明、文字色与普通导航项一致；`aria-current` 只出现在当前页项。交互流程 首页点击「原理」→ 原理页高亮「原理」并保持「赞赏」中性；点击「工具」→ 回到首页高亮「工具」，导航中不再出现「怎么用」。1440 / 390 / 320 无横向溢出，零 console/pageerror。
 
 **限制**：仅验证本地静态服务与 Chromium/Edge 渲染；Safari 真机视觉未测。
+## 14. 首页极简、作者赞赏区前移与海报/原理页同步（2026-12-17 15:06 UTC+8）
+
+**问题**：
+1. 首页文案与模块过多：卖点、三步教程、隐私承诺、信息折叠分散在首屏下方；作者赞赏区位于工作区下方，首屏看不到。
+2. 上传区写「可多选 · 不上传」容易被读成「可多选但不能上传」，隐私表述有歧义；全站页脚、README、原理页、海报页仍残留公开邮箱与邮件链接。
+3. 原理页缺少 EXIF 定义、JPEG/EXIF 结构示意、容器与编码区别、Android `MicroVideo` / `Item:Padding` 说明，也未明确区分“文件生成 / 下载 / Photos 识别 / 动态播放”四种结果。
+4. 三套宣传海报与里程碑海报使用圆角白卡、胶囊标签、装饰圆环，接近电商营销图；海报文案含「视频不用上传」「无广告 · 浏览器本地处理」等缩写，边界表达不完整。
+5. 首屏存在 `fadeUp` / `revealClip` / `stageIn` / `paperRise` 入场动画、`body` 渐变背景和 `hero-em::after` 装饰下划线，属于潜在闪烁来源。
+
+**处理方式**：
+- `web/index.html`：首屏改为品牌/标题 → 平台选择 → 作者赞赏区（平台选择之后、上传框正上方）→ 上传框 → 一行卖点 → 页脚；删除原 `.info` 折叠区、上传区下方重复作者卡；页脚只保留「使用说明 / 转换原理 / 隐私说明 / 反馈问题」、版权行和两个 `<details>`（使用说明、隐私说明），安装与引擎缓存控件保留在隐私折叠内；删除全部公开邮箱与邮件链接。
+- `web/styles.css`：`body`/`.drop` 改纯色背景；删除 hero 与 stage 入场动画、`.hero-em::after`；新增 `.hero-sell`、`.footer-fold` 与内嵌 `.workbench .author-sponsor` 样式；头像 40px、二维码 72px（≤640px 68px、≤380px 64px、小高度手机 60px）；新增 `@media (max-width:640px) and (max-height:640px)` 压缩首屏间距并隐藏上传图标，保证 320×568 下作者赞赏区与「选择视频」按钮都在首屏。
+- `web/paper.css`：删除 `paperRise` 入场动画与 keyframes。
+- `web/js/app.js`：Android 主按钮改为「保存动态照片」，同步桌面与手机三步教程；非选片阶段点击导航「赞赏」打开二维码弹窗，不再滚向隐藏的 `#support`。
+- `web/paper.html`：保留摘要与 10 节目录；在 §02 增加“容器与编码不是一回事”对照表（H.264/HEVC/AV1、音轨、旋转矩阵、时间戳、关键帧）；§04 增加“EXIF 是什么”“JPEG / EXIF 结构”与四种结果边界提示；§05 补充 `MicroVideo` 旧字段与 `Item:Padding` 现状；§09 注明真机验证边界并链接 PhotoKit 可行性报告；页脚改为精简导航。
+- `web/poster.html` / `web/js/poster.js`：三套宣传海报改为细线分隔、衬线大标题、纯文字信息层级，删除胶囊标签、装饰圆环与白色圆角卡片；文案写清“视频文件只在浏览器本地处理，不上传转换服务器”“码流不重新编码，容器/元数据/封面重新生成”，并标注 iPhone 需 `.pvt.zip` 中转、Android 为实验支持；里程碑海报保留 GitHub API / 同源快照的真实数据与读取时间，不再使用胶囊状态标签；海报页作者面板与页脚移除邮箱。
+- 全仓公开资源清理：`README.md`、`web/llms.txt`、`web/manifest.webmanifest`、`web/paper.html`、`web/poster.html`、`CHANGELOG.md`、`docs/technical-notes.md` 中移除公开邮箱地址与邮件链接；未重写 Git 历史，旧提交中仍可能保留历史邮箱。
+- 新增 `docs/ios-photokit-bridge-feasibility.md`：记录 Apple 官方 PhotoKit 依据、Share Extension / WKWebView / 纯网页 / 完整原生四种方案对比、最小 Demo 计划、权限与签名分发成本、待用户决策点。
+- `web/sw.js` 外壳缓存升至 `livephoto-shell-v12-20261217`，同步 `paper.html` 与 `docs/agent-notes.md`；重新裁剪四款字体子集（总字符 986、非 ASCII 891；Source Serif 150.7 KB、Source Sans 36.3 KB、Noto Serif SC 289.7 KB、Noto Sans SC 227.5 KB）。
+
+**验证结果**：
+- Playwright Edge headless 1440×900 / 1024×768 / 390×844 / 375×667 / 320×568：首页无横向溢出；导航 / 首屏 / 工作台 / 页脚容器左右边缘与宽度全部一致（920 / 366 / 351 / 296）；`.target-bar` → `.author-sponsor` → `.drop` DOM 顺序与坐标顺序均成立；作者赞赏区首屏可见，二维码与头像 `naturalWidth` 分别为 510 / 240；全页 `.author-sponsor` 仅 1 个；CLS 最大 0.0002；零 console / pageerror；`h1` 动画为 `none`，`body` 无渐变。
+- 320×568 小高度规则生效后，作者赞赏区 348–424、上传框 432–572、「选择视频」按钮 447–499，均在首屏内；375×667 与 390×844 按钮也在首屏内。
+- 原理页 1440 / 390 / 320：无横向溢出，10 个目录项保留，EXIF/JPEG 结构/容器编码/四种结果/MicroVideo/Padding 关键词均存在，无邮箱，版本显示 v12，零页面错误。
+- 海报页 1440 / 390：无横向溢出、无邮箱、零页面错误；四张 canvas 全部绘制完成且可下载：`posterIntro` 1600×1200、`posterSteps` 1200×1600、`posterPrivacy` 1080×1350、`posterMilestone` 1080×1350，里程碑按钮已启用并显示真实公开数据（Stars 1 / Forks 0 / Watchers 0）。
+- 回归：Service Worker `livephoto-shell-v12-20261217` 38 项、不预缓存 wasm、离线首页可打开；Apple 路径转换成功（单次下载 `.pvt.zip`），保存面板在赞助槽位之前、`sponsorSheet` 位于 `resultSponsorSlot`、诊断未泄漏文件名/路径；结果阶段点击导航「赞赏」打开二维码弹窗；Android 模拟 UA 下主按钮为「保存动态照片」，点击后下载 `LivePhoto_20261210_153000MP.jpg`，三步教程文案一致；批量混合 `src_h264.mp4` 成功、`src_vp9.webm` 失败且失败隔离。
+- 限制：仍为 Windows Edge headless，无 iPhone / Android 真机；iOS Adaptive Dark Mode 头像反色豁免、Photos 识别与动态播放、Android 各品牌相册识别均需真机复核；未执行 git 历史重写，旧提交中可能残留邮箱。

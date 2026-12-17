@@ -1,18 +1,18 @@
-# LivePhoto · 视频无损转实况照片
+# LivePhoto · 视频转实况照片
 
-免费、免登录、不上传，在浏览器里把 MP4 / MOV 转成 Apple 实况照片（`.pvt.zip`）或 Android 动态照片（`MP.jpg`），视频和音频只换容器、不重新编码。
+免费、免登录、无广告。视频文件只在浏览器本地处理，不上传到转换服务器；把 MP4 / MOV 转成 Apple 实况照片（`.pvt.zip`）或 Android 动态照片（`MP.jpg`），音频和视频码流只换容器、不重新编码。
 
 **在线使用：<https://sysyqy.github.io/livephoto/>** · 转换原理：<https://sysyqy.github.io/livephoto/paper.html> · 海报素材：<https://sysyqy.github.io/livephoto/poster.html>
 
 - **核心支持平台**：Apple 实况照片（iPhone / iPad 保存，Windows / macOS 也可生成 `.pvt.zip`）；Android 动态照片（Motion Photo 1.0，`MP.jpg`，实验支持，未真机验证）；桌面与手机浏览器（Chrome / Edge / Safari / Firefox），可安装为 PWA。
 - **最短使用方法**：打开在线页面 → 选择「Apple 实况照片」或「Android 动态照片」→ 选一段 MP4 / MOV，等自动挑封面并转换完成 → 点保存按钮保存对应文件。
-- **反馈问题**：<https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml> · **联系作者**：<zg1949q@qq.com>（不需要 GitHub 账号也能使用转换工具；反馈只是可选渠道）
+- **反馈问题**：<https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml>（不需要 GitHub 账号也能使用转换工具；反馈只是可选渠道，不提供邮箱入口）
 
 ![实际页面流程：选择视频，自动挑封面并转换，保存结果](docs/assets/livephoto-flow.gif)
 
 *实际网页录制（桌面 Edge 无头模式，1280×800 视口）：选择视频 → 自动挑封面 → 生成封面并转换 → 保存 `.pvt.zip`。*
 
-> English: A free, local, browser-based converter that turns MP4/MOV clips into Apple Live Photos (`.pvt.zip`: paired JPG + MOV + metadata.plist) or Android Motion Photo 1.0 files (`MP.jpg`: JPEG with XMP container directory plus a trailing MP4). Video and audio streams are copied without re-encoding and checked against the source with SHA-256. No upload, no login, no analytics, no watermark.
+> English: A free, no-login, ad-free browser converter that turns MP4/MOV clips into Apple Live Photos (`.pvt.zip`: paired JPG + MOV + metadata.plist) or Android Motion Photo 1.0 files (`MP.jpg`: JPEG with XMP container directory plus a trailing MP4). Video files are processed locally in the browser and are not uploaded to a conversion server. Video and audio streams are copied without re-encoding and checked against the source with SHA-256. No analytics, no watermark.
 
 ## 能做什么
 
@@ -20,25 +20,25 @@
 - **码流不重新编码。** 视频轨和音频轨用 `-c copy` 搬进新容器，再用 SHA-256 与源片段逐字节比对；封面统一是新生成的 SDR JPEG。Apple 最多 8 项自检，Android 7 项自检。
 - **不伪造元数据。** 拍摄时间、GPS、厂商和机型跟着源视频走；源文件没写厂商和机型时，封面 EXIF 保持为空，不再填 Apple / iPhone。
 - **默认留 3 秒，自动挑封面。** 在片段里均匀取帧，用 Sobel 梯度清晰度和曝光评分挑最高分的一帧，再回源视频抽全分辨率封面；可调 0.5–4.9 秒，起点对齐关键帧。想换封面或改片段，点结果页的「调整片段 / 封面」。
-- **按设备给保存路径。** iPhone 用「保存到手机（系统分享）」调用 Web Share，把 `.pvt.zip` 交给系统；浏览器不支持或分享失败时改为下载。Android 走「下载 Android 动态照片（.jpg）」。电脑自动下载一次，也能手动点。
+- **按设备给保存路径。** iPhone 用「保存实况照片包（.pvt.zip）」调用 Web Share，把 `.pvt.zip` 交给系统；浏览器不支持或分享失败时改为下载。Android 用「保存动态照片」下载 `.jpg` 单文件。电脑自动下载一次，也能手动点。
 - **批量转换。** 一次选多个视频，每个按当前格式和 3 秒自动处理，转好一个下载一个，单个失败不影响其他项。
-- **可安装、可离线。** 提供 manifest、Service Worker 离线外壳、安装提示和版本更新条；首次转换下载约 31 MB 的 FFmpeg.wasm 引擎，之后从 Cache Storage 的 `livephoto-engine-v2` 读取，可在隐私说明里清除。
-- **反馈与分享都是可选入口。** 转换成功后保存按钮附近有「分享这个工具」，优先调用系统分享，不支持时复制一句客观介绍加网站链接；页脚「反馈问题」打开 GitHub Bug Report 模板，「联系作者」发邮件。不会强制登录、分享或赞赏。
-- **没有账号和后端。** 没有统计脚本、广告、第三方字体或脚本 CDN；工具本身不收集也不发送使用数据。
-- **作者与素材页。** 首页、原理页和海报页页脚与海报页作者面板使用公开真实头像 `assets/author-avatar.jpg`，提供公开邮箱 `zg1949q@qq.com`、个人主页 `https://sysyqy.github.io/` 与项目仓库入口；首页主工作区下方直接展示真实微信赞赏码 `assets/sponsor-wechat.png`，海报页可下载三张宣传海报和一张读取 GitHub 公开数据的里程碑海报，不编造统计数字。
+- **可安装、可离线。** 提供 manifest、Service Worker 离线外壳、安装提示和版本更新条；首次转换下载约 31 MB 的 FFmpeg.wasm 引擎，之后从 Cache Storage 的 `livephoto-engine-v2` 读取，可在页脚「隐私说明」里清除。
+- **反馈与分享都是可选入口。** 转换成功后保存按钮附近有「分享这个工具」，优先调用系统分享，不支持时复制一句客观介绍加网站链接；页脚「反馈问题」打开 GitHub Bug Report 模板。不会强制登录、分享或赞赏。
+- **没有账号和后端。** 没有统计脚本、广告、第三方字体或脚本 CDN；不公开邮箱，不提供 mailto 入口；工具本身不收集也不发送使用数据。
+- **作者与素材页。** 首页在平台选择与上传框之间放唯一的作者赞赏区：真实头像 `assets/author-avatar.jpg`、`sysyqy`、个人主页 `https://sysyqy.github.io/` 和真实微信赞赏码 `assets/sponsor-wechat.png`；原理页与海报页页脚只保留精简导航，不再重复二维码。海报页提供作者信息面板，以及三张宣传海报和一张读取 GitHub 公开数据的里程碑海报，不编造统计数字。
 
 ## 怎么用
 
 **iPhone / iPad（Apple 实况照片）**
 
-1. 默认输出格式就是「Apple 实况照片」。选视频，等自动挑封面并转换完成。
-2. 点「保存到手机（系统分享）」；系统分享面板能选「照片」就直接选，找不到就选「存储到文件」，把 `.pvt.zip` 存进「文件」App。没有分享入口时点「下载文件到本机」。
+1. 先确认平台选择为 iPhone，再选视频，等自动挑封面并转换完成。
+2. 点「保存实况照片包（.pvt.zip）」；系统分享面板能选「存储到文件」就把 `.pvt.zip` 存进「文件」App。浏览器不支持分享或分享失败时点「直接下载 .pvt.zip」。网页不能直接写进「照片」App。
 3. 打开「文件」App →「下载项」，点一下 ZIP 解压出 `.pvt` 文件夹；长按 `.pvt` 或其中的配对文件，按当前 iOS 版本提供的「共享 / 存储到照片」入口导入。不同系统版本入口不同，**此流程尚未做真机验证**；系统不认时把 ZIP 传到 Mac，用「照片」App 的导入功能整理。
 
 **Android（Android 动态照片）**
 
-1. 页面默认选中「Android 动态照片」；没有选中就手动点一下。选视频，等自动转换完成。
-2. 点「下载 Android 动态照片（.jpg）」，保存 `<时间名>MP.jpg` 单文件。
+1. 先选 Android，再选视频，等自动转换完成。
+2. 点「保存动态照片」，保存 `<时间名>MP.jpg` 单文件。
 3. 到「文件 / 下载」确认文件存在，相册没显示就移到 `DCIM/Camera`，再用 Google Photos 或系统相册打开。**这只是实验支持**：Google Photos / Pixel 是规范的标准读取路径，但未做真机验证；Samsung Gallery 等品牌是否识别未知，不识别时可单独下载封面 JPG。
 
 **Windows / macOS**
@@ -56,7 +56,7 @@
 ## 反馈问题与联系作者
 
 - **报告 Bug**：打开 [新建 Bug Report](https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml)。模板只问问题现象、使用设备和浏览器（可选）、选择的平台格式（Apple / Android）和复现步骤（可选），不会自动附加视频、照片、转换结果、EXIF、GPS、文件名或日志。
-- **发邮件**：联系作者 <zg1949q@qq.com>；首页、原理页、海报页页脚都有「反馈问题」和「联系作者」入口。
+- **反馈入口**：首页、原理页、海报页页脚只保留「反馈问题」，指向 GitHub Bug Report 模板；全站不公开邮箱，也不提供 mailto 入口。
 - 反馈时请描述现象和操作步骤，**不要上传**包含个人内容的视频、照片、转换结果，或带完整文件路径、查询参数的截图。
 
 ## 限制与未验证项
@@ -71,10 +71,10 @@
 
 ## 隐私说明
 
-- 没有账号、后端、上传接口、统计脚本和广告；只处理你主动选择的视频。
-- 视频全程停留在浏览器内存里，关闭页面即销毁，服务器上没有副本。
+- 没有账号、后端、上传接口、统计脚本和广告；视频文件只在浏览器本地处理，不上传到转换服务器，只处理你主动选择的视频。
+- 视频全程停留在浏览器内存里，关闭页面即销毁，服务器上没有副本；页面仍会从本站加载静态资源、字体和转换引擎。
 - 主工具页只从本站加载自托管字体、静态资源和 FFmpeg 引擎，没有第三方字体或脚本 CDN；Cache Storage 只存静态外壳与引擎，不存用户视频、封面或结果。海报素材页的里程碑海报会优先请求 GitHub 公开仓库 API（Stars、Forks、Watchers），接口不可用时显示 `web/data/milestone.json` 里由 GitHub API 读取的真实快照，不携带用户数据。
-- iPhone 的系统分享由 Web Share API 交给操作系统，网页无法得知最终存到了哪里。
+- iPhone 的系统分享由 Web Share API 交给操作系统，网页无法得知最终存到了哪里；分享面板显示文件不等于已经识别为实况照片。
 - 站点托管在 GitHub Pages，访问日志由 GitHub 按其常规规则记录；工具本身不接统计，不收集也不发送使用数据。
 - 无痕窗口或禁用缓存的浏览器可能不保存缓存，但转换仍可用。
 
@@ -139,4 +139,4 @@ docs/
 
 新版本为保留所有权利，详见根目录 `LICENSE` 与 `web/LICENSE`。早期版本曾按 MIT License 发布，仅适用于对应历史版本；自 2026-12-17 起的新版本不再沿用 MIT。项目内的 FFmpeg / ffmpeg.wasm 等第三方开源组件遵循各自许可。
 
-设计与开发：sysyqy · <https://sysyqy.github.io/> · <https://github.com/sysyqy> · 联系邮箱：<zg1949q@qq.com>
+设计与开发：sysyqy · <https://sysyqy.github.io/> · <https://github.com/sysyqy> · 反馈：<https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml>

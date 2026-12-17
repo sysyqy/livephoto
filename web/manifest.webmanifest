@@ -2,7 +2,7 @@
   "id": "./",
   "name": "LivePhoto 视频转实况照片",
   "short_name": "LivePhoto",
-  "description": "在浏览器本地把 MP4 / MOV 无损转成 Apple 实况照片或 Android Motion Photo 动态照片。免费、免登录、不上传视频。",
+  "description": "把 MP4 / MOV 转成 Apple 实况照片或 Android Motion Photo 动态照片。免费使用、免登录、无广告，视频文件只在浏览器本地处理，不上传到转换服务器。",
   "lang": "zh-CN",
   "dir": "ltr",
   "start_url": "./",

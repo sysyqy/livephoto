@@ -1,27 +1,27 @@
 # LivePhoto
 
-> 视频无损转实况照片：免费、免登录、不上传、支持批量的浏览器在线工具。把 MP4/MOV 放进浏览器，自动留 3 秒、挑最清楚的封面，按设备生成 Apple 实况照片（`.pvt.zip`）或 Android Motion Photo 1.0 动态照片（`MP.jpg`），不重新编码视频和音频码流。
+> 视频转实况照片：免费、免登录、无广告、支持批量的浏览器在线工具。视频文件只在浏览器本地处理，不上传到转换服务器；把 MP4/MOV 放进浏览器，自动留 3 秒、挑最清楚的封面，按设备生成 Apple 实况照片（`.pvt.zip`）或 Android Motion Photo 1.0 动态照片（`MP.jpg`），音频和视频码流不重新编码。
 
 ## 主要页面
 
 - [在线工具](https://sysyqy.github.io/livephoto/)：选视频，切换 Apple / Android 输出格式，自动转换，按设备给出保存步骤。
 - [转换原理](https://sysyqy.github.io/livephoto/paper.html)：Apple `.pvt` 结构与配对字段、Android Motion Photo 1.0 的 XMP 与尾部 MP4、封面清晰度评分、本地校验记录与限制。
-- [海报与素材](https://sysyqy.github.io/livephoto/poster.html)：作者信息与联系方式、三张宣传海报和一张实时读取 GitHub 公开数据的里程碑海报，可下载 PNG。
-- [GitHub 仓库](https://github.com/sysyqy/livephoto)：页面与转换代码；新版本保留所有权利，历史版本曾按 MIT 许可发布，详见仓库 `LICENSE`。页脚「反馈问题」打开 GitHub Bug Report 模板：https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml ；联系作者邮箱 zg1949q@qq.com，不需要 GitHub 账号也能使用工具。
-- 分享：结果页保存按钮下方的「分享这个工具」和页脚「分享给朋友」使用同一逻辑，内容是一句客观介绍「这个网页可以把视频转换成手机实况照片」加网站链接；支持时调用 navigator.share，不支持或失败时复制介绍和链接，用户取消不提示错误。
+- [海报与素材](https://sysyqy.github.io/livephoto/poster.html)：作者信息、三张宣传海报和一张读取 GitHub 公开数据的里程碑海报，可下载 PNG。
+- [GitHub 仓库](https://github.com/sysyqy/livephoto)：页面与转换代码；新版本保留所有权利，历史版本曾按 MIT 许可发布，详见仓库 `LICENSE`。页脚「反馈问题」打开 GitHub Bug Report 模板：https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml ；不公开邮箱，不提供 mailto 入口，不需要 GitHub 账号也能使用工具。
+- 分享：结果页保存按钮附近的「分享这个工具」使用一句客观介绍「这个网页可以把视频转换成手机实况照片」加网站链接；支持时调用 navigator.share，不支持或失败时复制介绍和链接，用户取消不提示错误。
 
 ## 关键事实
 
-- 费用：完全免费，无水印，不限次数，不需要注册或登录。
-- 赞赏：首页主工作区下方有作者与赞赏区，直接展示真实微信赞赏码（可点击放大），旁边是真实头像、sysyqy 与个人主页 https://sysyqy.github.io/；导航「赞赏」跳转到该区域。转换成功后在结果区下方出现一次轻提示卡，每个会话最多一次，可关闭，不挡保存按钮。
-- 隐私：没有后端、没有统计脚本、没有第三方字体或脚本 CDN；视频只在浏览器内存中处理，不上传，关掉页面即销毁。主工具页不请求第三方接口；海报素材页的里程碑海报会优先读取 GitHub 公开仓库 API（Stars、Forks、Watchers），接口不可用时回退到同源真实快照 JSON，不携带用户数据。站点托管在 GitHub Pages，访问日志由 GitHub 按其常规规则记录。
-- 无损：只换容器不重新编码，视频轨和音频轨用 SHA-256 与源片段逐字节比对；容器、元数据、封面 JPEG 是新生成的，所以只承诺码流无损。
+- 费用：免费使用，免登录，无广告，无水印，不限次数。
+- 赞赏：首页在平台选择与上传框之间保留唯一的作者赞赏区，直接展示真实微信赞赏码（可点击放大），旁边是真实头像、sysyqy 与个人主页 https://sysyqy.github.io/；导航「赞赏」跳转到该区域，其他阶段直接打开赞赏码弹窗。转换成功后在保存按钮之后出现一次轻提示卡，每个会话最多一次，可关闭，不挡保存按钮。
+- 隐私：没有后端、没有统计脚本、没有第三方字体或脚本 CDN，不公开邮箱；视频文件只在浏览器本地处理，不上传到转换服务器，关掉页面即销毁。页面仍会从本站加载静态资源、字体和转换引擎。主工具页不请求第三方接口；海报素材页的里程碑海报会优先读取 GitHub 公开仓库 API（Stars、Forks、Watchers），接口不可用时回退到同源真实快照 JSON，不携带用户数据。站点托管在 GitHub Pages，访问日志由 GitHub 按其常规规则记录。
+- 无损边界：只指音频和视频压缩码流不重新编码，视频轨和音频轨用 SHA-256 与源片段逐字节比对；容器、元数据轨、metadata.plist 和封面 JPEG 会重新生成，不承诺整文件无损。
 - 元数据：保留源视频的拍摄时间、GPS、声音与厂商机型（没有就不写，不伪造）；Apple 封面写入相同配对 UUID、拍摄时间与 GPS；Android 封面写入 GPS、拍摄时间与 Motion Photo XMP。
 - 封面：在片段中取帧，用 Sobel 梯度清晰度与曝光评分自动挑最高分的一帧，也可以手动点选；默认留 3 秒，可调 0.5–4.9 秒，起点对齐关键帧。
-- Apple 输出：同名 JPG + MOV + `metadata.plist` 打成 `.pvt.zip`；iPhone 上点「保存到手机（系统分享）」调用 Web Share 把 ZIP 交给系统，不支持或失败时改为下载。网页不能直接写入 iOS「照片」App，ZIP 在「文件」App 中的导入步骤取决于 iOS 版本，未经真机验证。
-- Android 输出：`MP.jpg` 单文件，JPEG 里写 Motion Photo 1.0 的 XMP 目录（Primary + MotionPhoto 项和视频长度），尾部紧贴 JPEG EOI 追加 MP4。属实验支持，Google Photos / Pixel 是标准读取路径，但未做真机相册验证；Samsung Gallery 等品牌支持未知。
+- Apple 输出：同名 JPG + MOV + `metadata.plist` 打成 `.pvt.zip`；iPhone 上点「保存实况照片包（.pvt.zip）」调用 Web Share 把 ZIP 交给系统，不支持或失败时改为下载。网页不能直接写入 iOS「照片」App，ZIP 在「文件」App 中的导入步骤取决于 iOS 版本，未经真机验证。
+- Android 输出：点击「保存动态照片」得到 `MP.jpg` 单文件，JPEG 里写 Motion Photo 1.0 的 XMP 目录（Primary + MotionPhoto 项和视频长度），尾部紧贴 JPEG EOI 追加 MP4。属实验支持，Google Photos / Pixel 是标准读取路径，但未做真机相册验证；Samsung Gallery 等品牌支持未知。
 - 格式范围：源文件只接受 H.264 / HEVC 的 MP4、MOV；Android 路径要求 AAC 音轨；WebM、VP9、AV1、ProRes 会被直接拒绝，不会偷偷转码。
 - 批量：可以一次选多个视频，每个按 3 秒转换，按当前选择的格式逐项下载（`.pvt.zip` 或 `MP.jpg`）。
 - PWA：提供 manifest、Service Worker 离线外壳缓存、安装入口提示和版本更新条；首次转换下载约 31 MB 的 ffmpeg.wasm，缓存在 `livephoto-engine-v2`，可在隐私说明里清除。
 - 限制：单文件不超过 2 GB；不伪造运动传感器与 vitality 评分；不保证锁屏动态壁纸；HDR 源的视频码流保留，但封面是 SDR JPEG。
-- 作者：sysyqy（个人主页 https://sysyqy.github.io/，GitHub https://github.com/sysyqy，公开邮箱 zg1949q@qq.com）。站点使用公开真实头像与真实微信赞赏码；海报素材页不伪造统计数字或访问量。网站托管在 GitHub Pages。
+- 作者：sysyqy（个人主页 https://sysyqy.github.io/，GitHub https://github.com/sysyqy，反馈入口为 GitHub Issues，不公开邮箱）。站点使用真实头像与真实微信赞赏码；海报素材页不伪造统计数字或访问量。网站托管在 GitHub Pages。

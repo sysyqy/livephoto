@@ -45,7 +45,6 @@ html { scroll-padding-top: 0; }
   line-height: 1.15;
   letter-spacing: -0.01em;
   color: var(--ink);
-  animation: paperRise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .paper-sub {
   margin: 8px 0 0;
@@ -55,7 +54,6 @@ html { scroll-padding-top: 0; }
   line-height: 1.35;
   color: var(--accent-2);
   text-wrap: balance;
-  animation: paperRise 0.7s 0.05s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .paper-hero h1 em {
   font-style: normal;
@@ -68,7 +66,6 @@ html { scroll-padding-top: 0; }
   font-size: clamp(16px, 1.8vw, 18px);
   line-height: 1.8;
   color: var(--ink-3);
-  animation: paperRise 0.7s 0.08s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .paper-meta {
   display: flex;
@@ -80,14 +77,9 @@ html { scroll-padding-top: 0; }
   border-top: 1px solid var(--line);
   font-size: 13.5px;
   color: var(--ink-2);
-  animation: paperRise 0.7s 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .paper-meta a { font-weight: 600; }
 
-@keyframes paperRise {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 
 /* ---------- 布局与目录 ---------- */
 

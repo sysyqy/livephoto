@@ -38,7 +38,7 @@
 
 ## 缓存与发布
 
-- 修改任意被 `web/sw.js` 预缓存的静态资源、字体子集或预缓存列表后，提升 `CACHE_VERSION`（当前 `livephoto-shell-v11-20261217`，预缓存 38 项），并同步 `web/paper.html` 中展示的版本号；修改 ffmpeg 引擎文件才提升 `ENGINE_CACHE`（当前 `livephoto-engine-v2`）。不要预缓存 31 MB 的 `ffmpeg-core.wasm`。
+- 修改任意被 `web/sw.js` 预缓存的静态资源、字体子集或预缓存列表后，提升 `CACHE_VERSION`（当前 `livephoto-shell-v12-20261217`，预缓存 38 项），并同步 `web/paper.html` 中展示的版本号；修改 ffmpeg 引擎文件才提升 `ENGINE_CACHE`（当前 `livephoto-engine-v2`）。不要预缓存 31 MB 的 `ffmpeg-core.wasm`。
 - 查询 Cache Storage 状态时先用 `caches.has()`，避免创建空缓存。
 - 改页面文案后重跑字体子集脚本，覆盖新增的 HTML / CSS / JS 文件；新字缺字会回退系统字体。
 - 提交前检查 `git status`、`git diff`、`git diff --check` 和隐私扫描；只暂存明确改动的文件，不用 `git add -A`，不强推、不改提交历史。提交信息用中性的 `feat:` / `fix:` / `chore:`，不写 AI 工具名或 `Co-Authored-By`。
@@ -68,3 +68,13 @@
 - 删除 HTML 中的文案块后要同步清理对应 CSS 和移动端覆盖规则；改完用 Playwright 检查 `targetHint`、`targetNote.hidden`、`supportCopy` 等状态与 1440 / 390 / 320 的无溢出、对齐，不能只看截图。
 - 纯网页无法直接写 iPhone「照片」是 iOS 沙盒边界，不是首页或转换 Bug；只有原生 App 通过 PhotoKit 创建配对资源才能一键入相册，不要把 UA 模拟或分享面板桩写成真机直存。
 - 顶部导航是页面级导航：所有页面统一 `工具 / 原理 / 赞赏 / GitHub` 四个入口，当前页只用 `aria-current="page"` 做浅蓝底高亮。`赞赏` 是动作入口（首页跳到 `#support`，原理页 / 海报页打开二维码弹窗），不加选中底色或描边；首页不再把 `工具` 写成 `怎么用`，避免切回工具时标签变化。修改导航时同时核对首页、`paper.html`、`poster.html` 三处并加 `styles.css` 的 `aria-current` 规则。
+## 首页极简、作者赞赏区与海报重绘（2026-12-17 增量）
+
+- 首页从上到下只留：标题 → 平台选择 → 作者赞赏区 → 上传框 → 一行卖点 → 页脚；作者赞赏区必须在平台选择之后、上传框之前，且全站只保留一个 `.author-sponsor`，不要在其他页面或页脚重复放二维码。小高度手机（`max-width:640px` 且 `max-height:640px`）单独压缩标题、间距、头像和二维码，并隐藏上传图标，保证 320×568 首屏能同时看到二维码与「选择视频」按钮。
+- 隐私文案不要用「不上传」「可多选 · 不上传」这类缩写，统一写「视频文件只在浏览器本地处理，不上传到转换服务器」；「免费 / 免登录 / 无广告 / 本地处理」四条卖点必须逐条能成立，页面仍会从本站加载静态资源与转换引擎，不能写成完全没有网络请求。
+- 全站公开资源禁止出现邮箱地址或邮件链接：每次改动后对 `README.md`、`CHANGELOG.md`、`docs/`、`web/`、`.github/` 扫描邮箱与 `href` 邮件协议；历史文件用「当时提供过……后续已移除」说明，不重写 Git 历史。
+- 原理页保留摘要和 10 节目录不动，只补小节与内容；新增小节用 `h3`，不把目录搞乱。必须明确区分四层结果：文件生成成功 / 浏览器下载成功 / iOS Photos 识别为 Live Photo / 相册实际播放动态效果；没有真机就只写前两层已验证。
+- 海报不要用胶囊标签、圆角白卡、渐变、装饰圆环和电商营销话术；用衬线大标题、细线分隔、留白和纯文字层级。文案写完整句子，不写「视频不用上传」这类缩写；iPhone 与 Android 的格式和验证状态分开写。里程碑海报只用真实 API 或同源快照数字，读取失败时不显示任何统计数字。
+- 首屏和原理页不要引入 `fadeUp` / `revealClip` / `stageIn` / `paperRise` 一类入场动画；需要动效时只做用户触发的轻量 opacity/transform，并保留 `prefers-reduced-motion`。
+- 非选片阶段 `#support` 位于隐藏的 pick stage，导航「赞赏」必须拦截点击并直接打开二维码弹窗，不能让 `scrollIntoView` 滚到隐藏节点；首页选片阶段才走 `#support` 锚点滚动。
+- 改完首页结构后检查 `.nav-inner` / `.hero` / `.workbench` / `.footer-inner` 左右边缘一致；用 Playwright 量 `.target-bar`、`.author-sponsor`、`.drop` 的坐标顺序，不要只看截图。

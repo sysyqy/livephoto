@@ -1,5 +1,15 @@
 # 更新记录
 
+## 2026-12-17（首页极简与准确文案）
+
+- 首页按「标题 → 平台选择 → 作者赞赏区 → 上传框 → 一行卖点 → 简洁页脚」重排，作者赞赏区移到上传框正上方且全站只保留一处；删除原信息折叠区、重复作者卡与页脚多余链接，页脚只保留使用说明、转换原理、隐私说明、反馈问题。
+- 文案去歧义：上传区改为「MP4 / MOV · 可多选 · 本机处理，不上传服务器」，全站统一为「视频文件只在浏览器本地处理，不上传到转换服务器」；Android 主按钮改为「保存动态照片」，同步三步教程。
+- 移除全站公开邮箱与邮件链接（HTML、README、llms.txt、CHANGELOG、技术记录等）；未重写 Git 历史。
+- 原理页保留摘要和 10 节目录，补充 EXIF 定义、JPEG/EXIF 结构、容器与编码、Android `MicroVideo` / `Item:Padding`、四种结果边界与 PhotoKit 可行性报告链接。
+- 三套宣传海报与里程碑海报改为细线分隔的编辑排版，删除胶囊标签、装饰圆环与白色圆角卡片；里程碑只展示 GitHub 公开数据或同源真实快照。
+- 移除首页与原理页入场动画和背景渐变，新增小高度手机首屏压缩规则；Service Worker 外壳缓存升到 `livephoto-shell-v12-20261217`，重新裁剪字体子集。
+- 新增 `docs/ios-photokit-bridge-feasibility.md`；Playwright 多视口、CLS、离线、Apple / Android 转换与批量混合回归通过；仍无手机真机验证。
+
 ## 2026-12-17
 
 - 顶部导航语义统一：上栏明确为页面导航 `工具 / 原理 / 赞赏 / GitHub`。`赞赏` 去掉蓝底描边，只作为动作入口，不再看起来像当前选中；当前页改用唯一的 `aria-current="page"` 浅蓝底高亮（首页为 `工具`，原理页为 `原理`，海报页不在顶部导航中不高亮）。首页不再显示 `怎么用`，切回工具时标签与高亮保持一致。同步提升 Service Worker 外壳缓存到 `livephoto-shell-v11-20261217`，未改转换逻辑。
@@ -17,7 +27,7 @@
 - 兼容与规范：`targetSupport(info, target)` 分别判断 Apple / Android 编码与音频限制；Android AV1 规范允许但未通过 Media3/真机读取前仍不启用，UI 与管线一致拒绝；Android XMP 移除无填充字节的 `Item:Padding="0"`，ExifTool 13.61 + Pillow 13.0 + 自定义 XML 对比通过，尾部 MP4 字节 SHA-256 不变。
 - 回归与发布：H.264 720p/1080p、竖屏 rotation、60fps、长 GOP 无音轨、无音轨、4K、HEVC、AV1 样本在 Edge headless/ffprobe/全解码回归；Service Worker 外壳缓存升到 `livephoto-shell-v8-20261217`（引擎缓存仍 `livephoto-engine-v2`），更新 Noto 中文字体子集（覆盖新增提示字形）并同步 `paper.html` 与文档。
 - 修复用户可复现的小问题：立即点保存不再触发重复下载；转换结果后点「再转一个」不会延迟弹出赞赏提示；上传区可用 Tab 聚焦并用 Enter / Space 打开；移动端页脚链接与关闭按钮触控区增大到 40–44px；转换前检查 WebAssembly / Worker，引擎下载或解码失败显示可执行提示；转换中离开页面才提示；批量转换新增「取消剩余」入口。
-- 新增反馈与分享入口：首页、原理页、海报页页脚统一增加「反馈问题」（GitHub Bug Report 模板）与「联系作者」（`mailto:zg1949q@qq.com`）；结果页保存按钮附近增加轻量「分享这个工具」；分享内容改为一句客观介绍加网站链接，优先 Web Share，不支持时复制。
+- 新增反馈与分享入口：首页、原理页、海报页页脚统一增加「反馈问题」（GitHub Bug Report 模板；当时还提供过「联系作者」邮箱入口，后续已移除）；结果页保存按钮附近增加轻量「分享这个工具」；分享内容改为一句客观介绍加网站链接，优先 Web Share，不支持时复制。
 - 新增 `.github/ISSUE_TEMPLATE/bug_report.yml` 简短表单，不自动收集用户视频、照片、结果、EXIF、GPS 或路径。
 - SEO 与仓库门面：`poster.html` 移除 `noindex` 并加入 `sitemap.xml`，三个页面补齐 robots / 图片 alt / Open Graph 元数据；README 重写顶部介绍与最短使用方法并加入实际页面流程 GIF `docs/assets/livephoto-flow.gif`；优化 GitHub About 简介与 Topics。Social Preview 因 GitHub 未提供上传 API、当前浏览器没有 GitHub 网页登录态，需在仓库 Settings → Social preview 手动上传 `web/assets/og-cover.png`。
 - 记录本轮真实问题与验证到 `docs/technical-notes.md` 第 9 节与 `docs/agent-notes.md`；Service Worker 外壳缓存升到 `livephoto-shell-v6-20261217`，引擎缓存仍为 `livephoto-engine-v2`。
@@ -35,7 +45,7 @@
 - 赞赏码入口移到顶部导航栏，随时能点开大图；转换成功后再出现一次小型提示卡，每个会话一次，可关闭，不挡保存按钮。
 - 换成暖白主题和原创 Logo，补了应用图标、分享图、manifest 与 Service Worker 离线外壳；引擎缓存版本升到 `livephoto-engine-v2`。
 - 技术笔记页同步暖白主题，拆开写 Apple `.pvt` 与 Android Motion Photo 1.0 的格式和校验；许可改为保留所有权利，历史版本仍按 MIT 许可发布。
-- 首页、原理页与海报页页脚加入作者信息：统一的圆形头像展示位（当前文字占位，待提供真实头像）、公开邮箱 `zg1949q@qq.com`、GitHub 个人主页与项目仓库入口。
+- 首页、原理页与海报页页脚加入作者信息：统一的圆形头像展示位（当前文字占位，待提供真实头像）、公开邮箱（后续已移除）、GitHub 个人主页与项目仓库入口。
 - 新增海报与素材页 `poster.html`：三张可下载 PNG 的宣传海报（工具介绍 4:3、三步攻略 3:4、隐私说明 4:5），以及一张读取 GitHub 公开 API 的实时数据里程碑海报；接口不可用时回退到 `web/data/milestone.json` 真实快照并明确标注，不伪造头像、二维码、访问量或生成次数。
 - 原理页主标题改为「转换原理」，章节标题与目录精简为短标题，保留摘要、10 节目录和全部正文；顺手修正目录高亮参考线，滚动到章节开头时高亮不再停留在上一节。
 - 新增 `docs/technical-notes.md` 技术记录与 `docs/agent-notes.md` 增量经验；未改动 `AGENTS.md`。Service Worker 外壳缓存升到 `livephoto-shell-v4-20261217` 并预缓存海报页资源。

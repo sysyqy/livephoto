@@ -19,7 +19,7 @@
 <meta property="og:image" content="https://sysyqy.github.io/livephoto/assets/og-cover.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="LivePhoto：视频无损转实况照片">
+<meta property="og:image:alt" content="LivePhoto：视频转实况照片">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="海报与素材 · LivePhoto">
 <meta name="twitter:description" content="三张宣传海报与真实数据里程碑海报，支持预览和下载 PNG。">
@@ -57,7 +57,7 @@
   <header class="poster-hero">
     <p class="poster-kicker">素材与分享 · PRESS KIT</p>
     <h1>海报与素材</h1>
-    <p class="poster-lead">三张宣传海报和一张里程碑海报，内容按当前站点真实功能与边界绘制，可以直接保存为 PNG。里程碑海报读取 GitHub 真实公开数据，不编造统计数字；独立图片素材和 AI 提示词另行补充。</p>
+    <p class="poster-lead">三张宣传海报和一张里程碑海报，内容按当前站点真实功能与边界绘制，可以直接保存为 PNG。里程碑海报读取 GitHub 公开数据，不编造统计数字。</p>
     <p class="poster-meta">维护者 sysyqy · 2026-12-17 · 浅蓝白主题</p>
   </header>
 
@@ -66,9 +66,8 @@
     <div class="author-panel-body">
       <p class="poster-kicker">作者</p>
       <h2 id="authorTitle">sysyqy</h2>
-      <p>独立开发与维护 LivePhoto。头像是公开的真实头像，联系邮箱、个人主页和 GitHub 都是公开入口；站内赞赏码为真实微信赞赏码，没有做假二维码。</p>
+      <p>独立开发与维护 LivePhoto。头像和站内赞赏码都是真实文件，没有使用假二维码；问题可以通过 GitHub Issues 反馈。</p>
       <div class="author-contact">
-        <a class="btn ghost small" href="mailto:zg1949q@qq.com">发邮件 zg1949q@qq.com</a>
         <a class="btn ghost small" href="https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml" target="_blank" rel="noopener">反馈问题</a>
         <a class="btn ghost small" href="https://sysyqy.github.io/" target="_blank" rel="noopener">个人主页</a>
         <a class="btn ghost small" href="https://github.com/sysyqy" target="_blank" rel="noopener">GitHub 个人主页</a>
@@ -115,7 +114,7 @@
 
       <article class="poster-card">
         <div class="poster-canvas-wrap">
-          <canvas id="posterPrivacy" width="1080" height="1350" role="img" aria-label="LivePhoto 隐私与技术说明海报：视频不用上传，也能转换"></canvas>
+          <canvas id="posterPrivacy" width="1080" height="1350" role="img" aria-label="LivePhoto 隐私与技术说明海报：视频文件只在浏览器本地处理，不上传转换服务器"></canvas>
         </div>
         <div class="poster-card-foot">
           <div>
@@ -145,7 +144,7 @@
     <div class="milestone-layout">
       <article class="poster-card poster-card--milestone">
         <div class="poster-canvas-wrap">
-          <canvas id="posterMilestone" width="1080" height="1350" role="img" aria-label="LivePhoto 里程碑海报：展示 GitHub 公开仓库的 Stars、Forks 和 Watchers 实时数据"></canvas>
+          <canvas id="posterMilestone" width="1080" height="1350" role="img" aria-label="LivePhoto 里程碑海报：展示 GitHub 公开仓库的 Stars、Forks 和 Watchers 数据"></canvas>
         </div>
         <div class="poster-card-foot">
           <div>
@@ -172,7 +171,7 @@
     </div>
   </section>
 
-  <p class="poster-footnote">以后提供 AI 生成海报提示词或真实头像时，可以直接在这里加入新版本素材，不需要改动主工具页。</p>
+  <p class="poster-footnote">海报文案随站点功能同步更新；所有画面只写当前实现和已验证边界。</p>
 </main>
 
 <dialog class="qr-dialog" id="qrDialog" aria-labelledby="qrDialogTitle">
@@ -187,42 +186,16 @@
 
 <footer class="footer">
   <div class="footer-inner">
-    <div class="footer-brand">
-      <img src="assets/logo.svg" alt="" width="26" height="26">
-      <span>LivePhoto</span>
-      <span class="footer-tag">本地把视频转成实况照片</span>
-    </div>
-    <div class="footer-author-card">
-      <img class="author-avatar" src="assets/author-avatar.jpg" alt="sysyqy 的头像" width="46" height="46">
-      <div class="author-info">
-        <div class="footer-author">设计与开发：<a href="https://sysyqy.github.io/" target="_blank" rel="noopener">sysyqy</a></div>
-        <div class="author-links">
-          <a href="mailto:zg1949q@qq.com">zg1949q@qq.com</a><span>·</span>
-          <a href="https://sysyqy.github.io/" target="_blank" rel="noopener">个人主页</a><span>·</span>
-          <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">项目仓库</a>
-        </div>
-      </div>
-    </div>
     <nav class="footer-links" aria-label="页脚链接">
       <a href="./">在线工具</a>
       <span>·</span>
       <a href="paper.html">转换原理</a>
       <span>·</span>
-      <a href="./#support">赞赏</a>
-      <span>·</span>
-      <button class="link-btn" type="button" id="btnShare">分享给朋友</button>
-      <span>·</span>
       <a href="poster.html" aria-current="page">海报素材</a>
       <span>·</span>
       <a href="https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml" target="_blank" rel="noopener">反馈问题</a>
-      <span>·</span>
-      <a href="mailto:zg1949q@qq.com">联系作者</a>
-      <span>·</span>
-      <a href="https://github.com/sysyqy/livephoto" target="_blank" rel="noopener">GitHub 源码</a>
-      <span>·</span>
-      <a href="LICENSE">许可说明</a>
     </nav>
-    <p class="footer-legal">© 2026 sysyqy 保留所有权利；第三方开源组件遵循各自许可。历史版本曾按 MIT 许可发布，新版本不再沿用 MIT。</p>
+    <p class="footer-legal">© 2026 sysyqy</p>
   </div>
 </footer>
 
