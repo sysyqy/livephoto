@@ -78,3 +78,10 @@
 - 首屏和原理页不要引入 `fadeUp` / `revealClip` / `stageIn` / `paperRise` 一类入场动画；需要动效时只做用户触发的轻量 opacity/transform，并保留 `prefers-reduced-motion`。
 - 非选片阶段 `#support` 位于隐藏的 pick stage，导航「赞赏」必须拦截点击并直接打开二维码弹窗，不能让 `scrollIntoView` 滚到隐藏节点；首页选片阶段才走 `#support` 锚点滚动。
 - 改完首页结构后检查 `.nav-inner` / `.hero` / `.workbench` / `.footer-inner` 左右边缘一致；用 Playwright 量 `.target-bar`、`.author-sponsor`、`.drop` 的坐标顺序，不要只看截图。
+## 首页标题、使用说明与动效微调（2026-12-17 增量）
+
+- 首页首屏标题只留「视频转实况照片」七个字的大号衬线标题，不放「把一段视频，变成手机里的动态照片」这类谁都知道的解释句；桌面 `clamp(44px,5.6vw,76px)`、≤640px `clamp(38px,10.5vw,48px)`、小高度手机 36px，320 宽度必须保持单行不溢出。海报里出现同一句也要同步删掉。
+- 「怎么用」要像三步说明一样短：点「选择视频」→ 自动留 3 秒、挑封面并转换 → 按结果页提示保存。放在 `.workbench` 外、卖点行之前，页脚「使用说明」指向它；不要放回只存在于 pick 阶段的隐藏节点，否则在结果阶段点页脚链接没有反应。
+- 「实况照片」的下划线用 `::after` 伪元素 + `scaleX` 画入和渐变 `background-position` 扫光；下划线本身不占布局高度。任何入场动效只改 transform / opacity，避免滚动定位和 CLS；改完检查 `getComputedStyle(el,'::after').animationName` 与 `prefers-reduced-motion` 下的最终可见状态。
+- 写 Playwright 动效断言时，hover 后要等过渡完成（约 250–350ms）再读计算样式，否则读到的是过渡起点的单位矩阵；`<input type="file" hidden>` 不可见不算按钮不可见，要检查 `.drop-btn`。
+- 手机视口模拟（iPhone UA 390×844、Android UA 320×568）可以验证布局、按钮顺序、下载文件名和转换不报错，但不能写成真机已验证；Safari「照片」导入、动态播放、深色头像与品牌相册识别要继续明确标为未验证。

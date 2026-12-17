@@ -306,3 +306,18 @@
 - 海报页 1440 / 390：无横向溢出、无邮箱、零页面错误；四张 canvas 全部绘制完成且可下载：`posterIntro` 1600×1200、`posterSteps` 1200×1600、`posterPrivacy` 1080×1350、`posterMilestone` 1080×1350，里程碑按钮已启用并显示真实公开数据（Stars 1 / Forks 0 / Watchers 0）。
 - 回归：Service Worker `livephoto-shell-v12-20261217` 38 项、不预缓存 wasm、离线首页可打开；Apple 路径转换成功（单次下载 `.pvt.zip`），保存面板在赞助槽位之前、`sponsorSheet` 位于 `resultSponsorSlot`、诊断未泄漏文件名/路径；结果阶段点击导航「赞赏」打开二维码弹窗；Android 模拟 UA 下主按钮为「保存动态照片」，点击后下载 `LivePhoto_20261210_153000MP.jpg`，三步教程文案一致；批量混合 `src_h264.mp4` 成功、`src_vp9.webm` 失败且失败隔离。
 - 限制：仍为 Windows Edge headless，无 iPhone / Android 真机；iOS Adaptive Dark Mode 头像反色豁免、Photos 识别与动态播放、Android 各品牌相册识别均需真机复核；未执行 git 历史重写，旧提交中可能残留邮箱。
+## 15. 首页标题字号、下划线动效与简明使用说明（2026-12-17 15:51 UTC+8）
+
+**问题**：上一轮极简保留了 `.hero-lead` 句子「把一段视频，变成手机里的动态照片。」，用户认为这句话多余；同时移除入场动画后，「实况照片」下面的横线下划动效消失，首页也看不到使用说明，只能在页脚折叠里找。
+
+**处理方式**：
+- `web/index.html`：删除 `.hero-lead` 整句，标题只保留「视频转实况照片」；新增常驻 `<section class="howto" id="howto">`，放在工作台之后、卖点行之前，三步为「点「选择视频」，选一段 MP4 或 MOV」「自动留 3 秒、挑封面并转换」「按结果页提示保存到手机」；页脚链接 `#howto` 指向这一常驻区，删除重复的 `details#howto`，保留 `details#privacy`。
+- `web/styles.css`：`.hero h1` 放大为 `clamp(44px, 5.6vw, 76px)`（≤640px 为 `clamp(38px, 10.5vw, 48px)`，小高度手机 36px），衬线字重 700、行高 1.08；`.hero-em` 恢复渐变下划线 `::after`，用 `underlineIn` 从左画入、`underlineGlow` 缓慢扫光；恢复标题和工作台的 `fadeUp`、阶段切换 `stageIn`，增加目标按钮 / 主按钮 / 上传图标 / 作者箭头 / 二维码按钮的位移与按压反馈、二维码弹窗 `dialogIn` 与 `backdropIn`；全部只改 transform / opacity，不产生布局位移，并保留 `prefers-reduced-motion` 降级。
+- `web/js/poster.js`：工具介绍海报同步删除同一句说明，重排分隔线与三栏位置，避免海报保留已被否定的文案。
+- `web/sw.js` 与 `web/paper.html`：外壳缓存升到 `livephoto-shell-v13-20261217`（38 项，不预缓存 wasm）；字体子集重跑后大小不变（Source Serif 150.7 KB、Source Sans 36.3 KB、Noto Serif SC 289.7 KB、Noto Sans SC 227.5 KB）。
+
+**验证结果**：
+- Playwright Edge headless 1440×900 / 1024×768 / 390×844 / 375×667 / 320×568：首页无横向溢出；h1 单行 76 / 57.3 / 41 / 39.4 / 36px，无 `.hero-lead`，全页无「把一段视频」；`::after` 计算存在且 `animationName` 包含 `underlineIn, underlineGlow`；`.workbench → .howto → .hero-sell → .footer` 坐标顺序成立，导航 / 工作台 / howto / 页脚左右边缘一致；CLS 为 0；零 pageerror / console error。页脚「使用说明」可滚动到常驻 howto 区。
+- 交互动效：二维码弹窗 `dialogIn` 播放且 Esc 可关闭；hover 上传区图标 translateY(-2px)、作者箭头位移、目标按钮切换后 `aria-pressed` 正确；reduced-motion 下动画与过渡压到 0.001ms，下划线保持可见。
+- 移动端模拟：Edge 分别使用 iPhone 18 Safari UA（390×844）与 Android 14 Pixel 8 UA（320×568）实际完成 Apple `.pvt.zip` 与 Android `MP.jpg` 转换；结果阶段无溢出，主保存按钮可见，保存面板在赞赏提示之前，howto 在结果阶段仍可跳转，零 pageerror。
+- 海报页 1440：四张 canvas 正常绘制，里程碑按钮启用，无邮箱。限制：以上为 Windows Edge 模拟，不等于 iPhone / Android 真机；Safari 27.3 深色头像、iOS「照片」导入与动态播放、Android 品牌相册识别仍需真机复核。
