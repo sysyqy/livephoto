@@ -391,7 +391,7 @@ async function handleFile(file) {
   if (!currentSupport.ok) {
     const other = state.target === 'android' ? 'apple' : 'android';
     const alt = targetSupport(info, other).ok;
-    return showError('这个视频的编码装不进实况照片', currentSupport.reason || '不支持的编码。', alt
+    return showError('这个视频装不进当前输出格式', currentSupport.reason || '不支持的编码。', alt
       ? `当前选的是 ${state.target === 'android' ? 'Android 动态照片' : 'Apple 实况照片'}，这个视频可以改用 ${other === 'android' ? 'Android 动态照片' : 'Apple 实况照片'}，切换输出格式后再选它。`
       : 'Apple 实况照片与 Android 动态照片都要求 H.264 / HEVC 视频轨。可以用剪辑软件先导出成 H.264 / HEVC 的 MP4——那一步会重新编码，这里不替你转码。');
   }
@@ -1192,11 +1192,11 @@ function guideHtml(target, device, res) {
     if (device === 'ios') {
       return `<h3>iPhone / iPad 保存步骤</h3>
 <ol class="save-steps">
-<li><span class="step-n num">1</span><span>点上方「保存到手机」。系统弹出分享面板且能找到「照片」时可直接选；找不到就选「存储到文件」，把 <code>${esc(res.zipName)}</code> 存进「文件」App。</span></li>
-<li><span class="step-n num">2</span><span>打开「文件」App →「下载项」，点一下 ZIP 解压出 <code>.pvt</code> 文件夹（内有同名 JPG、MOV 和 <code>metadata.plist</code>）。</span></li>
-<li><span class="step-n num">3</span><span>长按 <code>.pvt</code> 文件夹 →「共享」→ 尝试选择「照片」或「存储到照片」导入；不同 iOS 版本入口不一样，系统不识别时请把 ZIP 传到 Mac 用「照片」导入。</span></li>
+<li><span class="step-n num">1</span><span>点上方「保存实况照片包（.pvt.zip）」，在系统分享面板选「存储到文件」，把 <code>${esc(res.zipName)}</code> 存进「文件」App（没有弹出分享面板时用「直接下载 .pvt.zip」）。</span></li>
+<li><span class="step-n num">2</span><span>打开「文件」App →「下载项」，点一下 ZIP 解压出 <code>.pvt</code> 实况照片包（内有同名 JPG、MOV 和 <code>metadata.plist</code>）。</span></li>
+<li><span class="step-n num">3</span><span>点开 <code>.pvt</code> 实况照片预览，点顶部名称 / 更多菜单选「存储到照片」；若只显示为文件夹，长按共享尝试「存储到照片」，不同 iOS 版本入口不一样，系统不识别时把 ZIP 传到 Mac 用「照片」导入。</span></li>
 </ol>
-<p class="save-note">网页不能直接调用 iOS 相册接口写入照片；分享面板只负责把文件交给系统。导入效果需按你的 iOS 版本实测。</p>`;
+<p class="save-note">网页不能直接调用 iOS 相册接口写入照片，所以 iPhone 仍要经 <code>.pvt.zip</code> 中转；分享面板只负责把文件交给系统，导入入口和效果按你的 iOS 版本为准。</p>`;
     }
     if (device === 'android') {
       return `<h3>Android 设备说明</h3>
@@ -1264,7 +1264,7 @@ async function handleAppleShare(r) {
   if (el.btnSavePrimary) el.btnSavePrimary.disabled = true;
   try {
     await navigator.share(data);
-    setSaveStatus('已打开系统分享面板。这只是把文件交给系统，网页无法确认是否已存进相册；按下面步骤完成导入。', 'ok');
+    setSaveStatus('已打开系统分享面板。选「存储到文件」存下 .pvt.zip，再按下面步骤导入「照片」；网页无法确认是否已存进相册。', 'ok');
   } catch (e) {
     if (e && e.name === 'AbortError') {
       setSaveStatus('已取消分享，文件还在结果页，可以再点一次或下载到本机。', 'muted');
@@ -1452,12 +1452,13 @@ function showResult(res) {
       : `文件 ${res.androidName}，${humanBytes(res.motionBytes.length)}。下载后按下面 Android 步骤用相册打开；不同品牌支持有差异，属实验支持。`;
     setSaveStatus('', '');
   } else {
-    el.btnSavePrimary.textContent = ios ? '保存到手机（系统分享）' : '下载实况照片（.pvt.zip）';
+    el.btnSavePrimary.textContent = ios ? '保存实况照片包（.pvt.zip）' : '下载实况照片（.pvt.zip）';
+    el.btnSaveFallback.textContent = '直接下载 .pvt.zip';
     el.btnSaveFallback.hidden = !ios;
     if (failed) {
       el.rSub.textContent = `有 ${failed} 项自检没通过，先展开下面的明细看看再决定要不要存。`;
     } else if (ios) {
-      el.rSub.textContent = `文件 ${res.zipName}，${humanBytes(res.zipBytes.length)}。先点「保存到手机」把文件交给系统，再按下面 iPhone 步骤存入「照片」；网页不能直接写相册。`;
+      el.rSub.textContent = `文件 ${res.zipName}，${humanBytes(res.zipBytes.length)}。点「保存实况照片包（.pvt.zip）」把 .pvt.zip 交给系统存进「文件」，再按下面 3 步导入「照片」；网页不能直接写相册。`;
     } else if (android) {
       el.rSub.textContent = `文件 ${res.zipName}，${humanBytes(res.zipBytes.length)}。当前是 Android 设备，Apple 实况照片不能在 Android 相册原生识别；可在电脑上导入或切到 Android 动态照片重新转换。`;
     } else {

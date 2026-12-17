@@ -1,7 +1,7 @@
 # LivePhoto 技术记录
 
 记录时间：2026-12-17（UTC+8）
-对应版本：V3 提交 `6cee16b` 及后续补充提交（含 2026-12-17 反馈入口、分享、SEO 与移动端体验优化）
+对应版本：V3 提交 `6cee16b` 及后续补充提交（含 2026-12-17 反馈入口、分享、SEO、预览可靠性、页面壳对齐与 C0141 实测）
 测试环境：Windows 11，桌面 Microsoft Edge 无头模式（Playwright 驱动），Node.js v22.23.2，ExifTool 13.61，ffprobe 9.1-full_build；无 iPhone / Android 真机。
 
 本文只记录本轮实际定位并解决的问题，按「问题 / 原因 / 处理方式 / 验证结果 / 限制与后续」展开。所有数值来自本机转换产物或公开接口，不把 UA 模拟写成真机通过。
@@ -225,3 +225,25 @@
 - Android AV1：官方规范允许，但缺 Media3（`MotionPhotoMetadata`）或真实 Android 读取验证；本机无 Java/Android SDK，保持不启用。
 - Android XMP 的 `Item:Padding` 移除已由 ExifTool + Pillow + 自定义 XML 三种读取一致确认，但 Media3/真机读取仍未验证；若后续能提供 Android 环境，应优先用 Media3 读取 `android_ui_currentMP.jpg` 与 AV1 样本。
 - 真机导入、PWA 安装、系统分享面板、GitHub Social Preview 手动上传（GitHub 无 API）仍待完成。
+
+## 11. 页面壳对齐修正、iPhone 保存路径澄清与 C0141 实测（2026-12-17）
+
+**问题**：上一轮把 `.workbench` / `.author-sponsor` / `.info` 统一到 920px 后，桌面顶部导航仍是 1080px、滚动后 960px，页面底部在 900px 视口和手机端又比主内容窄 2–8px；另用用户提供的 `C0141.MP4` 测试并复核 iPhone 是否仍必须用 ZIP。
+
+**原因**：页面级容器各自维护宽度与内边距：`.nav-inner` 仍写 `max-width:1080px` / `html.is-scrolled .nav-inner{max-width:960px}`；`.footer` 仍用 `padding:26px 20px`（≤640px 为 14px），`.footer-inner` 只有 `max-width:920px` 没有减去 `--content-gutter`；`.hero` 仍是 960px 上限加 20px 内边距。C0141 是 Sony XAVC 3840×2160、59.94fps、HEVC Rext（`hvc1`，10-bit 4:2:2 `yuv422p10le`）+ PCM `twos` 48kHz 双声道的 10.01 秒视频，总大小 268,586,507 字节；Android Motion Photo 1.0 只写 AAC，故被 `targetSupport()` 拒绝。iPhone 方面，iOS Safari 没有写入「照片」App 的 Web API，此前真机已确认分享 JPG+MOV 两项会被系统拆开，因此 `.pvt.zip` 仍是唯一不依赖安装 App 的交付方式；社区提到的 `.livp` 或两项分享没有本机真机验证，不能直接替换。
+
+**处理方式**：
+- `web/styles.css`：`.nav` 去掉左右 16px padding，`.nav-inner` 改为 `width: calc(100% - var(--content-gutter) * 2); max-width: var(--content-max)`，`html.is-scrolled .nav-inner` 只保留高度 56px；`.hero` 同样使用统一内容列和 `padding-inline: 0`；`.footer` 去掉左右 padding，`.footer-inner` 使用统一宽度公式；删除 ≤640px 下 `.nav` 12px 与 `.footer` 14px 的单独内边距覆盖。
+- `web/js/app.js`：iPhone 结果页主按钮改为「保存实况照片包（.pvt.zip）」，副按钮改为「直接下载 .pvt.zip」；iOS 指引重写为「分享面板选存储到文件 → 文件 App 点 ZIP 解压出 .pvt → 点开预览从顶部名称 / 更多菜单选存储到照片（只显示文件夹时长按共享，仍不识别则 Mac 照片导入）」，底部说明直接写明仍要经 `.pvt.zip` 中转；不支持的通用标题改为「这个视频装不进当前输出格式」。
+- `web/js/mp4.js`：Android 音频拒绝文案把 `twos` 等 PCM 编码显示为「PCM（twos）」，并提示先用外部工具转 AAC 或改用 Apple 输出。
+- `web/index.html`：iOS 备用按钮默认文案改为「直接下载 .pvt.zip」。
+- 重跑字体子集（`web` 全量静态文本 963 字符、868 非 ASCII；Source Serif 4 150.7 KB、Source Sans 3 36.3 KB、Noto Serif SC 282.4 KB、Noto Sans SC 222.1 KB）并提升 Service Worker 外壳缓存到 `livephoto-shell-v9-20261217`。
+
+**验证结果**：
+- 对齐：1440 / 900 / 390 / 320 四个宽度下 `.nav-inner`、`.hero`、`.workbench`、`.author-sponsor`、`.author-sponsor-inner`、`.info`、`.info-card`、`.footer-inner` 左右边缘与宽度全部一致（1440：260–1180 / 920；900：24–876 / 852；390：12–378 / 366；320：12–308 / 296），`scrollWidth === clientWidth`；1440 滚动后导航 260–1180 宽 920 高 56，390 滚动后 12–378 宽 366 高 56；原理页与海报页共享同一套导航与页脚也对齐。
+- 模拟 iPhone（Playwright iPhone UA + `navigator.canShare/share` 桩，390×844）：结果页主按钮文案、副按钮文案、三步指引、保存说明均正确；点击主按钮传给系统的是单个 `LivePhoto_20261210_153000.pvt.zip`（`application/zip`，1,210,589 字节）；点击副按钮下载同名 ZIP；零 pageerror。注意这仍不是 iOS 真机分享面板验证。
+- C0141 分析：`analyzeSource()` 23ms 返回 `brand=XAVC`、`duration=10.01`、Apple `ok:true`、Android `ok:false`（当前音轨是 PCM（twos）…）；Android 目标在页面加载后 352ms 直接进入错误态并显示上述提示，不启动抽帧或转换。
+- C0141 Apple 路径（Edge headless，`?debug=1`，最终代码复跑）：原生 `<video>` 探测失败后走 FFmpeg 回退，抽 6 张封面本轮 `window-done elapsedMs=55,663`（前一轮 73,258ms；帧耗时 9/5/4/3/3/2ms，瓶颈在 4K 60fps HEVC 4:2:2 解码而不是缩略图编码），整次页面测试 75.6 秒；自动转换输出 `LivePhoto_20261107_115621.pvt.zip` 80,592,111 字节，解包后 JPG 1,964,502 字节（3840×2160，`ContentIdentifier=5A98AA2F-5E58-4F07-9D6B-EDE62520F1A4`），MOV 78,626,643 字节（HEVC Rext 3840×2160 `yuv422p10le`、59.94fps、182 帧、3.019683 秒，音频 PCM `twos` 3.003 秒，`ffmpeg -v error -i ... -f null -` exit 0），`inspectLivePhoto()` 读到 moov 内 `meta`、`still-image-time` 轨与 ContentIdentifier；结果页 6 项自检通过（`failedChecks:[]`）；该 MOV 再分析仍是 Apple ok / Android 拒绝 PCM。
+- 回归边界：C0141 在 Windows Edge 无头下能完成转换，但 4:2:2 10-bit HEVC + PCM 在 iPhone「照片」能否导入和播放没有真机证据，不能写成兼容；268 MB 源文件在移动端浏览器内存中的表现也未测。
+
+**限制与后续**：网页端无法绕过 iOS 沙盒直接把 Live Photo 写入「照片」，所以 iPhone 仍需 `.pvt.zip` 中转；如果以后要做真正一键保存，只能做原生 App 或提供经真机验证的替代格式（`.livp` / 两项分享）后再切换，当前不擅自改主路径。C0141 这类专业相机 XAVC 素材不属于 Android 动态照片可直接流拷贝的输入：需要外部工具转成 AAC 音频（以及手机可解码的 4:2:0 H.264/HEVC 视频）才能走 Android 路径；本工具按“无损”定位不做隐式转码。

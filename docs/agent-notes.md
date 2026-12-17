@@ -38,7 +38,7 @@
 
 ## 缓存与发布
 
-- 修改任意被 `web/sw.js` 预缓存的静态资源、字体子集或预缓存列表后，提升 `CACHE_VERSION`（当前 `livephoto-shell-v8-20261217`，预缓存 38 项），并同步 `web/paper.html` 中展示的版本号；修改 ffmpeg 引擎文件才提升 `ENGINE_CACHE`（当前 `livephoto-engine-v2`）。不要预缓存 31 MB 的 `ffmpeg-core.wasm`。
+- 修改任意被 `web/sw.js` 预缓存的静态资源、字体子集或预缓存列表后，提升 `CACHE_VERSION`（当前 `livephoto-shell-v9-20261217`，预缓存 38 项），并同步 `web/paper.html` 中展示的版本号；修改 ffmpeg 引擎文件才提升 `ENGINE_CACHE`（当前 `livephoto-engine-v2`）。不要预缓存 31 MB 的 `ffmpeg-core.wasm`。
 - 查询 Cache Storage 状态时先用 `caches.has()`，避免创建空缓存。
 - 改页面文案后重跑字体子集脚本，覆盖新增的 HTML / CSS / JS 文件；新字缺字会回退系统字体。
 - 提交前检查 `git status`、`git diff`、`git diff --check` 和隐私扫描；只暂存明确改动的文件，不用 `git add -A`，不强推、不改提交历史。提交信息用中性的 `feat:` / `fix:` / `chore:`，不写 AI 工具名或 `Co-Authored-By`。
@@ -54,3 +54,9 @@
 - 诊断只在 localhost / `127.0.0.1` / `?debug=1` 记录到 `window.__lpDiag`，字段仅限编码、容器、尺寸、旋转、fps、VFR、音频、文件大小、seek 时间、引擎和失败项；不记录文件名、路径、EXIF、GPS、视频内容，不上传，不在生产界面显示技术日志。
 - 改 XMP 前先生成 before/after，用至少两个独立读取器（本轮 ExifTool 13.61 + Pillow 13.0 + 自定义 XML）比较；没有实际 padding 字节时不要写 `Item:Padding="0"`。Motion Photo 的 MP4 必须紧贴 JPEG EOI 且位于文件末尾；验证 `JPEG 字节数 + Directory Length === 文件长度`，再对比尾部视频 SHA-256 未变。
 - 改动画/排版后做 before/after 截图时，用 `git archive <基线提交> web` 解到临时目录并另起端口提供“before”，再截当前工作区“after”；同时核对 1440 / 390 / 320 三个宽度的无横向溢出与关键容器左右边缘 0px 差。`tests/` 下的测试样本、脚本与截图被 `.gitignore` 忽略，不提交到公开仓库。
+
+## 页面壳对齐、iPhone 路径与专业相机样本（2026-12-17 增量）
+
+- 页面级容器不只有 `.workbench` / `.author-sponsor` / `.info`：固定导航 `.nav-inner`、首屏 `.hero` 和页脚 `.footer-inner` 也必须共用 `--content-max` 与 `--content-gutter`，否则改主内容最大宽度后会出现“导航比内容宽、页脚比内容窄”的回归。改动后同时在 1440 / 900 / 390 / 320 及滚动后测量所有页面壳容器的 `left/right/width` 与 `scrollWidth`，并检查共享 `styles.css` 的原理页 / 海报页。
+- iPhone 零安装网页无法直接写「照片」App；此前真机已确认系统分享 JPG+MOV 两项会被拆开，所以在拿到真机证明前不要改回两项分享或切到 `.livp`。保留 `.pvt.zip` 单文件路径，按钮文案要明确带 `.pvt.zip`，指引以「文件 App 解压 → 点开 `.pvt` → 顶部名称 / 更多菜单存储到照片」为主，只显示文件夹时再长按共享，Mac 导入作兜底。
+- 专业相机 XAVC（如 C0141.MP4：4K 59.94fps HEVC Rext 10-bit 4:2:2 + PCM `twos`）能走 Apple 流拷贝不代表 Android 或 iPhone 相册兼容：Android Manifest 只写 AAC，必须拒绝并给出“转 AAC 或改用 Apple”的行动提示，不能悄悄转码；`targetSupport` 通过也不代表 iPhone GPU/解码器能播放 4:2:2 10-bit 或 PCM，报告时必须分开写“封装生成成功”“文件结构校验通过”“真机相册兼容未验证”。4K 60p HEVC 4:2:2 在 Edge headless 无原生解码时会走 FFmpeg.wasm 回退，抽 6 张封面实测 55–73 秒，属性能限制，不能写成“抽帧失败”。

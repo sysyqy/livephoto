@@ -2,7 +2,7 @@
 // 所有路径都相对脚本位置解析，兼容 GitHub Pages 的 /livephoto/ 子路径。
 // 更新 vendor/ffmpeg 或静态资源时，必须同步提升 CACHE_VERSION 与 js/ffmpeg.js 的引擎缓存名。
 
-const CACHE_VERSION = 'livephoto-shell-v8-20261217';
+const CACHE_VERSION = 'livephoto-shell-v9-20261217';
 const ENGINE_CACHE = 'livephoto-engine-v2';
 const SHELL_PREFIX = 'livephoto-shell-';
 const ENGINE_PREFIX = 'livephoto-engine-';

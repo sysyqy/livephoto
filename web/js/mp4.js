@@ -166,7 +166,9 @@ export function targetSupport(info, target = 'apple') {
       return { ok: false, reason: `Android Motion Photo 1.0 当前只支持 H.264 / HEVC 视频轨（AV1 尚未通过独立验证，暂不启用），当前视频编码是 ${video.codec || '未知'}` };
     }
     if (audio && !ANDROID_AUDIO_CODECS.has(audio.codec)) {
-      return { ok: false, reason: `Android 动态照片规范只写了 AAC 音频，当前音轨是 ${audio.codec || '未知'}` };
+      const pcm = new Set(['twos', 'sowt', 'lpcm', 'in24', 'in32', 'fl32', 'fl64']);
+      const label = pcm.has(audio.codec) ? `PCM（${audio.codec}）` : (audio.codec || '未知');
+      return { ok: false, reason: `Android 动态照片规范只写了 AAC 音频，当前音轨是 ${label}；需要先用外部工具把音频转成 AAC 再试，或改用 Apple 实况照片（.pvt.zip）` };
     }
     return { ok: true, reason: '' };
   }

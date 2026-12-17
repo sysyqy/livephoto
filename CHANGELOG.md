@@ -2,6 +2,11 @@
 
 ## 2026-12-17
 
+- 页面壳对齐修正：上一轮主内容收到 920px 后，桌面导航仍停在 1080px（滚动后 960px），移动端与 900px 视口页脚又因 20px/14px 内边距比主内容窄 2–8px。本轮把 `.nav-inner`、`.hero`、`.footer-inner` 全部改用 `--content-max: 920px` 与 `--content-gutter`（桌面 24px、≤640px 12px），滚动只缩小导航高度不再改宽度；1440 / 900 / 390 / 320 与滚动态左右边缘全部一致，无横向溢出。
+- iPhone 保存说明与文案：保留 `.pvt.zip` 单文件路径（iOS Safari 没有写入「照片」的 Web API，此前真机分享 JPG+MOV 两项会被系统拆开）；按钮改为「保存实况照片包（.pvt.zip）」并保留「直接下载 .pvt.zip」，三步指引改为在「文件」解压后点开 `.pvt` 预览、从顶部名称 / 更多菜单选「存储到照片」，只显示文件夹时再用长按共享尝试，最后保留 Mac「照片」导入兜底；不再暗示网页能直接保存到相册。
+- Android 拒绝提示：对 PCM 音轨（`twos`/`sowt`/`lpcm` 等）明确写出「当前音轨是 PCM（twos）」和可执行下一步（外部转 AAC 或改用 Apple 输出），不支持的通用标题由「编码装不进」改为「装不进当前输出格式」。
+- C0141.MP4 实测（不提交到仓库）：Sony XAVC 3840×2160 59.94fps HEVC Rext 10-bit 4:2:2 + PCM 48kHz 双声道，268,586,507 字节。Apple 路径在 Edge headless 通过 FFmpeg 回退抽 6 张封面（55.7–73.3 秒，随负载波动）、输出 80,592,111 字节 `.pvt.zip`（JPG 1,964,502 字节、MOV 78,626,643 字节，MOV 全解码 exit 0，ContentIdentifier 配对）；Android 路径因音轨是 PCM 被规范守卫拒绝；该视频在 iPhone 真机的相册导入与 4:2:2 10-bit 播放仍未验证。
+- Service Worker 外壳缓存升到 `livephoto-shell-v9-20261217`；重新裁剪字体子集（963 字符 / 868 非 ASCII，四款 woff2 大小 150.7 / 36.3 / 282.4 / 222.1 KB 不变）。记录写入 `docs/technical-notes.md` 第 11 节与 `docs/agent-notes.md`；未改动 `AGENTS.md`。
 - 预览与排版专项：页面主工作区、作者赞赏区与信息折叠区统一使用 `--content-max: 920px` / `--content-gutter`，7 个视口左右边缘差 0px；结果页封面按 `coverWidth / coverHeight` 完整显示（`object-fit: contain`），新增“封面预览”说明与按需“试看动态画面”（Apple 用 `movBytes`，Android 用独立 `mp4Bytes`，默认不创建视频 Blob URL，退出/再转/换文件/pagehide 全部释放）；检测 HEVC 等 0×0 不可解码预览并回退说明、保留封面。
 - 抽帧与诊断：删除 `nextFrame()` 160ms 超时竞速，改为等待 `requestVideoFrameCallback` 真实帧并校验 `mediaTime`，超时抛错有限重试/FFmpeg fallback（无 rVFC 时双 RAF 回退）；全分辨率封面只导出一次；本地 `?debug=1` 诊断记录编码、fps/VFR、seek 耗时、引擎与失败项，不含文件名/路径且不上传。
 - 赞赏提示状态分离：手动打开/关闭首页二维码不再写 `lp-sponsor-auto-v3`；结果提示放入保存按钮后的 `resultSponsorSlot`（批量放 `batchSponsorSlot`），后台标签、分享进行中、二维码弹窗打开时不丢调度，恢复后显示；每会话最多一次、可关闭。
