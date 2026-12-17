@@ -7,6 +7,8 @@ import { initShare } from './share.js';
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
+const FEEDBACK_URL = 'https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml';
+
 const el = {
   workbench: $('#workbench'),
   stages: $$('.stage'),
@@ -89,6 +91,7 @@ const el = {
   engineCacheState: $('#engineCacheState'),
   btnClearEngine: $('#btnClearEngine'),
   btnShare: $('#btnShare'),
+  btnErrorFeedback: $('#btnErrorFeedback'),
   btnShareResult: $('#btnShareResult'),
   saveHint: $('#saveHint'),
   privacyDialog: $('#privacyDialog'),
@@ -403,6 +406,8 @@ function showError(title, text, tip) {
   el.errorText.textContent = text;
   el.errorTip.textContent = tip || '';
   el.errorTip.hidden = !tip;
+  // 反馈链接只带错误标题，不带文件名、路径或日志
+  if (el.btnErrorFeedback) el.btnErrorFeedback.href = `${FEEDBACK_URL}&title=${encodeURIComponent(`[Bug] ${title}`)}`;
   showStage('error');
 }
 

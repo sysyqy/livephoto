@@ -57,8 +57,9 @@
 ## 反馈问题与联系作者
 
 - **报告 Bug**：打开 [新建 Bug Report](https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml)。模板只问问题现象、使用设备和浏览器（可选）、选择的平台格式（Apple / Android）和复现步骤（可选），不会自动附加视频、照片、转换结果、EXIF、GPS、文件名或日志。
-- **反馈入口**：首页、原理页、海报页页脚只保留「反馈问题」，指向 GitHub Bug Report 模板；全站不公开邮箱，也不提供 mailto 入口。
+- **反馈入口**：首页、原理页、海报页页脚都保留「反馈问题」，指向 GitHub Bug Report 模板；首页页脚另有「联系作者」（个人主页）和「分享这个工具」（优先系统分享，不支持时复制一句介绍加链接）。转换失败时错误页会多一个「反馈这个问题」，点开就是同一个 Bug Report 模板，标题预填错误标题，不带文件名、路径或日志。全站不公开邮箱，也不提供 mailto 入口。
 - 反馈时请描述现象和操作步骤，**不要上传**包含个人内容的视频、照片、转换结果，或带完整文件路径、查询参数的截图。
+- 仓库的分享预览图用 `docs/assets/repo-social-preview.png`（1280×640），在仓库 Settings → General → Social preview 里上传；GitHub 没有提供上传它的 API。
 
 ## 限制与未验证项
 

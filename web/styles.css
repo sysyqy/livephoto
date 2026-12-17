@@ -446,6 +446,7 @@ main { padding-top: 0; }
 .error-text { font-size: 16px; color: var(--ink-3) !important; max-width: 620px; margin: 8px auto 0 !important; }
 .error-tip { font-size: 14px; max-width: 620px; margin: 8px auto 16px !important; }
 .stage[data-stage="error"] .btn { margin-top: 14px; }
+.error-feedback { margin: 12px 0 0 !important; font-size: 14px; }
 
 /* 选段与封面 */
 .trim-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 14px; }

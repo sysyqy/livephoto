@@ -56,6 +56,7 @@
     "视频流拷贝转 Apple 实况照片",
     "Android Motion Photo 1.0 动态照片（实验支持）",
     "视频文件仅在浏览器本地处理，不上传转换服务器",
+    "支持批量转换多个视频",
     "PWA 添加到主屏幕与离线缓存"
   ]
 }
@@ -145,6 +146,7 @@
       <p id="errorText" class="error-text"></p>
       <p id="errorTip" class="error-tip" hidden></p>
       <button class="btn primary" type="button" id="btnErrorBack">换一个视频</button>
+      <p class="error-feedback"><a class="link-btn" id="btnErrorFeedback" href="https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml" target="_blank" rel="noopener">反馈这个问题</a></p>
     </div>
 
     <!-- 2. 确认片段与封面 -->
@@ -344,6 +346,10 @@
       <button class="link-btn" type="button" data-open-privacy>隐私说明</button>
       <span>·</span>
       <a href="https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml" target="_blank" rel="noopener">反馈问题</a>
+      <span>·</span>
+      <button class="link-btn" type="button" id="btnShare">分享这个工具</button>
+      <span>·</span>
+      <a href="https://sysyqy.github.io/" target="_blank" rel="noopener">联系作者</a>
     </nav>
     <p class="footer-legal">© 2026 sysyqy</p>
   </div>
