@@ -38,7 +38,7 @@
 
 ## 缓存与发布
 
-- 修改任意被 `web/sw.js` 预缓存的静态资源、字体子集或预缓存列表后，提升 `CACHE_VERSION`（当前 `livephoto-shell-v10-20261217`，预缓存 38 项），并同步 `web/paper.html` 中展示的版本号；修改 ffmpeg 引擎文件才提升 `ENGINE_CACHE`（当前 `livephoto-engine-v2`）。不要预缓存 31 MB 的 `ffmpeg-core.wasm`。
+- 修改任意被 `web/sw.js` 预缓存的静态资源、字体子集或预缓存列表后，提升 `CACHE_VERSION`（当前 `livephoto-shell-v11-20261217`，预缓存 38 项），并同步 `web/paper.html` 中展示的版本号；修改 ffmpeg 引擎文件才提升 `ENGINE_CACHE`（当前 `livephoto-engine-v2`）。不要预缓存 31 MB 的 `ffmpeg-core.wasm`。
 - 查询 Cache Storage 状态时先用 `caches.has()`，避免创建空缓存。
 - 改页面文案后重跑字体子集脚本，覆盖新增的 HTML / CSS / JS 文件；新字缺字会回退系统字体。
 - 提交前检查 `git status`、`git diff`、`git diff --check` 和隐私扫描；只暂存明确改动的文件，不用 `git add -A`，不强推、不改提交历史。提交信息用中性的 `feat:` / `fix:` / `chore:`，不写 AI 工具名或 `Co-Authored-By`。
@@ -67,3 +67,4 @@
 - 首页首屏只留动作与必要格式：删除“默认按当前设备选”等解释性小字；正常状态不显示格式说明，只有 `targetSupport()` 判定不兼容时才取消 `#targetNote` 的 `hidden` 并显示警告；上传区合并成一行格式 / 多选 / 不上传；作者赞赏区只留头像、名字、个人主页和二维码，不放营销句。
 - 删除 HTML 中的文案块后要同步清理对应 CSS 和移动端覆盖规则；改完用 Playwright 检查 `targetHint`、`targetNote.hidden`、`supportCopy` 等状态与 1440 / 390 / 320 的无溢出、对齐，不能只看截图。
 - 纯网页无法直接写 iPhone「照片」是 iOS 沙盒边界，不是首页或转换 Bug；只有原生 App 通过 PhotoKit 创建配对资源才能一键入相册，不要把 UA 模拟或分享面板桩写成真机直存。
+- 顶部导航是页面级导航：所有页面统一 `工具 / 原理 / 赞赏 / GitHub` 四个入口，当前页只用 `aria-current="page"` 做浅蓝底高亮。`赞赏` 是动作入口（首页跳到 `#support`，原理页 / 海报页打开二维码弹窗），不加选中底色或描边；首页不再把 `工具` 写成 `怎么用`，避免切回工具时标签变化。修改导航时同时核对首页、`paper.html`、`poster.html` 三处并加 `styles.css` 的 `aria-current` 规则。

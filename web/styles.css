@@ -146,7 +146,7 @@ code {
 .brand img { width: 30px; height: 30px; display: block; border-radius: 8px; }
 .brand:hover { color: var(--ink); }
 .nav-links { display: flex; align-items: center; gap: 4px; }
-.nav-links a, .nav-sponsor {
+.nav-links a, .nav-links button, .nav-sponsor {
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
@@ -157,21 +157,20 @@ code {
   border: 0;
   background: transparent;
   color: var(--ink-3);
+  font-family: inherit;
   font-size: 15px;
   font-weight: 500;
   text-decoration: none;
+  cursor: pointer;
   transition: background 0.18s ease, color 0.18s ease;
 }
-.nav-links a:hover, .nav-sponsor:hover { background: var(--paper-2); color: var(--ink); }
-.nav-sponsor {
+.nav-links a:hover, .nav-links button:hover, .nav-sponsor:hover { background: var(--paper-2); color: var(--ink); }
+.nav-links a[aria-current="page"] {
   color: var(--accent-ink);
-  border: 1px solid rgba(37, 99, 217, 0.35);
-  background: rgba(231, 239, 252, 0.55);
-  padding: 6px 13px;
-  margin: 0 2px;
+  background: var(--accent-pale);
+  font-weight: 600;
 }
-.nav-sponsor:hover { background: var(--accent-pale); color: var(--accent-ink); }
-
+.nav-links a[aria-current="page"]:hover { color: var(--accent-ink); background: var(--accent-pale); }
 html.is-scrolled .nav { border-bottom-color: var(--line); }
 html.is-scrolled .nav-inner { height: 56px; }
 

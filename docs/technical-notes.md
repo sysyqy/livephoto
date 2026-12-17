@@ -264,3 +264,18 @@
 - 回归：`_test_final_reg_v10.cjs` 通过（SW v10 38 项、离线、诊断隐私、预览 URL 释放、批量混合成功/失败与赞赏槽位）；`_test_ios_copy_v9.cjs` 通过（iPhone 保存按钮/指引/单个 `.pvt.zip` 分享桩）；`_test_sponsor_partial.cjs` 7 组通过；`_test_c0141_android_reject.cjs` 429ms 进入错误态且提示 PCM 原因。
 
 **限制**：本机为 Windows，没有 iPhone / iOS 27.3 Safari，无法真机复现 Adaptive Dark Mode 或验证 `color-scheme: light only` 对位图的反色豁免；该做法依据 WebKit 官方文档，部署后需在 iPhone 深色模式下复核。若个别 iOS 版本仍反色，可把整页改为 `<meta name="color-scheme" content="light only">` / `:root { color-scheme: light only }`（放弃自动深色）或换成非纯黑白头像资源。iPhone 不能由网页直接写入「照片」App 的边界见第 11 节。
+## 13. 顶部导航语义与选中态统一（2026-12-17）
+
+**问题**：从首页点击「原理」进入原理页后，用户看到「赞赏」变成蓝底描边，以为当前选中的是赞赏；切回首页时第一项从「工具」变成「怎么用」，顶部导航没有明确的当前页状态。
+
+**原因**：三页导航顺序为「工具 / 原理 / 赞赏 / GitHub」，但首页第一项写成指向 `#howto` 的「怎么用」。`web/styles.css` 只把 `.nav-sponsor` 渲染成蓝底描边；由于 `.nav-links a` 的选择器优先级高于 `.nav-sponsor`，首页的 `<a class="nav-sponsor">` 仍为透明，而原理页与海报页的 `<button class="nav-sponsor">` 命中蓝底规则，所以跨页后看起来像赞赏被选中。`paper.html` 的 `aria-current="page"` 没有对应 CSS。
+
+**处理方式**：
+- `web/index.html`：顶部第一项改为 `<a href="#top" aria-current="page">工具</a>`，与原理页 / 海报页一致。
+- `web/styles.css`：把 `.nav-links a`、`.nav-links button`、`.nav-sponsor` 统一为中性文字按钮，移除 `.nav-sponsor` 的蓝底、描边和额外边距；新增 `.nav-links a[aria-current="page"]` 浅蓝底（`--accent-pale`）与 `--accent-ink` 文字作为唯一当前页高亮。
+- 三页导航统一为「工具 / 原理 / 赞赏 / GitHub」：首页 `工具` 当前页；原理页 `原理` 当前页；海报页不在顶部导航中，不高亮任何项。`赞赏` 仅作为动作（首页跳 `#support`，原理页 / 海报页打开二维码弹窗）。
+- `web/sw.js` 外壳缓存升到 `livephoto-shell-v11-20261217`，同步 `web/paper.html` 的版本说明。
+
+**验证结果**：Playwright Edge headless 在本地 `127.0.0.1:8126` 核对首页、原理页、海报页的导航文本与计算样式：首页当前项为 `工具`，原理页当前项为 `原理`，两页的 `赞赏` 背景均为透明、文字色与普通导航项一致；`aria-current` 只出现在当前页项。交互流程 首页点击「原理」→ 原理页高亮「原理」并保持「赞赏」中性；点击「工具」→ 回到首页高亮「工具」，导航中不再出现「怎么用」。1440 / 390 / 320 无横向溢出，零 console/pageerror。
+
+**限制**：仅验证本地静态服务与 Chromium/Edge 渲染；Safari 真机视觉未测。
