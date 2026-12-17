@@ -1,5 +1,5 @@
 // 分享：优先系统分享面板；不可用时复制「一句介绍 + 链接」并给出提示。
-// 能带文件时把 logo 一起分享出去，iOS 分享面板会显示图片缩略图，而不是浏览器图标。
+// 能带文件时把分享卡片（logo + 卖点）一起分享出去，iOS 分享面板会显示图片缩略图，而不是浏览器图标。
 
 let logoFile = null;
 let logoStarted = false;
@@ -9,7 +9,7 @@ async function preloadLogo(url) {
     const res = await fetch(url, { cache: 'force-cache' });
     if (!res.ok) return;
     const blob = await res.blob();
-    logoFile = new File([blob], 'livephoto-logo.png', { type: 'image/png' });
+    logoFile = new File([blob], 'livephoto-share-card.png', { type: 'image/png' });
   } catch { logoFile = null; }
 }
 
@@ -37,9 +37,9 @@ export async function copyText(value) {
 export function initShare(button, toast, opts = {}) {
   if (!button) return;
   const title = opts.title || '视频转实况照片 · LivePhoto';
-  const text = opts.text || '这个网页可以把视频转换成手机实况照片';
+  const text = opts.text || '视频转实况照片：免登录、无广告、免费，本地处理不上传服务器，三步搞定，iPhone 和安卓都能用。';
   const copiedMsg = opts.copiedMsg || '链接和介绍已复制，可以发给朋友了';
-  const logoUrl = opts.logo || 'assets/icon-512.png';
+  const logoUrl = opts.logo || 'assets/share-card.png';
   if (!logoStarted) { logoStarted = true; preloadLogo(logoUrl); }
   let timer = 0;
   const show = (msg) => {

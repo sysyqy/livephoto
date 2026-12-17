@@ -2,7 +2,7 @@
 // 所有路径都相对脚本位置解析，兼容 GitHub Pages 的 /livephoto/ 子路径。
 // 更新 vendor/ffmpeg 或静态资源时，必须同步提升 CACHE_VERSION 与 js/ffmpeg.js 的引擎缓存名。
 
-const CACHE_VERSION = 'livephoto-shell-v20-20261217';
+const CACHE_VERSION = 'livephoto-shell-v21-20261217';
 const ENGINE_CACHE = 'livephoto-engine-v2';
 const SHELL_PREFIX = 'livephoto-shell-';
 const ENGINE_PREFIX = 'livephoto-engine-';
@@ -37,6 +37,7 @@ const SHELL = [
   './assets/icon-maskable-512.png',
   './assets/apple-touch-icon.png',
   './assets/og-cover.png',
+  './assets/share-card.png',
   './assets/sponsor-wechat.png',
   './assets/author-avatar.jpg',
   './assets/fonts/fonts.css',
