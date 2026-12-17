@@ -1,5 +1,12 @@
 # 更新记录
 
+## 2026-12-17（里程碑快照、限流降级与部署刷新）
+
+- 修复 GitHub 匿名 API 返回 HTTP 403 时里程碑页把「实时接口不可用（HTTP 403）」直接显示给用户的问题：实时接口失败后改为中性显示「已显示部署时保存的 GitHub 公开快照」并附快照读取时间、最近推送时间与真实 Stars / Forks / Watchers；只有实时接口和部署快照都读取失败时才显示读取失败并禁用下载，仍不显示任何编造数字。
+- `.github/workflows/deploy.yml` 增加部署前快照刷新步骤：使用 Actions 内置 `GITHUB_TOKEN` 调用 `gh api repos/$REPOSITORY` 生成 `web/data/milestone.json`，上传 Pages 产物前写入真实的 `stargazers_count`、`forks_count`、`subscribers_count`、`pushed_at` 与 `fetchedAt`；新增每 6 小时一次的 `schedule` 定时部署，并在 job 权限中保留 `contents: read`。
+- `web/js/poster.js` 增加 5 分钟本机实时数据缓存（`localStorage`）：同一浏览器重复打开海报页不重复消耗匿名 API 的每小时 60 次额度；点「刷新数据」强制绕过缓存重新请求。海报上的「真实快照 · 非实时」「实时接口当前不可用」改为「GitHub 公开快照」「部署时从 GitHub API 读取的真实数据」。
+- 更新 `web/data/milestone.json` 为 2026-12-17 16:11（UTC+8）从 GitHub API 读取的真实快照（Stars 1 / Forks 0 / Watchers 0，最近推送 2026-12-17 16:02 UTC+8）；`web/poster.html` 同步说明；Service Worker 外壳缓存升到 `livephoto-shell-v14-20261217`，同步 `web/paper.html`。
+- 验证：Playwright 模拟 GitHub API 403 回退（无 `HTTP 403`、无「不可用」、下载可用）、实时接口 200 并命中本地缓存（刷新页面不再请求 API）、双源失败错误态（禁用下载、零统计数字）三条路径全部通过；YAML 解析与快照脚本本地演练通过；线上部署与定时工作流结果在实际推送后核对。
 ## 2026-12-17（首页标题、使用说明与动效微调）
 
 - 首页删除「把一段视频，变成手机里的动态照片」说明句，只保留大号衬线标题「视频转实况照片」；标题放大至 44–76px，恢复「实况照片」下面的蓝色渐变横线下划动效（画入 + 缓慢扫光），保留 `prefers-reduced-motion` 降级。

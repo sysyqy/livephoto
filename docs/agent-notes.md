@@ -85,3 +85,11 @@
 - 「实况照片」的下划线用 `::after` 伪元素 + `scaleX` 画入和渐变 `background-position` 扫光；下划线本身不占布局高度。任何入场动效只改 transform / opacity，避免滚动定位和 CLS；改完检查 `getComputedStyle(el,'::after').animationName` 与 `prefers-reduced-motion` 下的最终可见状态。
 - 写 Playwright 动效断言时，hover 后要等过渡完成（约 250–350ms）再读计算样式，否则读到的是过渡起点的单位矩阵；`<input type="file" hidden>` 不可见不算按钮不可见，要检查 `.drop-btn`。
 - 手机视口模拟（iPhone UA 390×844、Android UA 320×568）可以验证布局、按钮顺序、下载文件名和转换不报错，但不能写成真机已验证；Safari「照片」导入、动态播放、深色头像与品牌相册识别要继续明确标为未验证。
+
+## 里程碑快照、匿名限流与缓存（2026-12-17 增量）
+
+- GitHub 匿名 REST API 限额是每小时 60 次/IP，HTTP 403 常是出口 IP 额度耗尽，不代表仓库数据不存在。前端降级文案不要拼原始状态码，也不要把「实时接口不可用」当报错展示；稳定做法是实时接口失败后中性说明已显示「部署时保存的 GitHub 公开快照」并附读取时间、最近推送时间与真实数字；双源都失败才进入错误态、禁用下载、不显示任何统计数字。
+- 没有后端时，公开快照应在部署阶段用 `GITHUB_TOKEN` / `gh api` 在 upload Pages 产物前重新生成，再配合 `schedule` 定时部署保持时效；不要手写统计数字。GitHub Actions 的 job 级 `permissions` 会覆盖顶层 `permissions`，读取仓库 API 前要在 job 权限里保留 `contents: read`。
+- 实时 API 尽量加短 TTL 的本机缓存（`localStorage`），减少同一浏览器刷新消耗匿名额度；手动「刷新数据」必须绕过缓存强制请求；缓存要保存 `savedAt` 与格式化后的字段，恢复时用保存时间而不是当前时间显示读取时间，避免把旧数据伪装成刚读取。
+- 修改 `web/js/poster.js`、`web/poster.html`、`web/data/milestone.json` 等外壳资源后必须同步提升 `web/sw.js` 的 `CACHE_VERSION`（并同步 `web/paper.html` 版本号），否则已安装旧 Service Worker 的用户会继续使用缓存中的旧脚本和旧快照，线上修复看起来无效。
+- 回归测试用 Playwright `page.route('https://api.github.com/**')` 分别模拟 200、403、快照 500：断言回退状态不含 HTTP 状态码与「不可用」、下载按钮可用；断言实时成功后重载命中本地缓存且 API 调用次数仍为 1；断言双源失败禁用下载且无统计数字。

@@ -6,6 +6,8 @@ on:
     paths:
       - 'web/**'
       - '.github/workflows/deploy.yml'
+  schedule:
+    - cron: '23 */6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -19,6 +21,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
@@ -26,6 +29,29 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      - name: Refresh GitHub milestone snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPOSITORY" > /tmp/livephoto-repo.json
+          node -e '
+          const fs = require("fs");
+          const raw = JSON.parse(fs.readFileSync("/tmp/livephoto-repo.json", "utf8"));
+          const numbers = [raw.stargazers_count, raw.forks_count, raw.subscribers_count];
+          if (!numbers.every(Number.isFinite)) throw new Error("incomplete GitHub repository payload");
+          const snapshot = {
+            source: "https://api.github.com/repos/" + process.env.REPOSITORY,
+            repository: process.env.REPOSITORY,
+            fetchedAt: new Date().toISOString(),
+            stargazers_count: raw.stargazers_count,
+            forks_count: raw.forks_count,
+            subscribers_count: raw.subscribers_count,
+            pushed_at: raw.pushed_at,
+          };
+          fs.writeFileSync("web/data/milestone.json", JSON.stringify(snapshot, null, 2) + "\n");
+          '
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

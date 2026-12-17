@@ -137,7 +137,7 @@
       <div>
         <p class="poster-kicker">真实数据</p>
         <h2 id="milestoneTitle">里程碑海报</h2>
-        <p>数字从 GitHub 公开仓库接口实时读取，读取时间和仓库最近推送时间写在图上。接口被限流或不可用时，会回退到部署时从 GitHub API 读取的真实快照，并在海报和状态栏标明「快照」；两者都失败时不显示任何数字。网站没有后端，也不接入访问量或生成次数统计，所以这里不展示这两类数字。</p>
+        <p>数字优先从 GitHub 公开仓库接口实时读取，读取时间和仓库最近推送时间写在图上。接口被限流或不可达时，会自动使用部署时保存的真实快照（每次部署与定时部署都会刷新），并在海报和状态栏标明「GitHub 公开快照」；两者都失败时不显示任何数字。网站没有后端，也不接入访问量或生成次数统计，所以这里不展示这两类数字。</p>
       </div>
     </div>
 
@@ -161,12 +161,12 @@
           <li>来源：GitHub REST API，仓库 <code>sysyqy/livephoto</code>。</li>
           <li>指标：Stars、Forks、Watchers，以及接口返回的最近推送时间。</li>
           <li>读取时间：显示在海报与下方状态栏，按北京时间（UTC+8）记录。</li>
-          <li>回退数据：实时接口不可用时读取同源 <code>data/milestone.json</code>，内容来自部署时的 GitHub API 真实返回，海报会标注「真实快照」。</li>
+          <li>回退数据：实时接口限流或不可达时读取同源 <code>data/milestone.json</code>；该文件在每次部署（含定时部署）时由 GitHub Actions 调用 GitHub API 真实返回生成，海报标注「GitHub 公开快照」。</li>
           <li>不包含：访问量、转换次数、活跃浏览器数。站点没有这些统计接口，不写估算值。</li>
         </ul>
         <p class="milestone-status" id="milestoneStatus" role="status" aria-live="polite">正在请求 GitHub API…</p>
         <button class="btn ghost small" type="button" id="btnRefreshMilestone">刷新数据</button>
-        <p class="milestone-privacy">打开本页时会直接请求 GitHub 公开 API，接口不可用时读取本站同源快照 JSON；这两种请求都不携带用户数据，主工具页不请求第三方接口。</p>
+        <p class="milestone-privacy">打开本页时优先请求 GitHub 公开 API（浏览器本机缓存 5 分钟，避免重复消耗匿名额度），接口限流或不可达时读取本站同源快照 JSON；这两种请求都不携带用户数据，主工具页不请求第三方接口。</p>
       </aside>
     </div>
   </section>

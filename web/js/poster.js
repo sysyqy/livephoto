@@ -287,12 +287,12 @@ function drawMilestone(canvas, logo, state) {
   const failedState = !!(state && state.error);
 
   drawBrand(ctx, M, 64, logo, 0.95);
-  text(ctx, failedState ? '读取失败' : (snapshot ? '真实快照 · 非实时' : 'GitHub 公开数据'), W - M, 102, { size: 22, weight: 600, color: failedState ? C.red : C.ink2, align: 'right' });
+  text(ctx, failedState ? '读取失败' : (snapshot ? 'GitHub 公开快照' : 'GitHub 公开数据'), W - M, 102, { size: 22, weight: 600, color: failedState ? C.red : C.ink2, align: 'right' });
   rule(ctx, M, 156, W - M);
 
   text(ctx, '里程碑', M, 240, { size: 26, weight: 700, color: C.accentInk });
   text(ctx, 'LivePhoto 里程碑', M, 348, { size: 76, weight: 800, family: FONT_SERIF, color: C.ink });
-  text(ctx, failedState ? '实时接口与本地快照都未读取成功' : (snapshot ? 'GitHub 公开接口快照（实时接口当前不可用）' : '来自 GitHub 公开接口的真实数据'), M + 2, 414, { size: 26, weight: 500, color: C.ink2 });
+  text(ctx, failedState ? '实时接口与部署快照都未读取成功' : (snapshot ? '部署时从 GitHub API 读取的真实数据' : '来自 GitHub 公开接口的真实数据'), M + 2, 414, { size: 26, weight: 500, color: C.ink2 });
   rule(ctx, M, 470, W - M);
 
   if (state && state.data) {
@@ -431,6 +431,9 @@ const FILES = {
   milestone: 'LivePhoto-milestone-4x5.png',
 };
 
+const MILESTONE_CACHE_KEY = 'livephoto-milestone-live-v1';
+const MILESTONE_CACHE_TTL = 5 * 60 * 1000;
+
 async function boot() {
   initNav();
   initQrDialog();
@@ -487,6 +490,36 @@ async function boot() {
     };
   }
 
+  function readLiveCache() {
+    try {
+      const cached = JSON.parse(localStorage.getItem(MILESTONE_CACHE_KEY) || 'null');
+      if (!cached || !Number.isFinite(cached.savedAt) || Date.now() - cached.savedAt > MILESTONE_CACHE_TTL) return null;
+      if (![cached.stars, cached.forks, cached.watchers].every(Number.isFinite)) return null;
+      return {
+        mode: 'live',
+        stars: cached.stars,
+        forks: cached.forks,
+        watchers: cached.watchers,
+        readAt: formatBeijing(new Date(cached.savedAt).toISOString()),
+        pushedAt: typeof cached.pushedAt === 'string' ? cached.pushedAt : '—',
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function writeLiveCache(data) {
+    try {
+      localStorage.setItem(MILESTONE_CACHE_KEY, JSON.stringify({
+        savedAt: Date.now(),
+        stars: data.stars,
+        forks: data.forks,
+        watchers: data.watchers,
+        pushedAt: data.pushedAt,
+      }));
+    } catch {}
+  }
+
   async function fetchLive() {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 12000);
@@ -497,7 +530,9 @@ async function boot() {
         signal: controller.signal,
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return normalizeMilestone(await res.json(), 'live');
+      const data = normalizeMilestone(await res.json(), 'live');
+      writeLiveCache(data);
+      return data;
     } finally {
       clearTimeout(timer);
     }
@@ -509,56 +544,67 @@ async function boot() {
     return normalizeMilestone(await res.json(), 'snapshot');
   }
 
-  async function refreshMilestone() {
+  function renderLive(data, fromCache) {
+    drawMilestone(canvases.milestone, logo, { data });
+    if (btnMilestone) btnMilestone.disabled = false;
+    if (sourceEl) sourceEl.textContent = `GitHub 公开数据 · 读取于 ${data.readAt}（UTC+8）`;
+    if (statusEl) {
+      const prefix = fromCache ? '已读取实时数据（本机 5 分钟内缓存）' : '已读取实时数据';
+      statusEl.textContent = `${prefix}：Stars ${data.stars} · Forks ${data.forks} · Watchers ${data.watchers}。读取于 ${data.readAt}（UTC+8），最近推送 ${data.pushedAt}（UTC+8）。`;
+    }
+  }
+
+  async function refreshMilestone(force = false) {
     if (btnRefresh) btnRefresh.disabled = true;
     if (btnMilestone) btnMilestone.disabled = true;
-    if (statusEl) {
-      statusEl.classList.remove('is-error');
-      statusEl.textContent = '正在请求 GitHub API…';
-    }
-    if (sourceEl) sourceEl.textContent = '正在读取 GitHub 公开数据…';
-    drawMilestone(canvases.milestone, logo, { loading: true });
-
-    let liveErr = null;
     try {
-      const data = await fetchLive();
-      drawMilestone(canvases.milestone, logo, { data });
-      if (btnMilestone) btnMilestone.disabled = false;
-      if (sourceEl) sourceEl.textContent = `GitHub 公开数据 · 读取于 ${data.readAt}（UTC+8）`;
       if (statusEl) {
-        statusEl.textContent = `已读取实时数据：Stars ${data.stars} · Forks ${data.forks} · Watchers ${data.watchers}。读取于 ${data.readAt}（UTC+8），最近推送 ${data.pushedAt}（UTC+8）。`;
+        statusEl.classList.remove('is-error');
+        statusEl.textContent = '正在请求 GitHub 公开数据…';
       }
-      if (btnRefresh) btnRefresh.disabled = false;
-      return;
-    } catch (err) {
-      liveErr = err;
-    }
+      if (sourceEl) sourceEl.textContent = '正在读取 GitHub 公开数据…';
 
-    try {
-      const data = await fetchSnapshot();
-      drawMilestone(canvases.milestone, logo, { data });
-      if (btnMilestone) btnMilestone.disabled = false;
-      if (sourceEl) sourceEl.textContent = `GitHub 真实快照 · 读取于 ${data.readAt}（UTC+8）`;
-      if (statusEl) {
-        const reason = liveErr && liveErr.name === 'AbortError' ? '请求超时' : (liveErr && liveErr.message ? liveErr.message : '网络错误');
-        statusEl.textContent = `实时接口不可用（${reason}），已显示 GitHub API 真实快照：Stars ${data.stars} · Forks ${data.forks} · Watchers ${data.watchers}。快照读取于 ${data.readAt}（UTC+8），最近推送 ${data.pushedAt}（UTC+8）。`;
+      if (!force) {
+        const cached = readLiveCache();
+        if (cached) {
+          renderLive(cached, true);
+          return;
+        }
       }
-      return;
-    } catch {
-      drawMilestone(canvases.milestone, logo, { error: true });
-      if (btnMilestone) btnMilestone.disabled = true;
-      if (sourceEl) sourceEl.textContent = '数据读取失败，未生成里程碑海报';
-      if (statusEl) {
-        statusEl.classList.add('is-error');
-        statusEl.textContent = '读取失败：实时接口和本地快照都没有读取成功。未显示任何统计数字，可以点「刷新数据」重试。';
+
+      drawMilestone(canvases.milestone, logo, { loading: true });
+
+      try {
+        const data = await fetchLive();
+        renderLive(data, false);
+        return;
+      } catch {}
+
+      try {
+        const data = await fetchSnapshot();
+        drawMilestone(canvases.milestone, logo, { data });
+        if (btnMilestone) btnMilestone.disabled = false;
+        if (sourceEl) sourceEl.textContent = `GitHub 公开快照 · 读取于 ${data.readAt}（UTC+8）`;
+        if (statusEl) {
+          statusEl.textContent = `已显示部署时保存的 GitHub 公开快照：Stars ${data.stars} · Forks ${data.forks} · Watchers ${data.watchers}。快照读取于 ${data.readAt}（UTC+8），最近推送 ${data.pushedAt}（UTC+8）。点「刷新数据」可重试实时接口。`;
+        }
+        return;
+      } catch {
+        drawMilestone(canvases.milestone, logo, { error: true });
+        if (btnMilestone) btnMilestone.disabled = true;
+        if (sourceEl) sourceEl.textContent = '数据读取失败，未生成里程碑海报';
+        if (statusEl) {
+          statusEl.classList.add('is-error');
+          statusEl.textContent = '读取失败：实时接口和部署快照都没有读取成功，未显示任何统计数字。可以点「刷新数据」重试。';
+        }
       }
     } finally {
       if (btnRefresh) btnRefresh.disabled = false;
     }
   }
 
-  btnRefresh?.addEventListener('click', refreshMilestone);
-  await refreshMilestone();
+  btnRefresh?.addEventListener('click', () => refreshMilestone(true));
+  await refreshMilestone(false);
 }
 
 boot();

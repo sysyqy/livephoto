@@ -321,3 +321,27 @@
 - 交互动效：二维码弹窗 `dialogIn` 播放且 Esc 可关闭；hover 上传区图标 translateY(-2px)、作者箭头位移、目标按钮切换后 `aria-pressed` 正确；reduced-motion 下动画与过渡压到 0.001ms，下划线保持可见。
 - 移动端模拟：Edge 分别使用 iPhone 18 Safari UA（390×844）与 Android 14 Pixel 8 UA（320×568）实际完成 Apple `.pvt.zip` 与 Android `MP.jpg` 转换；结果阶段无溢出，主保存按钮可见，保存面板在赞赏提示之前，howto 在结果阶段仍可跳转，零 pageerror。
 - 海报页 1440：四张 canvas 正常绘制，里程碑按钮启用，无邮箱。限制：以上为 Windows Edge 模拟，不等于 iPhone / Android 真机；Safari 27.3 深色头像、iOS「照片」导入与动态播放、Android 品牌相册识别仍需真机复核。
+
+## 16. 里程碑海报匿名 API 限流降级、部署时快照刷新与本机缓存（2026-12-17 16:12 UTC+8）
+
+**问题**：海报页里程碑区域出现 `实时接口不可用（HTTP 403），已显示 GitHub API 真实快照：Stars 1 · Forks 0 · Watchers 0。快照读取于 2026-12-17 03:40（UTC+8），最近推送 2026-12-17 03:25（UTC+8）。` 这段文案，其中既有原始 HTTP 状态码，又把快照时间显示成数小时前的旧数据。
+
+**原因**：
+- 浏览器匿名请求 `https://api.github.com/repos/sysyqy/livephoto` 受每个 IP 每小时 60 次额度限制；用户出口 IP 触发限流时返回 403。403/429/5xx 并非仓库或快照数据错误，但 `poster.js` 把 `HTTP ${res.status}` 拼进状态栏，并固定写「实时接口不可用」。
+- `web/data/milestone.json` 是部署时随仓库提交的静态文件，`.github/workflows/deploy.yml` 只有 checkout、configure-pages、upload、deploy，没有在部署前刷新快照；因此仓库快照长期停在 2026-12-16T19:40:22Z，最近推送也停在 19:25:58Z，与 GitHub 当前的 `pushed_at=2026-12-17T08:02:59Z` 不一致。
+- 页面每次打开都直接请求匿名 API，没有本机缓存，重复刷新会加速消耗 60 次/小时额度；海报 Canvas 内也写着「实时接口当前不可用」，让正常降级看起来像故障。
+
+**处理方式**：
+- `web/js/poster.js`：实时请求成功时写入 `localStorage` 键 `livephoto-milestone-live-v1`（保存 `savedAt`、Stars、Forks、Watchers、格式化后的 `pushedAt`），有效期为 5 分钟；页面加载且未强制刷新时直接复用缓存，手动点「刷新数据」传入 `force=true` 重新请求。所有流程用 `try/finally` 恢复刷新按钮状态。
+- 实时失败后读取同源快照，状态栏改为中性的「已显示部署时保存的 GitHub 公开快照：Stars … · Forks … · Watchers …。快照读取于 …，最近推送 …。点「刷新数据」可重试实时接口。」，不再输出 `HTTP 403` 或「实时接口不可用」；即使两种来源都失败，也只显示中文失败说明并禁用里程碑下载，不显示任何数字。Canvas 标注改为「GitHub 公开快照」「部署时从 GitHub API 读取的真实数据」。
+- `.github/workflows/deploy.yml`：在 `actions/checkout@v7` 之后、`configure-pages`/`upload-pages-artifact` 之前新增 `Refresh GitHub milestone snapshot` 步骤，使用 `GH_TOKEN: ${{ github.token }}` 和 `REPOSITORY: ${{ github.repository }}` 执行 `gh api "repos/$REPOSITORY"`，用 Node 校验三个数值均为有限数字后写入 `web/data/milestone.json`（保留真实 `source`/`repository`/`fetchedAt`/`pushed_at`）。job 级权限保留 `contents: read`、`pages: write`、`id-token: write`；新增 `schedule: cron: '23 */6 * * *'`，每 6 小时自动部署刷新一次，同时保留 `workflow_dispatch`。没有手写任何统计数字。
+- `web/poster.html` 同步更新快照来源、刷新频率与 5 分钟本机缓存说明；更新 `web/data/milestone.json` 为 2026-12-17 16:11 UTC+8 从 GitHub API 读取的真实值（Stars 1 / Forks 0 / Watchers 0，`pushed_at=2026-12-17T08:02:59Z`）。
+- `web/sw.js` 的 `CACHE_VERSION` 升到 `livephoto-shell-v14-20261217`，`web/paper.html` 同步版本号；否则已安装 v13 Service Worker 的用户会继续拿缓存里的旧 `poster.js` 与旧 `milestone.json`，前端修复和快照刷新都不会生效。
+
+**验证结果**：
+- Playwright Edge headless 在本地 `http://127.0.0.1:8126/poster.html` 用 `page.route` 拦截三类路径：
+  1. GitHub API 403 + 本地真实快照：状态栏显示「已显示部署时保存的 GitHub 公开快照：Stars 1 · Forks 0 · Watchers 0。快照读取于 2026-12-17 16:11（UTC+8），最近推送 2026-12-17 16:02（UTC+8）」，不含 `403`、「不可用」「失败」，来源标注「GitHub 公开快照」，下载与刷新按钮可用，未写缓存。
+  2. GitHub API 200 返回测试值 Stars 7 / Forks 2 / Watchers 3：状态栏与来源为实时数据，下载可用；同一页面重载后命中「本机 5 分钟内缓存」，拦截计数 `apiCalls === 1`。
+  3. GitHub API 403 且快照请求 500：状态栏显示「读取失败：实时接口和部署快照都没有读取成功，未显示任何统计数字」，下载按钮禁用，刷新按钮可用。
+- `node --check web/js/poster.js` 通过；Python PyYAML 解析 workflow 得到 `push` / `schedule` / `workflow_dispatch` 三个触发与 5 个 step；用本地 `gh api` 返回演练快照脚本输出字段完整。
+- 限制：用户出口 IP 的匿名 GitHub API 额度由 GitHub 控制，页面仍会在首次打开或 5 分钟缓存过期后尝试实时接口；失败时显示的是最近一次成功部署所保存的真实快照（推送部署或每 6 小时定时部署成功时刷新；连续定时失败时会停留在更早的快照），并明确标注「GitHub 公开快照」，不是实时值。线上部署与定时 workflow 的实际结果需在推送后核对。

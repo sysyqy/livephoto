@@ -25,7 +25,7 @@
 - **可安装、可离线。** 提供 manifest、Service Worker 离线外壳、安装提示和版本更新条；首次转换下载约 31 MB 的 FFmpeg.wasm 引擎，之后从 Cache Storage 的 `livephoto-engine-v2` 读取，可在页脚「隐私说明」里清除。
 - **反馈与分享都是可选入口。** 转换成功后保存按钮附近有「分享这个工具」，优先调用系统分享，不支持时复制一句客观介绍加网站链接；页脚「反馈问题」打开 GitHub Bug Report 模板。不会强制登录、分享或赞赏。
 - **没有账号和后端。** 没有统计脚本、广告、第三方字体或脚本 CDN；不公开邮箱，不提供 mailto 入口；工具本身不收集也不发送使用数据。
-- **作者与素材页。** 首页在平台选择与上传框之间放唯一的作者赞赏区：真实头像 `assets/author-avatar.jpg`、`sysyqy`、个人主页 `https://sysyqy.github.io/` 和真实微信赞赏码 `assets/sponsor-wechat.png`；原理页与海报页页脚只保留精简导航，不再重复二维码。海报页提供作者信息面板，以及三张宣传海报和一张读取 GitHub 公开数据的里程碑海报，不编造统计数字。
+- **作者与素材页。** 首页在平台选择与上传框之间放唯一的作者赞赏区：真实头像 `assets/author-avatar.jpg`、`sysyqy`、个人主页 `https://sysyqy.github.io/` 和真实微信赞赏码 `assets/sponsor-wechat.png`；原理页与海报页页脚只保留精简导航，不再重复二维码。海报页提供作者信息面板，以及三张宣传海报和一张读取 GitHub 公开数据的里程碑海报；快照由部署流程自动刷新，不编造统计数字。
 
 ## 怎么用
 
@@ -73,7 +73,7 @@
 
 - 没有账号、后端、上传接口、统计脚本和广告；视频文件只在浏览器本地处理，不上传到转换服务器，只处理你主动选择的视频。
 - 视频全程停留在浏览器内存里，关闭页面即销毁，服务器上没有副本；页面仍会从本站加载静态资源、字体和转换引擎。
-- 主工具页只从本站加载自托管字体、静态资源和 FFmpeg 引擎，没有第三方字体或脚本 CDN；Cache Storage 只存静态外壳与引擎，不存用户视频、封面或结果。海报素材页的里程碑海报会优先请求 GitHub 公开仓库 API（Stars、Forks、Watchers），接口不可用时显示 `web/data/milestone.json` 里由 GitHub API 读取的真实快照，不携带用户数据。
+- 主工具页只从本站加载自托管字体、静态资源和 FFmpeg 引擎，没有第三方字体或脚本 CDN；Cache Storage 只存静态外壳与引擎，不存用户视频、封面或结果。海报素材页的里程碑海报会优先请求 GitHub 公开仓库 API（Stars、Forks、Watchers），同一浏览器 5 分钟内复用本机缓存；接口限流或不可达时显示 `web/data/milestone.json` 里由 GitHub API 读取的真实快照（每次部署与每 6 小时定时部署由 Actions 刷新），不携带用户数据。
 - iPhone 的系统分享由 Web Share API 交给操作系统，网页无法得知最终存到了哪里；分享面板显示文件不等于已经识别为实况照片。
 - 站点托管在 GitHub Pages，访问日志由 GitHub 按其常规规则记录；工具本身不接统计，不收集也不发送使用数据。
 - 无痕窗口或禁用缓存的浏览器可能不保存缓存，但转换仍可用。
@@ -88,7 +88,7 @@ cd livephoto/web
 python -m http.server 8000
 ```
 
-打开 <http://localhost:8000>。不要直接双击 `index.html`，ES module 和 Service Worker 在 `file://` 下不工作。修改页面文字后需要重新裁剪字体子集（`assets/fonts/*.woff2`），避免新字回退系统字体；海报页的 Canvas 文字也依赖同一套字体子集。发布通过 `.github/workflows/deploy.yml` 把 `web/` 部署到 GitHub Pages。`web/data/milestone.json` 是 GitHub API 的真实快照，需更新时用 `gh api repos/sysyqy/livephoto` 的最新返回重新生成 `stargazers_count`、`forks_count`、`subscribers_count`、`pushed_at` 与 `fetchedAt`，不要手写数字。
+打开 <http://localhost:8000>。不要直接双击 `index.html`，ES module 和 Service Worker 在 `file://` 下不工作。修改页面文字后需要重新裁剪字体子集（`assets/fonts/*.woff2`），避免新字回退系统字体；海报页的 Canvas 文字也依赖同一套字体子集。发布通过 `.github/workflows/deploy.yml` 把 `web/` 部署到 GitHub Pages；部署 workflow 会在上传 Pages 产物前用内置 `GITHUB_TOKEN` 调用 GitHub API 重新生成 `web/data/milestone.json`（包含 `stargazers_count`、`forks_count`、`subscribers_count`、`pushed_at` 与 `fetchedAt`），推送与每 6 小时定时部署都会刷新。本地开发需手动更新时用 `gh api repos/sysyqy/livephoto` 的真实返回生成，不要手写数字。
 
 ## 目录
 
@@ -124,7 +124,7 @@ web/
     author-avatar.jpg      作者公开头像（GitHub 头像 240×240）
     fonts/                 四款自托管字体的 woff2 子集与 fonts.css
   data/
-    milestone.json         GitHub API 读取的真实仓库数据快照（接口不可用时回退）
+    milestone.json         GitHub API 读取的真实仓库数据快照（部署与定时部署时刷新，接口限流/不可达时回退）
   vendor/ffmpeg/           ffmpeg.wasm 单线程引擎
 docs/
   assets/livephoto-flow.gif 实际页面流程 GIF（README 使用）
