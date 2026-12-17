@@ -146,7 +146,11 @@
       <p id="errorText" class="error-text"></p>
       <p id="errorTip" class="error-tip" hidden></p>
       <button class="btn primary" type="button" id="btnErrorBack">换一个视频</button>
-      <p class="error-feedback"><a class="link-btn" id="btnErrorFeedback" href="https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml" target="_blank" rel="noopener">反馈这个问题</a></p>
+      <p class="error-feedback">
+        <span class="error-code" id="errorCode"></span>
+        <a class="link-btn" id="btnErrorFeedback" href="https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml" target="_blank" rel="noopener">反馈这个问题</a>
+        <button class="link-btn" type="button" id="btnCopyDiag">复制诊断信息</button>
+      </p>
     </div>
 
     <!-- 2. 确认片段与封面 -->
@@ -198,6 +202,11 @@
           <button class="btn primary small" type="button" id="btnRetry">重试</button>
           <button class="btn ghost small" type="button" id="btnBackTrim">回去调整</button>
         </div>
+        <p class="error-feedback">
+          <span class="error-code" id="convErrorCode"></span>
+          <a class="link-btn" id="btnConvFeedback" href="https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml" target="_blank" rel="noopener">反馈这个问题</a>
+          <button class="link-btn" type="button" id="btnConvDiag">复制诊断信息</button>
+        </p>
       </div>
       <p class="conv-note">转换在本机完成，期间请不要关闭页面。转换中不能取消，完成后才能换文件。</p>
     </div>
@@ -287,6 +296,10 @@
       </div>
       <ol class="batch-list" id="batchList"></ol>
       <p class="batch-note" id="batchNote"></p>
+      <p class="error-feedback" id="batchFail" hidden>
+        <span class="error-code" id="batchFailCode"></span>
+        <button class="link-btn" type="button" id="btnBatchDiag">复制诊断信息</button>
+      </p>
       <div id="batchSponsorSlot"></div>
     </div>
 

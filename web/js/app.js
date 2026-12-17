@@ -2,12 +2,18 @@ import { analyzeSource, parseIso6709, targetSupport } from './mp4.js';
 import { VideoProbe, probeWindow, ffmpegThumbs } from './cover.js';
 import { convert, resolveClip, resolveCaptureTime } from './pipeline.js';
 import { getFFmpeg, exec, readBinary, safeDelete, engineCacheInfo, clearEngineCache } from './ffmpeg.js';
-import { initShare } from './share.js';
+import { initShare, copyText } from './share.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 const FEEDBACK_URL = 'https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml';
+const APP_VERSION = 'v20';
+const ERR = {
+  EMPTY: 'E101', TOO_LARGE: 'E102', RUNTIME: 'E103', READ: 'E104', PARSE: 'E105',
+  WEBM: 'E106', NOT_MP4: 'E107', NO_DURATION: 'E108', UNSUPPORTED: 'E109',
+  CONVERT: 'E201', BATCH: 'E202',
+};
 
 const el = {
   workbench: $('#workbench'),
@@ -92,6 +98,14 @@ const el = {
   btnClearEngine: $('#btnClearEngine'),
   btnShare: $('#btnShare'),
   btnErrorFeedback: $('#btnErrorFeedback'),
+  errorCode: $('#errorCode'),
+  btnCopyDiag: $('#btnCopyDiag'),
+  convErrorCode: $('#convErrorCode'),
+  btnConvFeedback: $('#btnConvFeedback'),
+  btnConvDiag: $('#btnConvDiag'),
+  batchFail: $('#batchFail'),
+  batchFailCode: $('#batchFailCode'),
+  btnBatchDiag: $('#btnBatchDiag'),
   btnShareResult: $('#btnShareResult'),
   saveHint: $('#saveHint'),
   privacyDialog: $('#privacyDialog'),
@@ -169,6 +183,63 @@ function recordSourceDiagnostics(info, file) {
     fileSize: file ? file.size : null,
   };
   if (DIAG_ENABLED) { try { console.debug('[LivePhoto] source', diagnostics.source); } catch { /* ignore */ } }
+}
+
+let lastError = null;
+let diagToastTimer = 0;
+
+function batchErrorCode(msg) {
+  if (/文件是空的/.test(msg)) return ERR.EMPTY;
+  if (/超过 2 GB/.test(msg)) return ERR.TOO_LARGE;
+  if (/读不到文件内容/.test(msg)) return ERR.READ;
+  if (/解析失败/.test(msg)) return ERR.PARSE;
+  if (/WebM|MKV/.test(msg)) return ERR.WEBM;
+  if (/不是 MP4/.test(msg)) return ERR.NOT_MP4;
+  if (/读不出时长/.test(msg)) return ERR.NO_DURATION;
+  if (/不支持的编码|装不进/.test(msg)) return ERR.UNSUPPORTED;
+  return ERR.BATCH;
+}
+
+// 诊断信息只带错误码、文件类型与大小、视频参数和浏览器环境，不带文件名、路径和文件内容。
+function buildDiagnostics() {
+  const f = (lastError && lastError.file) || state.file || state.pendingFile || null;
+  const src = diagnostics.source;
+  let tz = '未知';
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '未知'; } catch { /* ignore */ }
+  const ext = f && f.name && f.name.includes('.')
+    ? `.${f.name.split('.').pop().toLowerCase().slice(0, 8)}`
+    : '无扩展名';
+  const sw = ('serviceWorker' in navigator && navigator.serviceWorker.controller) ? '已接管' : '未接管';
+  const lines = ['LivePhoto 诊断信息'];
+  lines.push(`错误码：${lastError ? `${lastError.code} ${lastError.title}` : '无（当前没有报错）'}`);
+  if (lastError && lastError.detail) lines.push(`错误详情：${lastError.detail}`);
+  if (lastError && lastError.stage) lines.push(`阶段：${lastError.stage}`);
+  lines.push(`时间：${new Date().toLocaleString('zh-CN', { hour12: false })}（${tz}）`);
+  lines.push(`页面：${location.href}`);
+  lines.push(`应用版本：${APP_VERSION}`);
+  lines.push(`目标格式：${state.target === 'android' ? 'Android 动态照片' : 'Apple 实况照片'}`);
+  if (f) lines.push(`文件：类型 ${f.type || '未知'}，扩展名 ${ext}，大小 ${(f.size / 1048576).toFixed(1)} MB`);
+  if (src) {
+    lines.push(`视频：${src.videoCodec || '未知'} ${src.width || '?'}×${src.height || '?'}，时长 ${src.duration ? src.duration.toFixed(2) : '?'} 秒，容器 ${src.container || '未知'}${src.audioCodec ? `，音频 ${src.audioCodec}` : ''}`);
+  }
+  lines.push(`浏览器：${navigator.userAgent}`);
+  lines.push(`在线：${navigator.onLine ? '是' : '否'}；Service Worker：${sw}；引擎缓存：${engineCached ? '已缓存' : '未缓存'}`);
+  const errs = diagnostics.errors.slice(-6);
+  if (errs.length) {
+    lines.push('最近错误：');
+    for (const e of errs) lines.push(`  ${e.at} ${e.code || '-'} ${e.stage} ${e.error}`);
+  }
+  lines.push('（诊断信息不含文件名、路径和文件内容）');
+  return lines.join('\n');
+}
+
+async function copyDiagnostics() {
+  const ok = await copyText(buildDiagnostics());
+  if (!el.toast) return;
+  el.toast.textContent = ok ? '诊断信息已复制，粘贴到反馈里就行' : '复制失败，请手动截图';
+  el.toast.classList.add('show');
+  clearTimeout(diagToastTimer);
+  diagToastTimer = setTimeout(() => el.toast.classList.remove('show'), 2600);
 }
 
 function recordConversionDiagnostics(res) {
@@ -340,19 +411,20 @@ async function handleFile(file) {
   cleanupFile();
   hideSponsorSheet();
   showStage('analyzing');
+  state.pendingFile = file;
   el.analyzingTitle.textContent = '正在读取视频';
   el.analyzingSub.textContent = '马上就好';
 
-  if (file.size === 0) return showError('文件是空的', '这个文件没有任何数据，可能没传完整。', '重新选一个完整的视频。');
-  if (file.size > 2 * 1024 * 1024 * 1024) return showError('文件超过 2 GB', '浏览器内存装不下这么大的文件，转换会失败。', '先用相册或剪辑软件裁短一点再拖进来。');
+  if (file.size === 0) return showError('文件是空的', '这个文件没有任何数据，可能没传完整。', '重新选一个完整的视频。', ERR.EMPTY);
+  if (file.size > 2 * 1024 * 1024 * 1024) return showError('文件超过 2 GB', '浏览器内存装不下这么大的文件，转换会失败。', '先用相册或剪辑软件裁短一点再拖进来。', ERR.TOO_LARGE);
   const runtimeIssue = browserRuntimeIssue();
-  if (runtimeIssue) return showError('当前浏览器跑不动转换引擎', runtimeIssue, '换用最新版 Chrome、Edge、Safari 或 Firefox；微信 / 抖音内置浏览器请点右上角菜单选「在浏览器打开」。');
+  if (runtimeIssue) return showError('当前浏览器跑不动转换引擎', runtimeIssue, '换用最新版 Chrome、Edge、Safari 或 Firefox；微信 / 抖音内置浏览器请点右上角菜单选「在浏览器打开」。', ERR.RUNTIME);
 
   let bytes;
   try {
     bytes = new Uint8Array(await file.arrayBuffer());
   } catch (e) {
-    return showError('读取文件失败', '浏览器没拿到文件内容。', '如果是 iCloud 里的视频，先在文件 App 里下载到本机再试。');
+    return showError('读取文件失败', '浏览器没拿到文件内容。', '如果是 iCloud 里的视频，先在文件 App 里下载到本机再试。', ERR.READ);
   }
 
   const head = bytes.subarray(0, 4);
@@ -361,18 +433,18 @@ async function handleFile(file) {
   try {
     info = analyzeSource(bytes);
   } catch (e) {
-    return showError('解析视频失败', `这个文件的内部结构读不出来：${e.message || e}`, '试试别的 MP4 / MOV 文件。');
+    return showError('解析视频失败', `这个文件的内部结构读不出来：${e.message || e}`, '试试别的 MP4 / MOV 文件。', ERR.PARSE);
   }
   bytes = null;
 
   if (!info.ok) {
     if (ebml) {
-      return showError('这是 WebM / MKV 文件，不是 MP4 / MOV', '实况照片要的 QuickTime 容器只有 MP4 / MOV（ISO BMFF）这一种，WebM 的 VP9、AV1 编码装不进去。', '要转的话，先在剪辑软件里按原分辨率导出成 H.264 或 HEVC 的 MP4——那一步会重新编码，这里不替你做转码，因为转完码流就变了，不再是原码流。');
+      return showError('这是 WebM / MKV 文件，不是 MP4 / MOV', '实况照片要的 QuickTime 容器只有 MP4 / MOV（ISO BMFF）这一种，WebM 的 VP9、AV1 编码装不进去。', '要转的话，先在剪辑软件里按原分辨率导出成 H.264 或 HEVC 的 MP4——那一步会重新编码，这里不替你做转码，因为转完码流就变了，不再是原码流。', ERR.WEBM);
     }
-    return showError('这不是 MP4 / MOV 文件', '文件开头不是 ISO BMFF（ftyp/moov）结构，读不出视频轨。', '支持手机拍的 .mov、.mp4 和常见剪辑软件导出的 MP4。');
+    return showError('这不是 MP4 / MOV 文件', '文件开头不是 ISO BMFF（ftyp/moov）结构，读不出视频轨。', '支持手机拍的 .mov、.mp4 和常见剪辑软件导出的 MP4。', ERR.NOT_MP4);
   }
   if (!(info.duration > 0.2)) {
-    return showError('读不出视频时长', '文件里没有找到有效的视频轨或时长信息。', '换一个能正常播放的视频再试。');
+    return showError('读不出视频时长', '文件里没有找到有效的视频轨或时长信息。', '换一个能正常播放的视频再试。', ERR.NO_DURATION);
   }
   const currentSupport = targetSupport(info, state.target);
   if (!currentSupport.ok) {
@@ -380,7 +452,7 @@ async function handleFile(file) {
     const alt = targetSupport(info, other).ok;
     return showError('这个视频装不进当前输出格式', currentSupport.reason || '不支持的编码。', alt
       ? `当前选的是 ${state.target === 'android' ? 'Android 动态照片' : 'Apple 实况照片'}，这个视频可以改用 ${other === 'android' ? 'Android 动态照片' : 'Apple 实况照片'}，切换输出格式后再选它。`
-      : 'Apple 实况照片与 Android 动态照片都要求 H.264 / HEVC 视频轨。可以用剪辑软件先导出成 H.264 / HEVC 的 MP4——那一步会重新编码，这里不替你转码。');
+      : 'Apple 实况照片与 Android 动态照片都要求 H.264 / HEVC 视频轨。可以用剪辑软件先导出成 H.264 / HEVC 的 MP4——那一步会重新编码，这里不替你转码。', ERR.UNSUPPORTED);
   }
 
   state.file = file;
@@ -401,13 +473,17 @@ async function handleFile(file) {
   enterTrim();
 }
 
-function showError(title, text, tip) {
+function showError(title, text, tip, code) {
+  const errCode = code || ERR.BATCH;
   el.errorTitle.textContent = title;
   el.errorText.textContent = text;
   el.errorTip.textContent = tip || '';
   el.errorTip.hidden = !tip;
-  // 反馈链接只带错误标题，不带文件名、路径或日志
-  if (el.btnErrorFeedback) el.btnErrorFeedback.href = `${FEEDBACK_URL}&title=${encodeURIComponent(`[Bug] ${title}`)}`;
+  lastError = { code: errCode, title, detail: text, stage: '读取视频', at: new Date().toISOString(), file: state.pendingFile || null };
+  capPush(diagnostics.errors, { at: lastError.at, stage: 'pick', code: errCode, error: `${title}｜${text}` });
+  if (el.errorCode) el.errorCode.textContent = `错误码 ${errCode}`;
+  // 反馈链接只带错误码和错误标题，不带文件名、路径或日志
+  if (el.btnErrorFeedback) el.btnErrorFeedback.href = `${FEEDBACK_URL}&title=${encodeURIComponent(`[Bug] ${errCode} ${title}`)}`;
   showStage('error');
 }
 
@@ -806,7 +882,12 @@ async function startConvert() {
     state.converting = false;
     el.btnConvert.disabled = false;
     el.convError.hidden = false;
-    el.convErrorText.textContent = `转换失败：${e && e.message ? e.message : e}`;
+    const convMsg = e && e.message ? e.message : String(e);
+    el.convErrorText.textContent = `转换失败：${convMsg}`;
+    lastError = { code: ERR.CONVERT, title: '转换失败', detail: convMsg, stage: '转换', at: new Date().toISOString(), file: state.file || null };
+    capPush(diagnostics.errors, { at: lastError.at, stage: 'convert', code: ERR.CONVERT, error: convMsg });
+    if (el.convErrorCode) el.convErrorCode.textContent = `错误码 ${ERR.CONVERT}`;
+    if (el.btnConvFeedback) el.btnConvFeedback.href = `${FEEDBACK_URL}&title=${encodeURIComponent(`[Bug] ${ERR.CONVERT} 转换失败`)}`;
     const tip = explainConvertError(e);
     if (el.convErrorTip) {
       el.convErrorTip.textContent = tip;
@@ -934,6 +1015,7 @@ async function convertOneForBatch(it, token) {
 async function runBatch(items, token) {
   let okCount = 0;
   let failCount = 0;
+  const failCodes = new Set();
   for (let i = 0; i < items.length; i++) {
     if (token !== state.batchToken) return;
     const it = items[i];
@@ -972,7 +1054,11 @@ async function runBatch(items, token) {
       it.li.classList.add('failed');
       it.spin.hidden = true;
       const msg = e && e.message ? e.message : String(e);
-      it.statusEl.textContent = msg === 'cancelled' ? '已跳过' : `没转成：${msg}`;
+      const code = batchErrorCode(msg);
+      failCodes.add(code);
+      capPush(diagnostics.errors, { at: new Date().toISOString(), stage: 'batch', code, error: msg });
+      lastError = { code, title: '批量转换没转成', detail: msg, stage: '批量转换', at: new Date().toISOString(), file: it.file || null };
+      it.statusEl.textContent = msg === 'cancelled' ? '已跳过' : `${code} · 没转成：${msg}`;
     }
   }
   if (token === state.batchToken) {
@@ -985,6 +1071,10 @@ async function runBatch(items, token) {
     el.bMeta.textContent = failCount
       ? `${okCount} 个转好了，${failCount} 个没成功。点右边的「下载」保存 ${saveHint}。`
       : `都转好了。点右边的「下载」保存 ${saveHint}。`;
+    if (el.batchFail) {
+      el.batchFail.hidden = failCount === 0;
+      if (failCount && el.batchFailCode) el.batchFailCode.textContent = `错误码 ${[...failCodes].join('、')}`;
+    }
     if (okCount > 0) maybeShowSponsorSheet('batch');
   }
 }
@@ -2046,6 +2136,9 @@ initTarget();
 initPWA();
 initShare(el.btnShare, el.toast);
 initShare(el.btnShareResult, el.toast);
+for (const b of [el.btnCopyDiag, el.btnConvDiag, el.btnBatchDiag]) {
+  if (b) b.addEventListener('click', copyDiagnostics);
+}
 bootLocation();
 refreshEngineCacheUI();
 document.documentElement.classList.add('ready');
