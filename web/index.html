@@ -82,7 +82,7 @@
 
 <main>
   <section class="hero">
-    <h1>视频转<span class="hero-em">实况照片</span></h1>
+    <h1>视频转<span class="hero-em">实况照片<svg class="hero-curve" viewBox="0 0 300 26" aria-hidden="true" focusable="false"><defs><linearGradient id="heroCurveGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="0"><stop offset="0" class="hero-curve-a"/><stop offset="1" class="hero-curve-b"/></linearGradient></defs><path class="hero-curve-path" pathLength="1" d="M4 15 C 44 5, 78 5, 112 13 S 190 22, 226 13 S 272 6, 296 9"/></svg></span></h1>
   </section>
 
   <section class="workbench" id="workbench" data-stage="pick" aria-live="polite">
@@ -238,7 +238,10 @@
           <div class="save-panel" id="savePanel">
             <button class="btn primary big" type="button" id="btnSavePrimary">保存到手机</button>
             <button class="btn ghost" type="button" id="btnSaveFallback" hidden>直接下载 .pvt.zip</button>
-            <button class="link-btn result-share" type="button" id="btnShareResult">分享这个工具</button>
+            <div class="save-links">
+              <button class="link-btn result-share" type="button" id="btnSavePair" hidden>试试直接存相册</button>
+              <button class="link-btn result-share" type="button" id="btnShareResult">分享这个工具</button>
+            </div>
             <p class="save-status" id="saveStatus" role="status" hidden></p>
           </div>
           <div id="resultSponsorSlot">
@@ -326,6 +329,29 @@
   </div>
 </dialog>
 
+<dialog class="qr-dialog info-dialog" id="privacyDialog" aria-labelledby="privacyDialogTitle">
+  <div class="qr-dialog-inner info-dialog-inner">
+    <button class="qr-close" id="privacyDialogClose" type="button" aria-label="关闭隐私说明">×</button>
+    <h2 id="privacyDialogTitle">隐私说明</h2>
+    <div class="info-dialog-body">
+      <p>视频文件只在浏览器本地处理，不上传转换服务器；封面、EXIF、GPS 和转换结果也只在本机内存里处理，关掉页面即销毁。网站没有账号、广告或第三方统计脚本。</p>
+      <p>首次转换会从本站下载约 31 MB 处理引擎并缓存到本机；海报素材页会读取 GitHub 公开仓库数据。站点托管在 GitHub Pages，访问日志由 GitHub 按其常规规则记录。</p>
+      <div class="install-box">
+        <p id="installInApp" class="install-warn" hidden></p>
+        <p id="installHint"></p>
+        <button class="btn ghost small" type="button" id="btnInstall" hidden>安装应用</button>
+      </div>
+      <div class="cache-row">
+        <div>
+          <p class="cache-title">本地处理引擎</p>
+          <p class="cache-state" id="engineCacheState">正在检查本地缓存…</p>
+        </div>
+        <button class="btn ghost small" type="button" id="btnClearEngine" hidden>清除引擎缓存</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
 <footer class="footer">
   <div class="footer-inner">
     <nav class="footer-links" aria-label="页脚链接">
@@ -333,31 +359,11 @@
       <span>·</span>
       <a href="paper.html">转换原理</a>
       <span>·</span>
-      <a href="#privacy">隐私说明</a>
+      <button class="link-btn" type="button" data-open-privacy>隐私说明</button>
       <span>·</span>
       <a href="https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml" target="_blank" rel="noopener">反馈问题</a>
     </nav>
     <p class="footer-legal">© 2026 sysyqy</p>
-
-    <details class="fold footer-fold" id="privacy">
-      <summary>隐私说明</summary>
-      <div class="fold-body">
-        <p>视频文件只在浏览器本地处理，不上传转换服务器；封面、EXIF、GPS 和转换结果也只在本机内存里处理，关掉页面即销毁。网站没有账号、广告或第三方统计脚本。</p>
-        <p>首次转换会从本站下载约 31 MB 处理引擎并缓存到本机；海报素材页会读取 GitHub 公开仓库数据。站点托管在 GitHub Pages，访问日志由 GitHub 按其常规规则记录。</p>
-        <div class="install-box">
-          <p id="installInApp" class="install-warn" hidden></p>
-          <p id="installHint"></p>
-          <button class="btn ghost small" type="button" id="btnInstall" hidden>安装应用</button>
-        </div>
-        <div class="cache-row">
-          <div>
-            <p class="cache-title">本地处理引擎</p>
-            <p class="cache-state" id="engineCacheState">正在检查本地缓存…</p>
-          </div>
-          <button class="btn ghost small" type="button" id="btnClearEngine" hidden>清除引擎缓存</button>
-        </div>
-      </div>
-    </details>
   </div>
 </footer>
 

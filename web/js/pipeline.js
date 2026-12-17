@@ -353,7 +353,7 @@ export async function convert({ file, analysis, keyStart, length, coverTime, pro
 
     if (!isAndroid) {
       // 6. Apple 打包：.pvt 目录（同名 JPG + MOV + metadata.plist）再套 ZIP。
-      // 只有以 .pvt 包整体导入，照片 App 才会把它认成一张实况照片；JPG 和 MOV 分开存只会得到一张图 + 一段视频。
+      // 默认以 .pvt 包整体导入；封面 JPG 与 MOV 分开交给系统时是否被相册配成实况照片，没有真机验证。
       report('zip', '打包实况照片（.pvt.zip）', 0.9);
       const zipBytes = pvtZip(baseName, jpgBytes, movBytes, now);
       report('done', '完成', 1);

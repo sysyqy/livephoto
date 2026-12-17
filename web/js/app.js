@@ -98,6 +98,9 @@ const el = {
   btnClearEngine: $('#btnClearEngine'),
   btnShare: $('#btnShare'),
   btnShareResult: $('#btnShareResult'),
+  btnSavePair: $('#btnSavePair'),
+  privacyDialog: $('#privacyDialog'),
+  privacyDialogClose: $('#privacyDialogClose'),
   convErrorTip: $('#convErrorTip'),
   toast: $('#toast'),
 };
@@ -327,7 +330,7 @@ function explainConvertError(e) {
     return '设备内存不够。换一个更短或更小的视频，或关掉其他标签页后再试。';
   }
   if (/QuotaExceeded|storage|配额/i.test(msg)) {
-    return '浏览器存储空间不足。可以在下方「隐私与设置」里清除引擎缓存后再试。';
+    return '浏览器存储空间不足。可以在页脚「隐私说明」里清除引擎缓存后再试。';
   }
   if (/NotReadable|EncodingError|decode/i.test(msg)) {
     return '浏览器解码这个视频时出错。先确认它能在本机播放器里正常播放，或换一个 H.264 / HEVC 的 MP4 再试。';
@@ -1189,11 +1192,11 @@ function guideHtml(target, device, res) {
     if (device === 'ios') {
       return `<h3>iPhone / iPad 保存步骤</h3>
 <ol class="save-steps">
-<li><span class="step-n num">1</span><span>点上方「保存实况照片包（.pvt.zip）」，在系统分享面板选「存储到文件」，把 <code>${esc(res.zipName)}</code> 存进「文件」App（没有弹出分享面板时用「直接下载 .pvt.zip」）。</span></li>
-<li><span class="step-n num">2</span><span>打开「文件」App →「下载项」，点一下 ZIP 解压出 <code>.pvt</code> 实况照片包（内有同名 JPG、MOV 和 <code>metadata.plist</code>）。</span></li>
-<li><span class="step-n num">3</span><span>点开 <code>.pvt</code> 实况照片预览，点顶部名称 / 更多菜单选「存储到照片」；若只显示为文件夹，长按共享尝试「存储到照片」，不同 iOS 版本入口不一样，系统不识别时把 ZIP 传到 Mac 用「照片」导入。</span></li>
+<li><span class="step-n num">1</span><span>点「保存实况照片包」，在分享面板选「存储到文件」。</span></li>
+<li><span class="step-n num">2</span><span>打开「文件」→「下载项」，点一下 ZIP 解压。</span></li>
+<li><span class="step-n num">3</span><span>点开解压出来的实况照片，点顶部名称，选「存储到照片」。</span></li>
 </ol>
-<p class="save-note">网页不能直接调用 iOS 相册接口写入照片，所以 iPhone 仍要经 <code>.pvt.zip</code> 中转；分享面板只负责把文件交给系统，导入入口和效果按你的 iOS 版本为准。</p>`;
+<p class="save-note">网页不能直接写 iPhone 相册，所以要经「文件」中转；看不到「存储到照片」时，把 ZIP 传到 Mac 用「照片」导入。</p>`;
     }
     if (device === 'android') {
       return `<h3>Android 设备说明</h3>
@@ -1254,14 +1257,14 @@ async function handleAppleShare(r) {
   try { canShare = !!(navigator.canShare && navigator.share && navigator.canShare(data)); } catch { canShare = false; }
   if (!canShare) {
     downloadBlob(r.zipBytes, r.zipName, 'application/zip');
-    setSaveStatus('当前浏览器不支持把文件交给系统分享面板，已改为下载 .pvt.zip。在「文件」App 的「下载项」里找到它，再按下面步骤处理。', 'ok');
+    setSaveStatus('当前浏览器打不开分享面板，已改为下载 .pvt.zip，按下面 3 步导入。', 'ok');
     return;
   }
   resultShareBusy = true;
   if (el.btnSavePrimary) el.btnSavePrimary.disabled = true;
   try {
     await navigator.share(data);
-    setSaveStatus('已打开系统分享面板。选「存储到文件」存下 .pvt.zip，再按下面步骤导入「照片」；网页无法确认是否已存进相册。', 'ok');
+    setSaveStatus('已打开分享面板。选「存储到文件」存下 .pvt.zip，再按下面 3 步导入「照片」。', 'ok');
   } catch (e) {
     if (e && e.name === 'AbortError') {
       setSaveStatus('已取消分享，文件还在结果页，可以再点一次或下载到本机。', 'muted');
@@ -1272,6 +1275,44 @@ async function handleAppleShare(r) {
   } finally {
     resultShareBusy = false;
     if (el.btnSavePrimary) el.btnSavePrimary.disabled = false;
+    recheckSponsorSheet();
+  }
+}
+
+// 实验路径：把封面 JPG 和 MOV 两项一起交给系统分享面板，iOS 会给出「存储 2 个项目」。
+// 照片 App 是否把两项配成一张实况照片没有真机验证，所以不作为主路径；不支持或失败时回退到 .pvt.zip。
+async function handleApplePairShare(r) {
+  if (resultShareBusy) return;
+  const data = {
+    files: [
+      new File([r.jpgBytes], `${r.baseName}.JPG`, { type: 'image/jpeg' }),
+      new File([r.movBytes], `${r.baseName}.MOV`, { type: 'video/quicktime' }),
+    ],
+  };
+  let canShare = false;
+  try { canShare = !!(navigator.canShare && navigator.share && navigator.canShare(data)); } catch { canShare = false; }
+  if (!canShare) {
+    downloadBlob(r.zipBytes, r.zipName, 'application/zip');
+    setSaveStatus('当前浏览器不能把两个文件一起交给系统，已改为下载 .pvt.zip，按下面 3 步导入。', 'warn');
+    return;
+  }
+  resultShareBusy = true;
+  if (el.btnSavePair) el.btnSavePair.disabled = true;
+  // 提示要在 share() 之前同步写好：分享面板打开后页面进入后台，回来时已经来不及
+  setSaveStatus('在分享面板里选「存储 2 个项目」，封面和视频会一起存进相册。', 'ok');
+  try {
+    await navigator.share(data);
+    setSaveStatus('已交给系统。相册里如果是一张照片加一段视频、不是实况照片，删掉它们，用「保存实况照片包」再存一次。', 'ok');
+  } catch (e) {
+    if (e && e.name === 'AbortError') {
+      setSaveStatus('已取消，文件还在结果页。', 'muted');
+      return;
+    }
+    setSaveStatus('系统分享没完成，已改为下载 .pvt.zip。', 'warn');
+    downloadBlob(r.zipBytes, r.zipName, 'application/zip');
+  } finally {
+    resultShareBusy = false;
+    if (el.btnSavePair) el.btnSavePair.disabled = false;
     recheckSponsorSheet();
   }
 }
@@ -1444,6 +1485,7 @@ function showResult(res) {
   if (res.target === 'android') {
     el.btnSavePrimary.textContent = '保存动态照片';
     el.btnSaveFallback.hidden = true;
+    if (el.btnSavePair) el.btnSavePair.hidden = true;
     el.rSub.textContent = failed
       ? `有 ${failed} 项自检没通过，先展开下面的明细看看再决定要不要存。`
       : `文件 ${res.androidName}，${humanBytes(res.motionBytes.length)}。下载后按下面 Android 步骤用相册打开；不同品牌支持有差异，属实验支持。`;
@@ -1452,10 +1494,12 @@ function showResult(res) {
     el.btnSavePrimary.textContent = ios ? '保存实况照片包（.pvt.zip）' : '下载实况照片（.pvt.zip）';
     el.btnSaveFallback.textContent = '直接下载 .pvt.zip';
     el.btnSaveFallback.hidden = !ios;
+    // 两项直存只在 iPhone 上有意义；自检没通过时不给出，避免用户存进一张坏图
+    if (el.btnSavePair) el.btnSavePair.hidden = !(ios && !failed);
     if (failed) {
       el.rSub.textContent = `有 ${failed} 项自检没通过，先展开下面的明细看看再决定要不要存。`;
     } else if (ios) {
-      el.rSub.textContent = `文件 ${res.zipName}，${humanBytes(res.zipBytes.length)}。点「保存实况照片包（.pvt.zip）」把 .pvt.zip 交给系统存进「文件」，再按下面 3 步导入「照片」；网页不能直接写相册。`;
+      el.rSub.textContent = `文件 ${res.zipName}，${humanBytes(res.zipBytes.length)}。先存进「文件」，再按页面下方的 3 步导入「照片」。`;
     } else if (android) {
       el.rSub.textContent = `文件 ${res.zipName}，${humanBytes(res.zipBytes.length)}。当前是 Android 设备，Apple 实况照片不能在 Android 相册原生识别；可在电脑上导入或切到 Android 动态照片重新转换。`;
     } else {
@@ -1675,7 +1719,7 @@ function maybeShowSponsorSheet() {
 function recheckSponsorSheet() {
   if (!el.sponsorSheet || !sponsorPending || sponsorSeen()) return;
   if (!sponsorStageReady()) { sponsorPending = false; clearSponsorTimer(); return; }
-  if (document.hidden || resultShareBusy || (el.qrDialog && el.qrDialog.open)) return;
+  if (document.hidden || resultShareBusy || (el.qrDialog && el.qrDialog.open) || (el.privacyDialog && el.privacyDialog.open)) return;
   scheduleSponsorAuto(0);
 }
 
@@ -1752,6 +1796,47 @@ function initSponsor() {
     img.addEventListener('error', markBroken);
     if (img.complete && img.naturalWidth === 0) markBroken();
   });
+}
+
+// ---------- 隐私说明弹窗 ----------
+
+function restorePrivacyFocus() {
+  const dialog = el.privacyDialog;
+  const back = dialog && dialog._returnFocus;
+  if (dialog) dialog._returnFocus = null;
+  if (back && typeof back.focus === 'function') back.focus();
+}
+
+function openPrivacyDialog(trigger) {
+  const dialog = el.privacyDialog;
+  if (!dialog) return;
+  if (typeof dialog.showModal === 'function') {
+    if (!dialog.open) dialog.showModal();
+  } else {
+    dialog.setAttribute('open', '');
+  }
+  dialog._returnFocus = trigger || null;
+  el.privacyDialogClose?.focus();
+}
+
+function closePrivacyDialog() {
+  const dialog = el.privacyDialog;
+  if (!dialog) return;
+  if (typeof dialog.close === 'function' && dialog.open) dialog.close();
+  else dialog.removeAttribute('open');
+  restorePrivacyFocus();
+}
+
+function initPrivacy() {
+  const dialog = el.privacyDialog;
+  if (!dialog) return;
+  $$('[data-open-privacy]').forEach((b) => b.addEventListener('click', (e) => {
+    e.preventDefault();
+    openPrivacyDialog(b);
+  }));
+  el.privacyDialogClose?.addEventListener('click', closePrivacyDialog);
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) closePrivacyDialog(); });
+  dialog.addEventListener('close', restorePrivacyFocus);
 }
 
 // ---------- 事件绑定 ----------
@@ -1873,7 +1958,13 @@ el.btnSaveFallback?.addEventListener('click', () => {
   if (!r || r.target !== 'apple') return;
   clearAutoDownloadTimer();
   downloadBlob(r.zipBytes, r.zipName, 'application/zip');
-  setSaveStatus('已开始下载 .pvt.zip。到「文件」App 的「下载项」里找到它，再按下面步骤处理。', 'ok');
+  setSaveStatus('已开始下载 .pvt.zip，按下面 3 步导入。', 'ok');
+});
+el.btnSavePair?.addEventListener('click', () => {
+  const r = state.result;
+  if (!r || r.target !== 'apple') return;
+  clearAutoDownloadTimer();
+  handleApplePairShare(r);
 });
 el.btnZip?.addEventListener('click', () => {
   const r = state.result;
@@ -1944,12 +2035,18 @@ function bootLocation() {
         try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ }
         requestAnimationFrame(() => openFoldAnchor('#' + to, false));
         opened = true;
+      } else if (to === 'privacy') {
+        try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ }
+        openPrivacyDialog(null);
+        opened = true;
       }
     }
   } catch { /* ignore */ }
-  // 旧链接留下的 #howto / #privacy 等地址直接清掉，不自动往下滚
+  // 旧链接留下的 #howto / #privacy 等地址直接清掉，不自动往下滚；#privacy 改成打开弹窗
   if (location.hash) {
+    const wantPrivacy = location.hash === '#privacy';
     try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
+    if (wantPrivacy) openPrivacyDialog(null);
   }
   if (!opened) {
     requestAnimationFrame(() => {
@@ -2082,6 +2179,7 @@ function initPWA() {
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 initFolds();
 initSponsor();
+initPrivacy();
 initGuides();
 initTarget();
 initPWA();

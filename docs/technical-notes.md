@@ -345,3 +345,24 @@
   3. GitHub API 403 且快照请求 500：状态栏显示「读取失败：实时接口和部署快照都没有读取成功，未显示任何统计数字」，下载按钮禁用，刷新按钮可用。
 - `node --check web/js/poster.js` 通过；Python PyYAML 解析 workflow 得到 `push` / `schedule` / `workflow_dispatch` 三个触发与 5 个 step；用本地 `gh api` 返回演练快照脚本输出字段完整。
 - 限制：用户出口 IP 的匿名 GitHub API 额度由 GitHub 控制，页面仍会在首次打开或 5 分钟缓存过期后尝试实时接口；失败时显示的是最近一次成功部署所保存的真实快照（推送部署或每 6 小时定时部署成功时刷新；连续定时失败时会停留在更早的快照），并明确标注「GitHub 公开快照」，不是实时值。线上部署与定时 workflow 的实际结果需在推送后核对。
+
+## 17. 标题曲线描边、隐私说明弹窗、iPhone 两项分享实验入口与文案清理（2026-12-17 17:20 UTC+8）
+
+**问题**：
+- 首页「实况照片」下面的下划线是一条 `0.11em` 粗的直线（`.hero-em::after` + 渐变扫光），用户要求改成类似苹果开机 logo 那样「画一条曲线」的描线效果。
+- 隐私说明是页脚版权行下面的 `<details>`，用户认为位置不对。
+- 原理页 dek 以「先说结论：」开头，正文有「不写的东西同样明确」「需要如实说明两处边界。第一……第二……」这类模板句；iPhone 结果页说明和保存指引每步都是长句。
+- 用户希望 iPhone 也是「选视频 → 等待处理 → 保存到相册」三步。纯网页无法直接写 iOS 相册；第三方站点称分享面板的「存储 2 个项目」能把封面 JPG + MOV 配成实况照片，而项目内此前真机记录是「两项被拆开」。
+
+**处理方式**：
+- `web/index.html` / `web/styles.css`：删除 `.hero-em::after` 与 `underlineIn` / `underlineGlow`，改为内联 SVG `<path pathLength="1">`，用 `stroke-dasharray: 1 1` + `stroke-dashoffset: 1 → 0` 描线；`curveDraw` 的 0% 关键帧同时设 `opacity: 0`，避免圆头线帽在起点留下一个点；动画包在 `@media (prefers-reduced-motion: no-preference)` 里，基础样式就是最终状态；曲线绝对定位在 `.hero-em` 内，`width: 100%; height: auto` 靠 viewBox 比例随字号缩放，`bottom: -0.2em` 放到字脚以下（`-0.07em` 实测会压住字脚）。
+- 隐私说明从页脚 `<details>` 改成 `<dialog id="privacyDialog">`，页脚链接改成 `<button data-open-privacy>`；安装提示与引擎缓存控件移入弹窗；`html:has(dialog[open]) { overflow: hidden }` 做滚动锁；`#privacy` 与 `?to=privacy` 旧链接改为直接打开弹窗；错误文案「下方『隐私与设置』」改为「页脚『隐私说明』」；赞赏轻提示的阻塞判断加上隐私弹窗。
+- `web/js/app.js`：iPhone 结果页新增次级入口「试试直接存相册」，用 `navigator.share({ files: [JPG, MOV] })` 把同名封面与视频一起交给系统；分享前同步写入提示「在分享面板里选『存储 2 个项目』」，成功后提示相册里若是一张照片加一段视频该怎样回到 `.pvt.zip`；`canShare` 不支持或分享出错时回退为下载 `.pvt.zip`，取消只提示；`resultShareBusy` 锁防重复点击；自检未通过或非 iPhone 时隐藏该入口。`.pvt.zip` 仍是主路径，按钮文案不变。
+- 文案：原理页 dek 去掉「先说结论：」，第 04 节与第 08 节改写为直述；iPhone 指引压成三步短句，结果页说明改为「先存进『文件』，再按页面下方的 3 步导入『照片』」；分享成功与回退提示同步缩短；`web/js/pipeline.js` 里「只有以 .pvt 包整体导入才会被认成实况照片」的注释改成未验证口径。
+- 字体子集：本次没有重新裁剪，改动后用 fontTools 读四款 woff2 的 cmap 核对页面用字，发现「匿」「达」「律」三个字不在子集里（海报页「匿名额度」「不可达」、原理页「一律」），已改成已收录的「接口额度」「不可用」「都不写」，现在页面用字全部命中子集。
+
+**验证结果**：
+- Playwright Edge headless 1440 / 390 / 320：曲线存在，`::after` 为 `none`，`stroke-dashoffset` 从 `1px` 走到 `0px`，动画名 `curveDraw`；reduced-motion 下 `dashoffset: 0px`、`animation: none`；无横向溢出，零 pageerror。
+- 隐私弹窗：按钮打开、Esc 关闭、点遮罩关闭、关闭后焦点回到「隐私说明」按钮；打开时 `html` 为 `overflow: hidden`；390 宽度弹窗 359px、无溢出；`#privacy` 与 `?to=privacy` 直接打开弹窗且地址栏不留 hash。
+- iPhone UA（390×844）实际转换 `src_h264.mp4` 后：主按钮分享 1 个 `.pvt.zip`；「试试直接存相册」分享 `LivePhoto_….JPG`（image/jpeg）与 `LivePhoto_….MOV`（video/quicktime）两项，且 `share()` 调用前提示已显示；取消分享显示「已取消，文件还在结果页。」；`canShare` 返回 false 时回退下载 `.pvt.zip` 并显示 warn。Android UA 与桌面下该入口隐藏，Android 下载 `MP.jpg`、桌面自动下载 `.pvt.zip` 均正常。
+- 限制：全部为 Windows Edge headless 与 UA / Web Share 桩；iPhone「存储 2 个项目」是否配成实况照片、Android 相册识别、PWA 真机安装仍未验证。

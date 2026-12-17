@@ -93,3 +93,12 @@
 - 实时 API 尽量加短 TTL 的本机缓存（`localStorage`），减少同一浏览器刷新消耗匿名额度；手动「刷新数据」必须绕过缓存强制请求；缓存要保存 `savedAt` 与格式化后的字段，恢复时用保存时间而不是当前时间显示读取时间，避免把旧数据伪装成刚读取。
 - 修改 `web/js/poster.js`、`web/poster.html`、`web/data/milestone.json` 等外壳资源后必须同步提升 `web/sw.js` 的 `CACHE_VERSION`（并同步 `web/paper.html` 版本号），否则已安装旧 Service Worker 的用户会继续使用缓存中的旧脚本和旧快照，线上修复看起来无效。
 - 回归测试用 Playwright `page.route('https://api.github.com/**')` 分别模拟 200、403、快照 500：断言回退状态不含 HTTP 状态码与「不可用」、下载按钮可用；断言实时成功后重载命中本地缓存且 API 调用次数仍为 1；断言双源失败禁用下载且无统计数字。
+
+## 标题曲线、隐私弹窗与两项分享实验入口（2026-12-17 增量）
+
+- 标题下划线改曲线用内联 SVG：`<path pathLength="1">` + `stroke-dasharray: 1 1` + `stroke-dashoffset` 1→0；`curveDraw` 的 0% 关键帧要同时给 `opacity: 0`，否则圆头线帽会在起点先画出一个点；动画包在 `@media (prefers-reduced-motion: no-preference)` 里，基础样式写最终状态。曲线用 `width: 100%; height: auto` 靠 viewBox 比例随字号缩放，`bottom` 要落到字脚以下（实测 `-0.07em` 会压住字脚，`-0.2em` 合适）；不要用 `preserveAspectRatio="none"` + `vector-effect: non-scaling-stroke`，会和 `pathLength` 的虚线计算打架。
+- 折叠块改成 `<dialog>` 弹窗时，要一起改：触发元素（`<button data-open-privacy>`）、滚动锁（`html:has(dialog[open]) { overflow: hidden }`）、`close` 事件里把焦点还给触发按钮、旧锚点（`#privacy` / `?to=privacy` 改为打开弹窗）、别处引用旧位置的文案（如错误提示里的「下方『隐私与设置』」）和其他会因弹窗打开而需要让路的逻辑（赞赏轻提示的阻塞判断）。
+- iPhone 两项分享（JPG + MOV）：第三方站点称分享面板的「存储 2 个项目」会被相册配成实况照片，但项目内真机记录是两项被拆开。在拿到真机结果前只做次级入口，主路径仍是 `.pvt.zip`；提示必须在 `share()` 之前同步写好（面板打开后页面进后台），用 `resultShareBusy` 锁防重复点击，`canShare` 不支持或分享抛错时回退下载 `.pvt.zip`，取消只提示。
+- 改文案后查字体子集覆盖：用 fontTools 读 `assets/fonts/*.woff2` 的 cmap 与页面文字求差集；`getBestCmap()` 返回的是码点整数，比较前要 `chr()`，否则会把所有字都判成缺字。缺字时优先换成已收录的同义字，不要等重新裁剪。这次「匿」「达」「律」三个字在海报页和原理页里是实际渲染文字。
+- 写 Playwright 断言时，`page.goto` 到只差 hash 的 URL 属于同文档导航，前一个页面打开的弹窗会带到新 URL 上；需要重新加载时换新上下文。
+- G: 盘上的仓库文件用 Edit / Write 工具会报 `I/O error`（重解析点），改文件用 Python 脚本做整段精确替换：每段原文必须恰好出现一次，否则整份文件跳过并报告，避免半改状态。
