@@ -153,7 +153,7 @@ function drawIntro(canvas, logo) {
   const colW = (W - M * 2) / 3;
   const items = [
     { no: '01', title: '选平台与视频', lines: ['先选 iPhone 或 Android，', '再选 MP4 / MOV；可以一次选多个。'] },
-    { no: '02', title: '自动转换', lines: ['自动留 3 秒、挑最清楚的封面；', '音视频码流不重新编码。'] },
+    { no: '02', title: '自动转换', lines: ['自动留 3 秒并转换；', '音视频码流不重新编码。'] },
     { no: '03', title: '保存到手机', lines: ['按结果页步骤保存。', 'iPhone 用 .pvt.zip，Android 用 MP.jpg（实验）。'] },
   ];
   items.forEach((item, i) => {
@@ -196,7 +196,7 @@ function drawSteps(canvas, logo) {
 
   const steps = [
     { no: '01', title: '选择平台与视频', body: '先选 iPhone 或 Android，再点「选择视频」；MP4 / MOV 可以一次选多个，也可以直接拖进去。' },
-    { no: '02', title: '自动转换', body: '页面自动留 3 秒、挑最清楚的封面；音视频码流不重新编码。想改片段或封面，点「调整片段 / 封面」。' },
+    { no: '02', title: '自动转换', body: '页面自动留 3 秒并转换；音视频码流不重新编码。想改片段，点「调整片段」。' },
     { no: '03', title: '按设备提示保存', body: 'iPhone：系统分享或下载 .pvt.zip，再按页面步骤导入「照片」。Android：保存 MP.jpg（实验支持）。' },
   ];
   let y = 552;

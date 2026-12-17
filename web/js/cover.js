@@ -1,5 +1,6 @@
-// 封面帧：用 <video> + canvas 抽帧并给清晰度打分（Safari 能硬解 HEVC）；
+// 抽帧：用 <video> + canvas 抓画面（Safari 能硬解 HEVC）；
 // 如果浏览器解不了（比如部分桌面 Chromium），这里会抛错，由上层改用 ffmpeg.wasm 抽帧。
+// 不再做清晰度打分：封面固定取片段中间一帧，时间轴缩略图只需要画面本身。
 
 // 同一个 <video> 上不能同时跑两段 seek 序列，这里排队执行
 let probeQueue = Promise.resolve();
@@ -259,60 +260,23 @@ export class VideoProbe {
   }
 }
 
-export function scorePixels(data, w, h) {
-  const n = w * h;
-  const luma = new Float32Array(n);
-  let sum = 0, clipped = 0;
-  for (let i = 0, p = 0; i < n; i++, p += 4) {
-    const y = 0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2];
-    luma[i] = y; sum += y;
-    if (y < 8 || y > 247) clipped++;
-  }
-  const mean = sum / n;
-  let energy = 0;
-  let cnt = 0;
-  for (let y = 1; y < h - 1; y++) {
-    for (let x = 1; x < w - 1; x++) {
-      const i = y * w + x;
-      const gx = -luma[i - w - 1] - 2 * luma[i - 1] - luma[i + w - 1] + luma[i - w + 1] + 2 * luma[i + 1] + luma[i + w + 1];
-      const gy = -luma[i - w - 1] - 2 * luma[i - w] - luma[i - w + 1] + luma[i + w - 1] + 2 * luma[i + w] + luma[i + w + 1];
-      energy += gx * gx + gy * gy;
-      cnt++;
-    }
-  }
-  const sharpness = energy / Math.max(1, cnt);
-  // 曝光权重：均值在 55~200 之间不罚；过暗或过曝线性扣分
-  const darkPenalty = Math.max(0, 55 - mean) / 55;
-  const brightPenalty = Math.max(0, mean - 200) / 55;
-  const expFactor = Math.max(0.15, 1 - Math.max(darkPenalty, brightPenalty));
-  const clipFactor = 1 - Math.min(0.9, clipped / n) * 0.85;
-  const score = sharpness * expFactor * clipFactor;
-  return { sharpness, mean, clipped: clipped / n, expFactor, clipFactor, score };
-}
-
-export function scoreCanvas(canvas) {
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  return scorePixels(data, canvas.width, canvas.height);
-}
-
-// seek 到 t、抓一帧、打分；抓出来是空画布就 recover 一次再抓，仍为空则报错交给上层回退。
-async function grabScored(probe, t, maxW) {
-  const meta = await probe.seek(t);
+// seek 到 t、抓一帧；抓出来是空画布就 recover 一次再抓，仍为空则报错交给上层回退。
+async function grabFrame(probe, t, maxW) {
+  await probe.seek(t);
   let c = probe.grabCanvas(maxW);
-  let s = scoreCanvas(c);
-  if (s.mean <= 0.5) {
+  let mean = tinyMean(c);
+  if (mean <= 0.5) {
     c.width = 1; c.height = 1;
     probe.record({ type: 'blank-retry', target: t, engine: 'native' });
     await probe.recover(t);
     c = probe.grabCanvas(maxW);
-    s = scoreCanvas(c);
-    if (s.mean <= 0.5) { c.width = 1; c.height = 1; throw new Error('video-element-black'); }
+    mean = tinyMean(c);
+    if (mean <= 0.5) { c.width = 1; c.height = 1; throw new Error('video-element-black'); }
   }
-  return { c, s, meta };
+  return { c, mean };
 }
 
-// 用 <video> 在 [start, start+length] 里取 count 帧：评分 + 缩略图
+// 用 <video> 在 [start, start+length] 里取 count 帧缩略图
 export function probeWindow(probe, opts) {
   return withProbeLock(() => probeWindowInner(probe, opts));
 }
@@ -331,12 +295,12 @@ async function probeWindowInner(probe, { start, length, count = 10, thumbW = 160
     if (isCancelled?.()) throw new Error('cancelled');
     const t = count === 1 ? start + length / 2 : from + ((to - from) * i) / (count - 1);
     const f0 = performance.now();
-    const { c, s } = await grabScored(probe, t, thumbW);
+    const { c, mean } = await grabFrame(probe, t, thumbW);
     frameMs.push(Math.round(performance.now() - f0));
-    if (s.mean > 0.5) { anyPixel = true; blankRun = 0; } else blankRun++;
+    if (mean > 0.5) { anyPixel = true; blankRun = 0; } else blankRun++;
     // 连续几帧都是空的就别一帧帧耗下去了，直接交给上层换 ffmpeg
     if (!anyPixel && blankRun >= 3) { c.width = 1; c.height = 1; probe.record({ type: 'window-fail', engine: 'native', error: 'video-element-black' }); throw new Error('video-element-black'); }
-    const frame = { t, thumb: c.toDataURL('image/jpeg', 0.62), ...s };
+    const frame = { t, thumb: c.toDataURL('image/jpeg', 0.62) };
     frames.push(frame);
     c.width = 1; c.height = 1;
     // 抽出一帧就交给界面显示，不等整批抽完
@@ -345,11 +309,9 @@ async function probeWindowInner(probe, { start, length, count = 10, thumbW = 160
     await new Promise((r) => setTimeout(r, 0));
   }
   if (!anyPixel) throw new Error('video-element-black');
-  let best = 0;
-  for (let i = 1; i < frames.length; i++) if (frames[i].score > frames[best].score) best = i;
   const elapsedMs = Math.round(performance.now() - started);
   probe.record({ type: 'window-done', engine: 'native', start, length, count, elapsedMs, frameMs });
-  return { frames, best, elapsedMs, frameMs, engine: 'native' };
+  return { frames, elapsedMs, frameMs, engine: 'native' };
 }
 
 // 用 <video> 在精确的 t 抽出全分辨率封面
@@ -425,15 +387,8 @@ export async function ffmpegThumbs(ff, exec, readBinary, input, { start, length,
       await safeDelete(ff, files[i]);
       if (!bytes || !bytes.length) break;
       const blob = new Blob([bytes], { type: 'image/jpeg' });
-      const img = await loadImage(blob);
-      const c = document.createElement('canvas');
-      c.width = img.naturalWidth; c.height = img.naturalHeight;
-      const ctx = c.getContext('2d', { willReadFrequently: true });
-      ctx.drawImage(img, 0, 0);
-      const { data } = ctx.getImageData(0, 0, c.width, c.height);
-      const s = scorePixels(data, c.width, c.height);
       const t = start + (i + 0.5) / fps;
-      const frame = { t, thumb: URL.createObjectURL(blob), blob, ...s };
+      const frame = { t, thumb: URL.createObjectURL(blob), blob };
       frames.push(frame);
       frameMs.push(Math.round(performance.now() - f0));
       onStep?.(i + 1, files.length);
@@ -447,9 +402,7 @@ export async function ffmpegThumbs(ff, exec, readBinary, input, { start, length,
   }
   for (const f of files) await safeDelete(ff, f);
   if (!frames.length) throw new Error('本地引擎没抽出画面');
-  let best = 0;
-  for (let i = 1; i < frames.length; i++) if (frames[i].score > frames[best].score) best = i;
-  return { frames, best, elapsedMs: Math.round(performance.now() - startedAll), frameMs, engine: 'ffmpeg' };
+  return { frames, elapsedMs: Math.round(performance.now() - startedAll), frameMs, engine: 'ffmpeg' };
 }
 
 export async function ffmpegCoverJpeg(ff, exec, readBinary, input, t) {

@@ -26,18 +26,10 @@ const el = {
   stripThumbs: $('#stripThumbs'),
   stripEmpty: $('#stripEmpty'),
   stripWindow: $('#stripWindow'),
-  stripCover: $('#stripCover'),
   clipHint: $('#clipHint'),
   durRange: $('#durRange'),
-  startRange: $('#startRange'),
   durOut: $('#durOut'),
-  startOut: $('#startOut'),
   trimNote: $('#trimNote'),
-  coverHint: $('#coverHint'),
-  coverList: $('#coverList'),
-  coverHeroImg: $('#coverHeroImg'),
-  coverHeroEmpty: $('#coverHeroEmpty'),
-  coverHeroBadge: $('#coverHeroBadge'),
   btnConvert: $('#btnConvert'),
   engineHint: $('#engineHint'),
   convTitle: $('#convTitle'),
@@ -117,16 +109,8 @@ const state = {
   length: 3,
   clip: null,
   timelineFrames: [],
-  coverFrames: [],
-  bestIndex: 0,
-  coverIndex: 0,
-  coverTime: null,
-  coverPickTime: null,
-  coverAuto: true,
-  probeToken: 0,
   timelineToken: 0,
   timelineStarted: false,
-  probeTimer: 0,
   converting: false,
   autoPending: false,
   autoDone: false,
@@ -402,8 +386,6 @@ async function handleFile(file) {
   syncTargetUI();
 
   // 尝试用 <video> 解画面（Safari 能硬解 HEVC，抽帧很快）
-  el.analyzingTitle.textContent = '正在挑封面';
-  el.analyzingSub.textContent = '选最清楚的一帧';
   try {
     const probe = new VideoProbe(file, (entry) => diagEvent({ via: 'probe', ...entry }));
     await probe.ready();
@@ -436,21 +418,12 @@ function cleanupFile() {
   revokeResultUrls();
   if (el.rCover) { el.rCover.removeAttribute('src'); el.rCover.style.aspectRatio = ''; }
   if (state.probe) { try { state.probe.destroy(); } catch { /* ignore */ } state.probe = null; }
-  revokeThumbUrls(state.coverFrames);
   revokeThumbUrls(state.timelineFrames);
   el.stripThumbs.innerHTML = '';
-  el.coverList.innerHTML = '';
-  el.coverList.classList.remove('reloading');
-  if (el.coverHeroImg) { el.coverHeroImg.hidden = true; el.coverHeroImg.removeAttribute('src'); }
-  if (el.coverHeroEmpty) { el.coverHeroEmpty.hidden = false; el.coverHeroEmpty.textContent = '正在挑封面'; }
-  if (el.coverHeroBadge) el.coverHeroBadge.hidden = true;
   el.strip.classList.remove('thumbs-loading', 'has-thumbs');
   el.strip.style.background = '';
-  el.stripCover.style.opacity = '0';
   state.inputInMemfs = false;
   state.timelineFrames = [];
-  state.coverFrames = [];
-  state.coverTime = null;
   state.clip = null;
   state.result = null;
   state.analysis = null;
@@ -459,8 +432,6 @@ function cleanupFile() {
   state.autoDone = false;
   state.timelineStarted = false;
   state.timelineToken++;
-  clearTimeout(state.probeTimer);
-  state.probeToken++;
 }
 
 // ---------- 引擎缓存 UI ----------
@@ -511,10 +482,6 @@ function enterTrim() {
 
   state.timelineStarted = false;
   state.timelineToken++;
-  state.coverFrames = [];
-  state.coverTime = null;
-  state.coverPickTime = null;
-  state.coverAuto = true;
 
   el.tName.textContent = state.file.name;
   const v = a.video;
@@ -527,27 +494,14 @@ function enterTrim() {
   el.durRange.max = String(maxLen);
   el.durRange.step = '0.1';
   el.durRange.value = String(state.length);
-  el.startRange.min = '0';
-  el.startRange.max = String(Math.max(0, dur - state.length));
-  el.startRange.step = '0.05';
-  el.startRange.value = '0';
   paintRange(el.durRange);
-  paintRange(el.startRange);
 
   updateEngineHint();
-  el.coverList.innerHTML = '';
-  el.coverList.classList.remove('reloading');
-  if (el.coverHeroImg) { el.coverHeroImg.hidden = true; el.coverHeroImg.removeAttribute('src'); }
-  if (el.coverHeroEmpty) { el.coverHeroEmpty.hidden = false; el.coverHeroEmpty.textContent = '正在挑封面'; }
-  if (el.coverHeroBadge) el.coverHeroBadge.hidden = true;
-  el.coverHint.textContent = '正在挑最清楚的一帧';
   el.stripThumbs.innerHTML = '';
   el.strip.classList.remove('has-thumbs');
   el.strip.style.background = '';
-  el.stripCover.style.opacity = '0';
-  if (el.stripEmpty) el.stripEmpty.textContent = '正在自动挑封面，完成后直接转换';
 
-  // 默认都走自动：留 3 秒 + 自动挑封面，挑完直接开转；动了任何控件就取消自动
+  // 选完直接开转；动了时间轴或时长就取消自动
   state.autoPending = true;
 
   showStage('trim');
@@ -692,91 +646,12 @@ function onWindowChanged(immediate) {
   el.stripWindow.style.left = `${((clip.keyStart / dur) * 100).toFixed(2)}%`;
   el.stripWindow.style.width = `${((clip.length / dur) * 100).toFixed(2)}%`;
   el.durOut.textContent = `${state.length.toFixed(1)} 秒`;
-  el.startOut.textContent = `${clip.keyStart.toFixed(2)} 秒`;
   const snapped = state.desiredStart - clip.keyStart > 0.005;
   el.clipHint.textContent = snapped ? `已对齐到关键帧：从 ${clip.keyStart.toFixed(2)} 秒开始` : `从 ${clip.keyStart.toFixed(2)} 秒开始，共 ${clip.length.toFixed(2)} 秒`;
   el.trimNote.textContent = `实际片段 ${clip.keyStart.toFixed(2)} 秒 → ${(clip.keyStart + clip.length).toFixed(2)} 秒。不重新编码，起点会对齐到最近的关键帧。`;
   paintRange(el.durRange);
-  paintRange(el.startRange);
 
-  clearTimeout(state.probeTimer);
-  state.probeTimer = setTimeout(probeCoverCandidates, immediate ? 0 : 220);
-}
-
-function setCoverHeroPreview(src, isBest) {
-  if (!el.coverHeroImg) return;
-  if (src) {
-    if (el.coverHeroImg.getAttribute('src') !== src) el.coverHeroImg.src = src;
-    el.coverHeroImg.hidden = false;
-    if (el.coverHeroEmpty) el.coverHeroEmpty.hidden = true;
-  } else {
-    el.coverHeroImg.hidden = true;
-    if (el.coverHeroEmpty) el.coverHeroEmpty.hidden = false;
-  }
-  if (el.coverHeroBadge) el.coverHeroBadge.hidden = !isBest;
-}
-
-async function probeCoverCandidates() {
-  const clip = state.clip;
-  if (!clip) return;
-  const token = ++state.probeToken;
-  const coverCount = smallScreen() ? 4 : 6;
-  const collected = [];
-  let previewShown = false;
-  state.coverPickTime = null;
-  el.coverList.innerHTML = '';
-  el.coverHint.textContent = '正在挑最清楚的一帧';
-  if (el.coverHeroEmpty) { el.coverHeroEmpty.hidden = false; el.coverHeroEmpty.textContent = '正在挑封面'; }
-  if (el.coverHeroBadge) el.coverHeroBadge.hidden = true;
-  let res = null;
-  try {
-    res = await extractThumbs({
-      start: clip.keyStart,
-      length: clip.length,
-      count: coverCount,
-      thumbW: smallScreen() ? 150 : 176,
-      kind: 'cover',
-      isCancelled: () => token !== state.probeToken || !state.file,
-      onFrame: ({ total, frame }) => {
-        if (token !== state.probeToken) return;
-        collected.push(frame);
-        if (!previewShown) {
-          previewShown = true;
-          setCoverHeroPreview(frame.thumb, false);
-        }
-        el.coverHint.textContent = `正在挑最清楚的一帧 ${collected.length}/${total}`;
-      },
-    });
-  } catch (e) {
-    if (e && e.message === 'cancelled') { revokeThumbUrls(collected); return; }
-    res = null;
-  }
-  if (token !== state.probeToken) { revokeThumbUrls(res?.frames || collected); return; }
-  revokeThumbUrls(state.coverFrames);
-  if (!res || !res.frames.length) {
-    state.coverFrames = [];
-    state.coverTime = clip.keyStart + clip.length / 2;
-    state.coverAuto = true;
-    el.coverList.innerHTML = '';
-    el.coverHint.textContent = '预览帧没抽出来，转换时会自动取一帧';
-    setCoverHeroPreview(null, false);
-    if (el.coverHeroEmpty) el.coverHeroEmpty.textContent = '转换时自动取一帧';
-    updateStripCover();
-    maybeAutoConvert();
-    if (!state.converting) scheduleTimeline();
-    return;
-  }
-  state.coverFrames = res.frames;
-  state.bestIndex = res.best;
-  state.coverIndex = res.best;
-  state.coverAuto = true;
-  state.coverTime = res.frames[res.best].t;
-  setCoverHeroPreview(state.coverFrames[res.best].thumb, true);
-  renderCoverCandidates();
-  updateStripCover();
-  el.coverHint.textContent = '自动挑了最清晰的一帧，点别的可以换';
-  maybeAutoConvert();
-  if (!state.converting) scheduleTimeline();
+  if (immediate) maybeAutoConvert();
 }
 
 function cancelAutoConvert() { state.autoPending = false; }
@@ -806,46 +681,6 @@ function maybeAutoConvert() {
   state.autoDone = true;
   alignWorkbench(true);
   startConvert();
-}
-
-function renderCoverCandidates() {
-  el.coverList.innerHTML = '';
-  state.coverFrames.forEach((f, i) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'cover';
-    b.setAttribute('aria-label', `用片段第 ${Math.max(0, f.t - state.clip.keyStart).toFixed(1)} 秒那一帧当封面`);
-    const img = document.createElement('img');
-    img.src = f.thumb;
-    img.alt = '';
-    img.draggable = false;
-    b.appendChild(img);
-    b.addEventListener('click', () => selectCover(i));
-    el.coverList.appendChild(b);
-  });
-  syncCoverSelection();
-}
-
-function syncCoverSelection() {
-  [...el.coverList.children].forEach((c, i) => c.classList.toggle('selected', i === state.coverIndex));
-}
-
-function selectCover(i) {
-  cancelAutoConvert();
-  state.coverIndex = i;
-  state.coverTime = state.coverFrames[i].t;
-  state.coverAuto = i === state.bestIndex;
-  syncCoverSelection();
-  setCoverHeroPreview(state.coverFrames[i].thumb, state.coverAuto);
-  updateStripCover();
-  el.coverHint.textContent = state.coverAuto ? '自动挑了最清晰的一帧，点别的可以换' : '已手动选帧';
-}
-
-function updateStripCover() {
-  const a = state.analysis;
-  if (!a || state.coverTime == null) return;
-  el.stripCover.style.left = `${((state.coverTime / a.duration) * 100).toFixed(2)}%`;
-  el.stripCover.style.opacity = '1';
 }
 
 // ---------- 转换 ----------
@@ -928,14 +763,13 @@ function handleProgress(p) {
 async function startConvert() {
   if (state.converting || !state.clip) return;
   const clip = state.clip;
-  const coverTime = state.coverTime != null ? state.coverTime : clip.keyStart + clip.length / 2;
+  // 封面固定取片段中间那一帧；手机相册里可以再自己换关键照片
+  const coverTime = clip.keyStart + clip.length / 2;
   state.converting = true;
   state.autoPending = false;
   el.btnConvert.disabled = true;
-  // 取消还在跑的封面 / 时间轴抽帧，转换优先
-  state.probeToken++;
+  // 取消还在跑的时间轴抽帧，转换优先
   state.timelineToken++;
-  clearTimeout(state.probeTimer);
   resetConvertingUI();
   showStage('converting');
   alignWorkbench(true);
@@ -1017,7 +851,7 @@ function startBatch(files) {
   el.btnBatchReset.textContent = '取消剩余';
   el.fileInput.value = '';
   el.bTitle.textContent = `${files.length} 个视频`;
-  el.bMeta.textContent = `每个默认取 3 秒、自动挑封面；输出${state.target === 'android' ? ' Android 动态照片（MP.jpg）' : ' Apple 实况照片（.pvt.zip）'}，转完一个就能下一个。`;
+  el.bMeta.textContent = `每个默认取 3 秒；输出${state.target === 'android' ? ' Android 动态照片（MP.jpg）' : ' Apple 实况照片（.pvt.zip）'}，转完一个就能下一个。`;
   const items = files.map((file, i) => createBatchItem(file, i));
   state.batchItems = items;
   alignWorkbench(true);
@@ -1055,19 +889,12 @@ async function convertOneForBatch(it, token) {
   if (!support.ok) throw new Error(support.reason || '不支持的编码');
 
   const clip = resolveClip(info, 0, Math.min(3, info.duration));
+  const coverTime = clip.keyStart + clip.length / 2;
   let probe = null;
-  let coverTime = clip.keyStart + clip.length / 2;
   try {
-    it.statusEl.textContent = '正在挑封面…';
+    it.statusEl.textContent = '正在准备封面…';
     probe = new VideoProbe(file, (entry) => diagEvent({ via: 'batch-probe', ...entry }));
     await probe.ready();
-    const pr = await probeWindow(probe, {
-      start: clip.keyStart,
-      length: clip.length,
-      count: smallScreen() ? 4 : 6,
-      thumbW: smallScreen() ? 168 : 200,
-    });
-    if (pr.frames.length) coverTime = pr.frames[pr.best].t;
   } catch {
     if (probe) { try { probe.destroy(); } catch { /* ignore */ } }
     probe = null;
@@ -1926,16 +1753,9 @@ el.btnEditTrim.addEventListener('click', () => {
   hideSponsorSheet();
   state.autoDone = false;
   state.autoPending = false;
-  if (el.stripEmpty) el.stripEmpty.textContent = '点封面可换帧，拖动滑块或时间轴选段';
+  if (el.stripEmpty) el.stripEmpty.textContent = '点时间轴选起点，拖动滑块改长度';
   el.btnEditTrim.hidden = true;
   showStage('trim');
-  if (state.coverFrames.length) {
-    state.coverIndex = Math.max(0, Math.min(state.coverIndex, state.coverFrames.length - 1));
-    setCoverHeroPreview(state.coverFrames[state.coverIndex].thumb, state.coverAuto);
-    renderCoverCandidates();
-    updateStripCover();
-    el.coverHint.textContent = state.coverAuto ? '自动挑了最清晰的一帧，点别的可以换' : '已手动选帧';
-  }
   alignWorkbench(true);
   updateEngineHint();
   scheduleTimeline();
@@ -1956,28 +1776,12 @@ el.durRange.addEventListener('input', () => {
   cancelAutoConvert();
   state.length = Number(el.durRange.value);
   const maxStart = Math.max(0, a.duration - state.length);
-  el.startRange.max = String(maxStart);
   if (state.desiredStart > maxStart) state.desiredStart = maxStart;
-  el.startRange.value = String(state.desiredStart);
   onWindowChanged(false);
 });
 el.durRange.addEventListener('change', () => {
-  if (!state.analysis) return;
-  el.startRange.value = String(state.clip ? state.clip.keyStart : state.desiredStart);
-  if (state.clip) state.desiredStart = state.clip.keyStart;
-  paintRange(el.startRange);
-});
-el.startRange.addEventListener('input', () => {
-  if (!state.analysis) return;
-  cancelAutoConvert();
-  state.desiredStart = Number(el.startRange.value);
-  onWindowChanged(false);
-});
-el.startRange.addEventListener('change', () => {
   if (!state.analysis || !state.clip) return;
   state.desiredStart = state.clip.keyStart;
-  el.startRange.value = String(state.desiredStart);
-  paintRange(el.startRange);
 });
 
 // 点时间轴：把窗口挪到点击的位置
@@ -1990,7 +1794,6 @@ el.strip.addEventListener('click', (e) => {
   const t = ratio * a.duration;
   const maxStart = Math.max(0, a.duration - state.length);
   state.desiredStart = Math.max(0, Math.min(maxStart, t - state.length / 2));
-  el.startRange.value = String(state.desiredStart);
   onWindowChanged(false);
 });
 

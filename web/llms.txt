@@ -1,11 +1,11 @@
 # LivePhoto
 
-> 视频转实况照片：免费、免登录、无广告、支持批量的浏览器在线工具。视频文件只在浏览器本地处理，不上传到转换服务器；把 MP4/MOV 放进浏览器，自动留 3 秒、挑最清楚的封面，按设备生成 Apple 实况照片（`.pvt.zip`）或 Android Motion Photo 1.0 动态照片（`MP.jpg`），音频和视频码流不重新编码。
+> 视频转实况照片：免费、免登录、无广告、支持批量的浏览器在线工具。视频文件只在浏览器本地处理，不上传到转换服务器；把 MP4/MOV 放进浏览器，自动留 3 秒并转换，按设备生成 Apple 实况照片（`.pvt.zip`）或 Android Motion Photo 1.0 动态照片（`MP.jpg`），音频和视频码流不重新编码。
 
 ## 主要页面
 
 - [在线工具](https://sysyqy.github.io/livephoto/)：选视频，切换 Apple / Android 输出格式，自动转换，按设备给出保存步骤。
-- [转换原理](https://sysyqy.github.io/livephoto/paper.html)：Apple `.pvt` 结构与配对字段、Android Motion Photo 1.0 的 XMP 与尾部 MP4、封面清晰度评分、本地校验记录与限制。
+- [转换原理](https://sysyqy.github.io/livephoto/paper.html)：Apple `.pvt` 结构与配对字段、Android Motion Photo 1.0 的 XMP 与尾部 MP4、封面抽帧、本地校验记录与限制。
 - [海报与素材](https://sysyqy.github.io/livephoto/poster.html)：作者信息、三张宣传海报和一张读取 GitHub 公开数据的里程碑海报，可下载 PNG。
 - [GitHub 仓库](https://github.com/sysyqy/livephoto)：页面与转换代码；新版本保留所有权利，历史版本曾按 MIT 许可发布，详见仓库 `LICENSE`。页脚「反馈问题」打开 GitHub Bug Report 模板：https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml ；不公开邮箱，不提供 mailto 入口，不需要 GitHub 账号也能使用工具。
 - 分享：结果页保存按钮附近的「分享这个工具」使用一句客观介绍「这个网页可以把视频转换成手机实况照片」加网站链接；支持时调用 navigator.share，不支持或失败时复制介绍和链接，用户取消不提示错误。
@@ -17,7 +17,7 @@
 - 隐私：没有后端、没有统计脚本、没有第三方字体或脚本 CDN，不公开邮箱；视频文件只在浏览器本地处理，不上传到转换服务器，关掉页面即销毁。页面仍会从本站加载静态资源、字体和转换引擎。主工具页不请求第三方接口；海报素材页的里程碑海报会优先读取 GitHub 公开仓库 API（Stars、Forks、Watchers），接口不可用时回退到同源真实快照 JSON，不携带用户数据。站点托管在 GitHub Pages，访问日志由 GitHub 按其常规规则记录。
 - 无损边界：只指音频和视频压缩码流不重新编码，视频轨和音频轨用 SHA-256 与源片段逐字节比对；容器、元数据轨、metadata.plist 和封面 JPEG 会重新生成，不承诺整文件无损。
 - 元数据：保留源视频的拍摄时间、GPS、声音与厂商机型（没有就不写，不伪造）；Apple 封面写入相同配对 UUID、拍摄时间与 GPS；Android 封面写入 GPS、拍摄时间与 Motion Photo XMP。
-- 封面：在片段中取帧，用 Sobel 梯度清晰度与曝光评分自动挑最高分的一帧，也可以手动点选；默认留 3 秒，可调 0.5–4.9 秒，起点对齐关键帧。
+- 封面：固定取片段中间那一帧，回源视频抽全分辨率 JPEG；默认留 3 秒，可调 0.5–4.9 秒，起点对齐关键帧。页面不再自动挑帧，也不显示候选封面，关键照片可以在手机相册里换。
 - Apple 输出：同名 JPG + MOV + `metadata.plist` 打成 `.pvt.zip`；iPhone 上主按钮「保存到相册」把封面 JPG 与 MOV 两项一起交给系统分享面板，面板里选「存储 2 个项目」，是否被相册配成实况照片未经真机验证。浏览器不支持两项分享时主按钮回到「保存实况照片包（.pvt.zip）」，把 ZIP 交给系统存进「文件」再导入「照片」，不支持或失败时改为下载。网页不能直接写入 iOS「照片」App。微信等 App 内置浏览器打不开系统分享面板时，页面会提示改用 Safari 打开。
 - Android 输出：点击「保存动态照片」得到 `MP.jpg` 单文件，JPEG 里写 Motion Photo 1.0 的 XMP 目录（Primary + MotionPhoto 项和视频长度），尾部紧贴 JPEG EOI 追加 MP4。属实验支持，Google Photos / Pixel 是标准读取路径，但未做真机相册验证；Samsung Gallery 等品牌支持未知。
 - 格式范围：源文件只接受 H.264 / HEVC 的 MP4、MOV；Android 路径要求 AAC 音轨；WebM、VP9、AV1、ProRes 会被直接拒绝，不会偷偷转码。

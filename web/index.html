@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>视频转实况照片 · LivePhoto — iPhone 实况照片与 Android 动态照片</title>
-<meta name="description" content="免费、免登录、无广告的视频转实况照片工具。视频文件只在浏览器本地处理，不上传转换服务器；把 MP4 / MOV 转成 iPhone 用的 Apple 实况照片（.pvt.zip）或 Android Motion Photo 1.0 动态照片（MP.jpg），自动留 3 秒、挑最清楚的封面，音视频码流不重新编码。">
+<meta name="description" content="免费、免登录、无广告的视频转实况照片工具。视频文件只在浏览器本地处理，不上传转换服务器；把 MP4 / MOV 转成 iPhone 用的 Apple 实况照片（.pvt.zip）或 Android Motion Photo 1.0 动态照片（MP.jpg），自动留 3 秒，音视频码流不重新编码。">
 <meta name="keywords" content="视频转实况照片,视频转Live Photo,MP4转Live Photo,MOV转实况照片,免费实况照片制作,iPhone实况照片,Android动态照片,Android Motion Photo,video to live photo,MP4 to Live Photo,free Live Photo maker,Android Motion Photo maker">
 <meta name="author" content="sysyqy">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -14,7 +14,7 @@
 <meta property="og:site_name" content="LivePhoto">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="视频转实况照片 · LivePhoto">
-<meta property="og:description" content="免费、免登录、无广告。视频文件只在浏览器本地处理，不上传转换服务器；把视频转成 Apple 实况照片或 Android Motion Photo 动态照片，自动留 3 秒、挑封面。">
+<meta property="og:description" content="免费、免登录、无广告。视频文件只在浏览器本地处理，不上传转换服务器；把视频转成 Apple 实况照片或 Android Motion Photo 动态照片，自动留 3 秒。">
 <meta property="og:url" content="https://sysyqy.github.io/livephoto/">
 <meta property="og:image" content="https://sysyqy.github.io/livephoto/assets/og-cover.png">
 <meta property="og:image:width" content="1200">
@@ -34,6 +34,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preload" href="assets/fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/noto-serif-sc.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/noto-sans-sc.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
@@ -53,7 +55,6 @@
   "featureList": [
     "视频流拷贝转 Apple 实况照片",
     "Android Motion Photo 1.0 动态照片（实验支持）",
-    "自动挑最清楚封面",
     "视频文件仅在浏览器本地处理，不上传转换服务器",
     "PWA 添加到主屏幕与离线缓存"
   ]
@@ -83,7 +84,7 @@
 <main>
   <section class="hero">
     <h1>视频转<span class="hero-em">实况照片<svg class="hero-curve" viewBox="0 0 300 26" aria-hidden="true" focusable="false"><defs><linearGradient id="heroCurveGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="0"><stop offset="0" class="hero-curve-a"/><stop offset="1" class="hero-curve-b"/></linearGradient><mask id="heroCurveMask" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="26"><path class="hero-curve-reveal" pathLength="1" d="M4 24 C 70 16.5, 170 11, 296 12"/></mask></defs><path class="hero-curve-ink" mask="url(#heroCurveMask)" d="M4 24 C 70 12, 170 8, 296 12 C 172 14, 72 21, 4 24 Z"/></svg></span></h1>
-    <p class="hero-tag">免登录 · 无广告 · 码流无损</p>
+    <p class="hero-tag">免登录 · 无广告 · 码流无损 · 免费使用 · 本地处理，不上传服务器</p>
   </section>
 
   <section class="workbench" id="workbench" data-stage="pick" aria-live="polite">
@@ -160,7 +161,6 @@
         <div class="strip-thumbs" id="stripThumbs"></div>
         <span class="strip-empty" id="stripEmpty">正在生成时间轴</span>
         <span class="strip-window" id="stripWindow"></span>
-        <span class="strip-cover" id="stripCover"></span>
       </div>
 
       <div class="trim-controls">
@@ -168,26 +168,9 @@
           <span class="field-label">片段长度 <output id="durOut">3.0 秒</output></span>
           <input type="range" id="durRange" min="0.5" max="4.9" step="0.1" value="3">
         </label>
-        <label class="field">
-          <span class="field-label">从哪里开始 <output id="startOut">0.00 秒</output></span>
-          <input type="range" id="startRange" min="0" max="10" step="0.05" value="0">
-        </label>
       </div>
       <p class="hint-line" id="clipHint"></p>
       <p class="trim-note" id="trimNote"></p>
-
-      <div class="cover-area">
-        <div class="cover-hero">
-          <img id="coverHeroImg" alt="当前封面预览" hidden>
-          <span class="cover-empty" id="coverHeroEmpty">正在挑封面</span>
-          <span class="cover-badge" id="coverHeroBadge" hidden>最清楚</span>
-        </div>
-        <div class="cover-side">
-          <p class="cover-hint" id="coverHint">正在挑最清楚的一帧</p>
-          <div class="cover-list" id="coverList" role="group" aria-label="候选封面"></div>
-          <p class="cover-tip">不点也没关系，挑完会自动开始转换。</p>
-        </div>
-      </div>
 
       <div class="trim-actions">
         <button class="btn primary big" type="button" id="btnConvert">开始转换</button>
@@ -284,7 +267,7 @@
           </details>
 
           <div class="links result-links">
-            <button class="btn ghost small" type="button" id="btnEditTrim">调整片段 / 封面</button>
+            <button class="btn ghost small" type="button" id="btnEditTrim">调整片段</button>
             <button class="btn ghost small" type="button" id="btnAgain">再转一个</button>
           </div>
         </div>
@@ -311,12 +294,10 @@
     <h2 class="howto-title" id="howtoTitle">怎么用</h2>
     <ol class="howto-list">
       <li><span class="howto-num" aria-hidden="true">1</span><span>点「选择视频」，选一段 MP4 或 MOV</span></li>
-      <li><span class="howto-num" aria-hidden="true">2</span><span>自动留 3 秒、挑封面并转换</span></li>
+      <li><span class="howto-num" aria-hidden="true">2</span><span>自动留 3 秒并转换</span></li>
       <li><span class="howto-num" aria-hidden="true">3</span><span>按结果页提示存进手机相册</span></li>
     </ol>
   </section>
-
-  <p class="hero-sell">免费使用 · 本地处理，不上传服务器</p>
 
 </main>
 

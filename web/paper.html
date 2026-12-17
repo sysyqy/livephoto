@@ -31,6 +31,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="assets/fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/noto-serif-sc.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/noto-sans-sc.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="paper.css">
@@ -102,7 +104,7 @@
       <section id="abstract">
         <h2><span class="sec-no">01</span>摘要</h2>
         <p class="dropcap">把一段 MP4 / MOV 视频变成手机相册认得的动态照片，先要分清两套格式。iPhone 的实况照片（Live Photo）要一对文件：同名 JPG 封面和 MOV 短片，靠同一串 UUID 配对，MOV 里还要有一条 <code>still-image-time</code> 元数据轨标出封面时间。Android 的 Motion Photo 1.0 是单个文件：JPEG 里写 XMP 目录，说明主图是哪张、视频占多少字节，MP4 直接接在 JPEG 结束标记之后一直到文件末尾。</p>
-        <p>LivePhoto 把两条管线都放进浏览器。输入文件只在页面内存里流转，流拷贝、字段注入、XMP 拼接、封面挑选、EXIF 写入和哈希自检都在本机完成，最后按当前设备给出不同的文件后缀、保存按钮和步骤说明。</p>
+        <p>LivePhoto 把两条管线都放进浏览器。输入文件只在页面内存里流转，流拷贝、字段注入、XMP 拼接、封面抽帧、EXIF 写入和哈希自检都在本机完成，最后按当前设备给出不同的文件后缀、保存按钮和步骤说明。</p>
         <ul class="key-list">
           <li><strong>码流有没有被改，能复核。</strong> 视频轨和音频轨分别做 SHA-256，与源视频剪出的片段逐字节比对，一致才算通过。</li>
           <li><strong>两条格式分开做。</strong> Apple 输出 <code>.pvt.zip</code>；Android 输出文件名以 <code>MP.jpg</code> 结尾的单文件，不会用改后缀冒充另一种格式。</li>
@@ -241,28 +243,12 @@ Container:Directory / rdf:Seq:
 
       <section id="cover">
         <h2><span class="sec-no">06</span>封面与抽帧</h2>
-        <p>封面要在 0.5 到 4.9 秒的片段里挑一帧不糊、曝光正常的画面。实现分两步：先抽小图打分，再按最高分的时间点回到源视频抽全分辨率封面。</p>
-        <h3>封面评分</h3>
-        <p>每张小图先转成 BT.601 亮度 <code>Y = 0.299R + 0.587G + 0.114B</code>，再用 3×3 Sobel 算子计算相邻像素的水平和垂直梯度，用梯度平方的均值作为清晰度：</p>
-        <div class="formula" role="math" aria-label="清晰度等于平均梯度能量，曝光因子对过暗过曝线性扣分，最终得分为清晰度乘以曝光因子和过曝因子">
-          <div class="formula-row"><var>S</var> = <span class="frac"><span>1</span><span><var>N</var></span></span> Σ (<var>g</var><sub>x</sub>² + <var>g</var><sub>y</sub>²)</div>
-          <div class="formula-row"><var>E</var> = max(0.15, 1 − max((55 − <var>μ</var>)⁺ / 55, (<var>μ</var> − 200)⁺ / 55))</div>
-          <div class="formula-row"><var>C</var> = 1 − min(0.9, <var>r</var><sub>clip</sub>) × 0.85</div>
-          <div class="formula-row formula-final">score = <var>S</var> × <var>E</var> × <var>C</var></div>
-        </div>
-        <p>其中 <var>μ</var> 是平均亮度，亮度低于 8 或高于 247 的像素记为过曝/欠曝截断，<var>r</var><sub>clip</sub> 是截断像素占比。平均亮度在 55 到 200 之间不扣曝光分，过暗或过曝线性衰减，最低保留 0.15；截断比例越高扣分越重。这个评分不追求摄影意义上的审美，只负责避开糊帧和死黑、死白。</p>
+        <p>封面固定取片段中间那一帧：先算出片段的起止时间，取中点回到源视频抽一张全分辨率 JPEG，再把同一个时间写进 EXIF 和 MOV 的 <code>still-image-time</code>。手机相册里可以随时把实况照片的关键照片换成片段里的任意一帧，所以页面不再替用户挑帧，也不再显示候选封面。</p>
         <h3>双通道抽帧</h3>
-        <p>首选通道是浏览器自带的 <code>&lt;video&gt;</code> 元素加 canvas：先静音预热播放把解码器叫醒，再逐个时间点 seek，等 <code>requestVideoFrameCallback</code> 确认画面呈现后抓帧。Safari 能硬解 HEVC，这条路径最快。Chrome、Edge 或某些编码解不出画面时，回退到 ffmpeg.wasm 的 <code>fps</code> 滤镜一次解码出一组缩略图，再用同样的评分函数挑选；全分辨率封面也由 ffmpeg 输出 PNG 后交给浏览器编码成 JPEG，避开 wasm 里大图 MJPEG 编码的内存问题。</p>
-        <table class="paper-table">
-          <caption>抽帧参数与渐进显示策略</caption>
-          <thead><tr><th>场景</th><th>封面候选</th><th>时间轴缩略图</th><th>行为</th></tr></thead>
-          <tbody>
-            <tr><td>电脑 &lt;video&gt;</td><td>6 帧</td><td>12 帧</td><td>第一帧立刻放大显示，其余边抽边填</td></tr>
-            <tr><td>手机 &lt;video&gt;</td><td>4 帧</td><td>8 帧，点「调整片段 / 封面」后抽</td><td>挑完封面直接转换</td></tr>
-            <tr><td>ffmpeg 回退</td><td>电脑 6 / 手机 4</td><td>电脑 8 帧 / 手机 4 帧</td><td>转换开始时取消未完成任务</td></tr>
-          </tbody>
-        </table>
-        <p>大图预览不设占位格：抽到第一帧就先显示，状态文字提示「正在挑最清楚的一帧 1/N」，全部抽完后自动选中得分最高的一帧并按默认 3 秒直接进入转换，所以小图在自动流程里只作预览。想换封面或改片段，点结果页的「调整片段 / 封面」回到截取页；那里点小图可以换帧，拖动时长或起点滑块会停在手动模式。点击「开始转换」会立刻取消还在跑的封面和时间轴任务，把解码资源让给转换。</p>
+        <p>首选通道是浏览器自带的 <code>&lt;video&gt;</code> 元素加 canvas：先静音预热播放把解码器叫醒，再 seek 到目标时间，等 <code>requestVideoFrameCallback</code> 确认画面呈现后抓帧。Safari 能硬解 HEVC，这条路径最快。Chrome、Edge 或某些编码解不出画面时，回退到 ffmpeg.wasm 的 <code>fps</code> 滤镜一次解码出一组缩略图；全分辨率封面也由 ffmpeg 输出 PNG 后交给浏览器编码成 JPEG，避开 wasm 里大图 MJPEG 编码的内存问题。</p>
+        <p>抓到的画面用 16 像素小样本判断是不是全黑：全黑就重新加载解码器再抓一次，连续三帧都是空的就整体切到 ffmpeg 通道，避免把黑帧当封面。</p>
+        <h3>时间轴缩略图</h3>
+        <p>时间轴只在用户点「调整片段」回到截取页时按需抽取：电脑 12 帧、手机 8 帧；浏览器解不了画面、回退到 ffmpeg 时电脑 8 帧、手机 4 帧。抽一帧画一帧，从左往右铺满。选完视频直接进入转换，不会先抽时间轴；转换开始时也会取消还在跑的任务，把解码资源让给转换。</p>
       </section>
 
       <section id="performance">
@@ -276,10 +262,24 @@ Container:Directory / rdf:Seq:
             <tr><td>Android 动态照片</td><td><code>MP.jpg</code>，1,209,098 字节；JPEG 88,920 B + 尾部 MP4 1,120,178 B</td><td>7 项全部通过</td><td>ExifTool 读到 <code>XMP-GCamera</code> 三个字段；按长度切出的尾部 MP4 由 ffprobe 读出 H.264 + AAC、3.00 秒</td></tr>
           </tbody>
         </table>
-        <p>另一组 1920×1080、30fps、12 秒的 H.264 样本在上一轮改版时于同一台电脑的 390×844 模拟视口测过流程耗时，留作顺序调整的对照：</p>
+        <p>去掉封面挑选后，选完视频到出结果之间不再有抽帧步骤，时间轴缩略图只在点「调整片段」后按需抽取。2026-12-17 在本机 Edge 无头模式、本地静态服务器上实测：</p>
         <table class="paper-table">
-          <caption>上一轮流程耗时对照（秒，越小越好，1920×1080 / 12 秒样本）</caption>
-          <thead><tr><th>阶段</th><th>旧流程</th><th>当前流程</th><th>做法</th></tr></thead>
+          <caption>当前流程耗时（秒，越小越好）</caption>
+          <thead><tr><th>阶段</th><th>样本与视口</th><th>耗时</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>选完视频 → 开始转换</td><td>3.00 秒 1280×720，电脑 1440×900</td><td>0.85</td><td>解析容器、预热解码器</td></tr>
+            <tr><td>转换 → 出结果</td><td>3.00 秒 1280×720，电脑 1440×900</td><td>0.66</td><td>流拷贝、封面、EXIF、自检、打包</td></tr>
+            <tr><td>选完视频 → 出结果合计</td><td>3.00 秒 1280×720，电脑 1440×900</td><td>1.51</td><td>全程没有抽帧步骤</td></tr>
+            <tr><td>选完视频 → 出结果合计</td><td>10.0 秒 640×360，电脑 1440×900</td><td>2.16</td><td>同上</td></tr>
+            <tr><td>选完视频 → 出结果合计</td><td>10.0 秒 640×360，手机 390×844</td><td>2.37</td><td>同上</td></tr>
+            <tr><td>点「调整片段」后抽 12 帧时间轴</td><td>10.0 秒 640×360，电脑 1440×900</td><td>0.80</td><td>首帧 0.08 秒，抽一帧画一帧</td></tr>
+            <tr><td>点「调整片段」后抽 8 帧时间轴</td><td>10.0 秒 640×360，手机 390×844</td><td>0.48</td><td>首帧 0.16 秒</td></tr>
+          </tbody>
+        </table>
+        <p>上一轮在 1920×1080、30fps、12 秒的 H.264 样本上量过「挑完封面再转换」的流程（同一台电脑的 390×844 模拟视口），留作顺序调整的对照；其中封面相关的三行在当前流程里已经不存在：</p>
+        <table class="paper-table">
+          <caption>上一轮流程耗时对照（秒，1920×1080 / 12 秒样本；旧数据）</caption>
+          <thead><tr><th>阶段</th><th>上一轮之前</th><th>上一轮</th><th>做法</th></tr></thead>
           <tbody>
             <tr><td>进入截取页</td><td>0.91</td><td>0.46</td><td>先显示骨架，不阻塞界面</td></tr>
             <tr><td>大图先出第一帧</td><td>6.20</td><td>0.67</td><td>抽到第一帧就放大显示</td></tr>
@@ -290,7 +290,7 @@ Container:Directory / rdf:Seq:
         </table>
         <h3>引擎缓存</h3>
         <p>ffmpeg.wasm 核心约 30.7 MB（32,232,419 字节），首次使用会显示下载进度，下载完写入本机 Cache Storage 的 <code>livephoto-engine-v2</code>；之后打开页面直接读本地缓存，不再重复下载 wasm。页脚「隐私说明」里提供「清除引擎缓存」按钮，点击后删除该缓存并在下次转换时重新下载。GitHub Pages 不能自定义 COOP / COEP 响应头，缺少 <code>SharedArrayBuffer</code>，因此引擎采用单线程 core，这是托管环境的硬限制。</p>
-        <p>PWA 的页面外壳（HTML、CSS、脚本、字体、图标、OG 图）由 Service Worker 缓存 <code>livephoto-shell-v17-20261217</code> 管理，和 31 MB 的引擎缓存分开；离线时已缓存页面和已下载引擎仍能打开，首次使用或换设备仍需联网获取引擎。</p>
+        <p>PWA 的页面外壳（HTML、CSS、脚本、字体、图标、OG 图）由 Service Worker 缓存 <code>livephoto-shell-v18-20261217</code> 管理，和 31 MB 的引擎缓存分开；离线时已缓存页面和已下载引擎仍能打开，首次使用或换设备仍需联网获取引擎。</p>
       </section>
 
       <section id="privacy">
@@ -304,7 +304,7 @@ Container:Directory / rdf:Seq:
         <h2><span class="sec-no">09</span>限制与未验证</h2>
         <ul class="dot-list">
           <li><strong>编码范围。</strong>源文件只接受 H.264 / HEVC 的 MP4、MOV；WebM、VP9、AV1、ProRes 会被解析器直接拒绝，不会偷偷转码。Android 路径另要求音轨为 AAC。规范允许 Android 主视频轨使用 AV1，但当前解析器尚未放开 AV1 输入。</li>
-          <li><strong>iPhone 没有直接写相册的接口。</strong>iOS Safari 没有向「照片」App 写入实况照片的 Web API。主路径是「保存实况照片包（.pvt.zip）」：分享面板存进「文件」后，解压并点开 <code>.pvt</code> 包，选「存储到照片」；分享不可用时改为直接下载。结果页另有「试试直接存相册」，把封面 JPG 和 MOV 两项一起交给分享面板，由系统存进相册——这条路只在模拟环境验证过调用与回退，照片 App 是否把两项配成一张实况照片没有真机验证，因此不作为主路径。原生 PhotoKit 保存桥接的可行性见 <a href="https://github.com/sysyqy/livephoto/blob/main/docs/ios-photokit-bridge-feasibility.md" target="_blank" rel="noopener">可行性报告</a>，尚未开发。</li>
+          <li><strong>iPhone 没有直接写相册的接口。</strong>iOS Safari 没有向「照片」App 写入实况照片的 Web API。结果页主按钮是「保存到相册」：把封面 JPG 和 MOV 两项一起交给系统分享面板，在面板里选「存储 2 个项目」，由系统存进相册；面板里没有这个选项、或当前环境不支持两项分享时，主按钮回到「保存实况照片包（.pvt.zip）」，存进「文件」后解压导入。两条路都只在模拟环境验证过调用与回退，照片 App 是否把两项配成一张实况照片没有真机验证。原生 PhotoKit 保存桥接的可行性见 <a href="https://github.com/sysyqy/livephoto/blob/main/docs/ios-photokit-bridge-feasibility.md" target="_blank" rel="noopener">可行性报告</a>，尚未开发。</li>
           <li><strong>Android 相册兼容性未知。</strong>Motion Photo 1.0 文件结构与字节长度已通过独立工具读回，但 Google Photos / Pixel、Samsung Gallery、小米、OPPO、vivo 等品牌相册没有真机实测；不保证全部识别，也不保证动态效果正常播放。</li>
           <li><strong>PWA 安装与离线。</strong>桌面 Edge 本地测试覆盖了 Service Worker 注册、缓存命中与离线加载；iOS Safari「添加到主屏幕」和 Android Chrome 的真实安装表现未做真机验证。</li>
           <li><strong>关键帧对齐与内存。</strong>不重新编码意味着剪切点落在关键帧上，起点和时长可能与滑块有小偏差；文件全程放在内存里，单个文件上限 2 GB，更长的视频需要先裁短。</li>

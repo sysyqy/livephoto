@@ -111,3 +111,14 @@
 - 收尖的笔触不能靠 `stroke-width` 做：用闭合月牙路径填充 + `<mask>` 里的粗描边路径做 `stroke-dashoffset` 描线。遮罩描边的圆头在起点只会盖到厚度为 0 的笔尖，所以不需要再用 `opacity: 0` 藏起笔；两端都收尖时遮罩圆头也不会露出。
 - 页面标题改过之后，用户看到的旧窗口标题来自没重新加载的旧标签页或早期安装的桌面应用：先 `git log -S"旧标题" -- web` 确认旧标题存在过，再 `Get-Process | Where-Object MainWindowTitle` 列当前窗口；本机没有该窗口时不要猜它是什么，直接说没找到并给出关闭办法。转换进行中页面会挂 `beforeunload` 守卫（`state.converting || state.batchRunning` 时弹离开确认），这是「标签页关不掉」的常见原因，不是 Bug。
 - 营销措辞要和站内技术口径一致：原理页与海报都写「不承诺整文件无损」，首页就不能写「真无损」；用「码流无损」并在报告里说明为什么不照抄。
+
+## 去掉封面挑选与起点滑块、原理页过场、字体预加载（2026-12-17 晚增量）
+
+- 用户嫌「从哪里开始」滑块多余、时间轴已能选起点时，删滑块要连着删：`el` 里的节点引用、`enterTrim` 的初始化、`onWindowChanged` 的 `startOut` 同步、`durRange` 的 change 回调、时间轴 click 里的回写。删完用 `Select-String` 扫 `startRange|startOut|stripCover|coverList|coverHero|coverHint`，残留引用会在 `cleanupFile()` 里抛 TypeError。
+- 去掉封面挑选引擎不是只删 UI：`probeWindow()` 的打分（`scorePixels` / `scoreCanvas` / `best`）是 `probeCoverCandidates()` 的核心，批量 `convertOneForBatch()` 也在跑。删掉打分后 `probeWindow` 仍然要给时间轴抽帧，所以保留 `grabCanvas` + `tinyMean` 判空 + `recover` 重抓，只是不再返回 `best`；`ffmpegThumbs` 同步去掉 `getImageData`。
+- 封面改成「片段中间那一帧」后，`startConvert()` 用 `clip.keyStart + clip.length / 2`，转换结果里的 `stillTime` 应该等于片段时长的一半；用 `__lpDiag.conversions[].stillTime` 和 `outDuration` 对一下就知道有没有取错。
+- 原理页的过场不要动章节自身的盒子：目录点击定位用的是 `section.getBoundingClientRect()`，动画期间位移会让定位偏。改成 `section > *` 做 opacity + translateY，章节盒子不动；进入阈值用 `rootMargin: '0px 0px -16% 0px'`，再挂一个全视口 observer 在章节完全离开视口时移除 `.in`，往返滚动都能看到过渡。子元素错峰用 `--reveal-delay` 自定义属性，不要写死在内联 style 里。
+- 中文标题「先细后粗」的闪烁几乎都是 `font-display: swap` 加没 preload 中文字体：页面只 preload 了拉丁字体，中文字体要等 CSS 解析完、文本排版时才发起请求，首屏先用系统宋体。修法是四款字体全部 `<link rel="preload" as="font" crossorigin>` + `font-display: block`。验证方法：CDP `Network.setCacheDisabled` + `emulateNetworkConditions` 限速，`CSS.getPlatformFontsForNode` 读标题实际用的字体（要先 `DOM.enable` 再 `CSS.enable`）。
+- 用 Playwright 测「点时间轴改起点」时，样本时长必须大于默认片段长度（3 秒），否则 `maxStart = duration - length = 0`，点了也不会动，测试会假失败。10 秒样本点 70% 处会得到「已对齐到关键帧：从 5.00 秒开始」。
+- 时间轴是抽一帧画一帧，`.timeline.has-thumbs` 在第一帧就加上了，要等图片数量稳定后再断言帧数；直接 `waitForSelector('.timeline.has-thumbs')` 会数到 1–2 帧。
+- 改完文案一定重跑字体子集核对：原理页新增的「预热解码器」「合计」「铺满」这类词里的字不一定在 woff2 子集里，缺字会回退到系统字体，视觉上就是「字体不统一」。

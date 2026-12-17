@@ -5,12 +5,12 @@
 **在线使用：<https://sysyqy.github.io/livephoto/>** · 转换原理：<https://sysyqy.github.io/livephoto/paper.html> · 海报素材：<https://sysyqy.github.io/livephoto/poster.html>
 
 - **核心支持平台**：Apple 实况照片（iPhone / iPad 保存，Windows / macOS 也可生成 `.pvt.zip`）；Android 动态照片（Motion Photo 1.0，`MP.jpg`，实验支持，未真机验证）；桌面与手机浏览器（Chrome / Edge / Safari / Firefox），可安装为 PWA。
-- **最短使用方法**：打开在线页面 → 选择「Apple 实况照片」或「Android 动态照片」→ 选一段 MP4 / MOV，等自动挑封面并转换完成 → 点保存按钮保存对应文件。
+- **最短使用方法**：打开在线页面 → 选择「Apple 实况照片」或「Android 动态照片」→ 选一段 MP4 / MOV，等自动转换完成 → 点保存按钮保存对应文件。
 - **反馈问题**：<https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml>（不需要 GitHub 账号也能使用转换工具；反馈只是可选渠道，不提供邮箱入口）
 
-![实际页面流程：选择视频，自动挑封面并转换，保存结果](docs/assets/livephoto-flow.gif)
+![实际页面流程：选择视频，自动转换，保存结果](docs/assets/livephoto-flow.gif)
 
-*实际网页录制（桌面 Edge 无头模式，1280×800 视口）：选择视频 → 自动挑封面 → 生成封面并转换 → 保存 `.pvt.zip`。*
+*实际网页录制（桌面 Edge 无头模式，1280×800 视口）：选择视频 → 自动转换 → 保存 `.pvt.zip`。这段录屏是旧版流程：当时页面会先挑封面再转换，现在选完视频直接转换，封面固定取片段中间一帧。*
 
 > English: A free, no-login, ad-free browser converter that turns MP4/MOV clips into Apple Live Photos (`.pvt.zip`: paired JPG + MOV + metadata.plist) or Android Motion Photo 1.0 files (`MP.jpg`: JPEG with XMP container directory plus a trailing MP4). Video files are processed locally in the browser and are not uploaded to a conversion server. Video and audio streams are copied without re-encoding and checked against the source with SHA-256. No analytics, no watermark.
 
@@ -19,7 +19,7 @@
 - **Apple 与 Android 分开处理。** Apple 实况照片保留配对 UUID、`still-image-time` 轨道和 `.pvt` 目录；Android 按 Motion Photo 1.0 在 JPEG 里写 XMP 目录，并把 MP4 接在 EOI 之后。后缀、保存按钮和教程不混用，不会把 `.pvt.zip` 改名成 `.jpg` 冒充动态照片。
 - **码流不重新编码。** 视频轨和音频轨用 `-c copy` 搬进新容器，再用 SHA-256 与源片段逐字节比对；封面统一是新生成的 SDR JPEG。Apple 最多 8 项自检，Android 7 项自检。
 - **不伪造元数据。** 拍摄时间、GPS、厂商和机型跟着源视频走；源文件没写厂商和机型时，封面 EXIF 保持为空，不再填 Apple / iPhone。
-- **默认留 3 秒，自动挑封面。** 在片段里均匀取帧，用 Sobel 梯度清晰度和曝光评分挑最高分的一帧，再回源视频抽全分辨率封面；可调 0.5–4.9 秒，起点对齐关键帧。想换封面或改片段，点结果页的「调整片段 / 封面」。
+- **默认留 3 秒，封面取片段中间一帧。** 选完视频直接进入转换，封面回到源视频抽一张全分辨率 JPEG；可调 0.5–4.9 秒，起点对齐关键帧。想改片段，点结果页的「调整片段」，在时间轴上点选起点、拖滑块改长度。关键照片可以在手机相册里随时换。
 - **按设备给保存路径。** iPhone 主按钮是「保存到相册」：把同名封面 JPG 和 MOV 两项一起交给系统分享面板，面板里选「存储 2 个项目」；浏览器不支持两项分享时主按钮回到「保存实况照片包（.pvt.zip）」，把 ZIP 交给系统存进「文件」，再按 3 步导入「照片」。Android 用「保存动态照片」下载 `.jpg` 单文件。电脑自动下载一次，也能手动点。两项分享是否被相册配成一张实况照片没有真机验证。
 - **批量转换。** 一次选多个视频，每个按当前格式和 3 秒自动处理，转好一个下载一个，单个失败不影响其他项。
 - **可安装、可离线。** 提供 manifest、Service Worker 离线外壳、安装提示和版本更新条；首次转换下载约 31 MB 的 FFmpeg.wasm 引擎，之后从 Cache Storage 的 `livephoto-engine-v2` 读取，可在页脚「隐私说明」里清除。
@@ -31,7 +31,7 @@
 
 **iPhone / iPad（Apple 实况照片）**
 
-1. 先确认平台选择为 iPhone，再选视频，等自动挑封面并转换完成。
+1. 先确认平台选择为 iPhone，再选视频，等自动转换完成。
 2. 点「保存到相册」，在分享面板里选「存储 2 个项目」，封面和视频会一起交给系统。**这条路没有真机验证。**
 3. 相册里如果是一张照片加一段视频，删掉它们，点「保存实况照片包（.pvt.zip）」，在分享面板选「存储到文件」。浏览器不支持分享时点「直接下载 .pvt.zip」。
 4. 打开「文件」App →「下载项」，点一下 ZIP 解压；点开解压出来的实况照片，点顶部名称选「存储到照片」。不同系统版本入口不同，**此流程尚未做真机验证**；系统不认时把 ZIP 传到 Mac，用「照片」App 的导入功能整理。
@@ -114,7 +114,7 @@ web/
     motionphoto.js         Android Motion Photo 1.0 XMP 构造、拼接、解析与检查
     mp4.js                 MP4/MOV 盒子解析、关键帧、Apple 实况字段注入
     exif.js                封面 JPEG 的 EXIF / GPS / Apple MakerNote
-    cover.js               抽帧与清晰度评分
+    cover.js               抽帧（时间轴缩略图与封面取帧）
     ffmpeg.js              ffmpeg.wasm 加载、调用与引擎缓存
     zip.js                 不压缩 ZIP 打包
   assets/

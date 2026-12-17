@@ -300,25 +300,37 @@ if (initialHash && hashTargetId(initialHash)) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => alignInitial());
 }
 
-// 段落入场：只对还没出现的章节做一次轻量上浮
+// 段落过场：进入视口时子元素淡入并上浮，完全离开视口后复位。
+// 只动子元素，章节盒子不动，目录点击定位不受动画影响。
 function initReveal() {
   const body = $('.paper-body');
   if (!body) return;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce || !('IntersectionObserver' in window)) return;
   body.classList.add('reveal-on');
-  const io = new IntersectionObserver((entries) => {
+  const sections = [...body.querySelectorAll('section')];
+  for (const s of sections) {
+    [...s.children].forEach((child, i) => {
+      child.style.setProperty('--reveal-delay', `${Math.min(i, 6) * 55}ms`);
+    });
+  }
+  // 进入：越过视口底部 16% 的参考线才算进场，避免内容才露头就播完动画
+  const enter = new IntersectionObserver((entries) => {
     for (const entry of entries) {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('in');
-        io.unobserve(entry.target);
-      }
+      if (entry.isIntersecting) entry.target.classList.add('in');
     }
-  }, { rootMargin: '0px 0px -6% 0px', threshold: 0.04 });
-  for (const s of body.querySelectorAll('section')) {
-    const top = s.getBoundingClientRect().top;
-    if (top < window.innerHeight * 0.9) s.classList.add('in');
-    else io.observe(s);
+  }, { rootMargin: '0px 0px -16% 0px', threshold: 0.05 });
+  // 离开：整个章节滚出视口后复位，往回滚时会重新播一次进场
+  const leave = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) entry.target.classList.remove('in');
+    }
+  }, { threshold: 0 });
+  const vh = window.innerHeight;
+  for (const s of sections) {
+    if (s.getBoundingClientRect().top < vh * 0.84) s.classList.add('in');
+    enter.observe(s);
+    leave.observe(s);
   }
 }
 

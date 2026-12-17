@@ -120,7 +120,10 @@ html { scroll-padding-top: 0; }
   background: var(--accent-pale);
   color: var(--accent-ink);
   border-left-color: var(--accent-2);
-  font-weight: 600;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
 }
 .toc-progress {
   display: flex;
@@ -373,11 +376,18 @@ html { scroll-padding-top: 0; }
 
 /* 入场 */
 
-/* 入场只淡入，不做位移：避免章节 getBoundingClientRect 在入场动画期间偏移，影响目录点击定位 */
-.paper-body.reveal-on section { opacity: 0; }
-.paper-body.reveal-on section.in {
+/* 过场：只动章节的子元素，章节自身的盒子不动，目录点击定位不受动画影响。
+   进入视口时淡入并上浮，完全离开视口后复位，往返滚动都能看到过渡。 */
+.paper-body.reveal-on section > * {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.62s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+    transform 0.72s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+}
+.paper-body.reveal-on section.in > * {
   opacity: 1;
-  transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: none;
 }
 
 /* ---------- 响应式 ---------- */
@@ -442,6 +452,6 @@ html { scroll-padding-top: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .paper-hero h1, .paper-dek, .paper-meta { animation: none; }
-  .paper-body.reveal-on section { opacity: 1; transform: none; transition: none; }
+  .paper-body.reveal-on section > * { opacity: 1; transform: none; transition: none; }
   html { scroll-behavior: auto; }
 }

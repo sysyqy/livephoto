@@ -384,3 +384,34 @@
 **验证**：Edge headless 1440 / 390 / 320 描线与终态、reduced-motion、无溢出；iPhone UA 实际转换后主按钮分享 JPG + MOV、备用按钮分享 `.pvt.zip`、取消与 `canShare` 回退；微信 UA 显示内置浏览器提示且主按钮回到 ZIP；Android UA、桌面回归；零 pageerror。
 
 **限制**：iPhone 真机「存储 2 个项目」是否配成实况照片仍未验证；遮罩描线只在 Chromium 内核下实测，Safari 未测。
+
+## 19. 去掉封面挑选与起点滑块、原理页过场、字体预加载（2026-12-17 18:40 UTC+8）
+
+**问题**：
+- 用户反馈「从哪里开始」滑块多余（时间轴已能选起点），封面挑选引擎加载慢、换封面卡顿。
+- 首屏宣传语没写「免费使用 · 本地处理，不上传服务器」，底部那行又是灰色小字。
+- 原理页向下滚动时看不到过场动画；侧边目录选中项的字体和正文一样，看不出选中。
+- 刷新页面时「视频转实况照片」标题字体会先细后粗闪一下。
+
+**取证**：
+- 封面挑选 = `web/js/cover.js` 的 `probeWindow()`：在片段窗口里 seek `count` 帧，每帧 `grabCanvas` + `scoreCanvas`（BT.601 亮度 + 3×3 Sobel 梯度能量 × 曝光因子 × 截断因子）打分，返回 `best`；`web/js/app.js` 的 `probeCoverCandidates()` 抽 4（手机）/ 6（电脑）帧候选并自动选最高分。窗口一变（拖滑块 / 点时间轴）就 220ms 防抖重跑，所以换封面会卡。
+- 字体闪烁：四款 `@font-face` 全是 `font-display: swap`，而 `index.html` / `paper.html` 只 preload 了 Source Serif 4（150.7 KB）与 Source Sans 3（36.3 KB），没有 preload 两款中文字体（289.7 KB / 227.5 KB）。Windows 上中文字体未到时先落到 SimSun（细），再换成 Noto Serif SC 800/900（粗）。
+
+**改动**：
+- `web/index.html` / `web/styles.css`：删除 `#startRange` / `#startOut`、`.strip-cover`、`.cover-area` 整块与底部 `.hero-sell`；`.hero-tag` 改成「免登录 · 无广告 · 码流无损 · 免费使用 · 本地处理，不上传服务器」并用正文墨色；`.trim-controls` 改单列。
+- `web/js/app.js`：删除 `setCoverHeroPreview` / `probeCoverCandidates` / `renderCoverCandidates` / `syncCoverSelection` / `selectCover` / `updateStripCover` 与相关 state；`onWindowChanged()` 不再排 220ms 防抖的封面探测，直接 `maybeAutoConvert()`；`startConvert()` 固定 `coverTime = clip.keyStart + clip.length / 2`；批量 `convertOneForBatch()` 只保留 `VideoProbe` + `ready()`，不再跑 `probeWindow`。
+- `web/js/cover.js`：删除 `scorePixels` / `scoreCanvas` / `grabScored`，新增 `grabFrame()`（seek → 抓帧 → `tinyMean` 判空 → 必要时 `recover` 重抓），`probeWindow` / `ffmpegThumbs` 不再返回 `best`，`ffmpegThumbs` 不再做 `getImageData` 打分。
+- `web/paper.css` / `web/js/paper.js`：过场改为 `section > *` 的 opacity + translateY(18px)，`--reveal-delay` 按子元素序号错峰 55ms；进入用 `rootMargin: '0px 0px -16% 0px'`、`threshold: 0.05`，另挂一个全视口 observer 在章节完全离开视口时移除 `.in`；首屏内章节直接加 `.in`；reduced-motion 下不加 `reveal-on`。目录选中项改 `var(--font-serif)`、14px、700。
+- `web/assets/fonts/fonts.css` 与两个 HTML：四款字体全部 preload，`font-display: swap` → `block`。
+- `web/paper.html`：第 06 节按新流程重写（标题保持「封面与抽帧」，目录不动），第 07 节换成当前流程的实测耗时并保留上一轮对照表，摘要「封面挑选」改「封面抽帧」，限制一节同步 iPhone 保存现状，外壳版本号改 v18。
+
+**验证结果**：
+- Playwright Edge headless 1440 / 390 / 320：宣传语文案与颜色（`rgb(17, 26, 42)`）、底部卖点行已移除、起点滑块与封面区已移除、曲线终态 `stroke-dashoffset: 0px`、无横向溢出、四款字体 preload、中文字体已载入、零 pageerror。
+- 桌面单文件：阶段顺序 `analyzing > converting > result`（没有停在截取页），`previewEvents` 里没有 `kind: 'cover'`，转换前没有时间轴抽帧，8 项自检全过，`stillTime` 1.5 = 片段 3.00 秒的一半，`coverSource: video`。
+- 10 秒样本的截取页：时间轴抽满 12 帧、只剩「片段长度」一个滑块、点时间轴后提示变为「已对齐到关键帧：从 5.00 秒开始」、改起点后时间轴不重抽、重新转换成功且零失败自检。
+- iPhone UA：主按钮「保存到相册」、备用按钮「保存实况照片包（.pvt.zip）」、指引标题「备用：存进『文件』再导入」。Android UA：下载 `LivePhoto_20261210_153000MP.jpg`。批量两项都完成，说明文案不再写挑封面，没有封面候选抽帧。
+- 原理页：首屏章节直接可见、首屏以下章节初始隐藏、滚到底后末章进场且上方章节复位、滚回顶部后首章重新进场、子元素错峰延迟 0 / 55 / 110 / 165ms、目录选中项 `Source Serif 4` + 700 + 14px、零 pageerror。
+- 字体：限速 450 KB/s、禁用缓存下，350ms 时标题区为空（block 期不显示系统宋体），加载完成后 `CSS.getPlatformFontsForNode` 报告标题只用 `Noto Serif SC`，没有 SimSun / Microsoft YaHei。
+- 耗时：3.00 秒 1280×720 样本选完视频 → 开始转换 0.85 秒、转换 → 出结果 0.66 秒、合计 1.51 秒；10.0 秒 640×360 样本合计 2.16 秒（电脑）/ 2.37 秒（手机 390×844）；点「调整片段」后抽时间轴 0.80 秒（电脑 12 帧，首帧 0.08 秒）/ 0.48 秒（手机 8 帧，首帧 0.16 秒）。
+
+**限制**：全部在 Windows Edge 无头模式与 UA 模拟下完成；iPhone 真机「存储 2 个项目」是否配成实况照片、Android 相册识别、PWA 真机安装仍未验证。`font-display: block` 只保证 3 秒内不显示回退字体，极慢网络下超过 3 秒仍会先显示系统字体再换成网页字体。
