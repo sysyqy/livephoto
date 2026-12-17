@@ -58,7 +58,7 @@
 ## 页面壳对齐、iPhone 路径与专业相机样本（2026-12-17 增量）
 
 - 页面级容器不只有 `.workbench` / `.author-sponsor` / `.info`：固定导航 `.nav-inner`、首屏 `.hero` 和页脚 `.footer-inner` 也必须共用 `--content-max` 与 `--content-gutter`，否则改主内容最大宽度后会出现“导航比内容宽、页脚比内容窄”的回归。改动后同时在 1440 / 900 / 390 / 320 及滚动后测量所有页面壳容器的 `left/right/width` 与 `scrollWidth`，并检查共享 `styles.css` 的原理页 / 海报页。
-- iPhone 零安装网页无法直接写「照片」App；此前真机已确认系统分享 JPG+MOV 两项会被拆开，所以在拿到真机证明前不要改回两项分享或切到 `.livp`。保留 `.pvt.zip` 单文件路径，按钮文案要明确带 `.pvt.zip`，指引以「文件 App 解压 → 点开 `.pvt` → 顶部名称 / 更多菜单存储到照片」为主，只显示文件夹时再长按共享，Mac 导入作兜底。
+- iPhone 零安装网页无法直接写「照片」App；此前真机已确认系统分享 JPG+MOV 两项会被拆开，所以在拿到真机证明前不要改回两项分享或切到 `.livp`。保留 `.pvt.zip` 单文件路径，按钮文案要明确带 `.pvt.zip`，指引以「文件 App 解压 → 点开 `.pvt` → 顶部名称 / 更多菜单存储到照片」为主，只显示文件夹时再长按共享，Mac 导入作兜底。（2026-12-17 晚按用户要求把两项分享提为 iPhone 主按钮，见文末「直存提为主按钮」增量。）
 - 专业相机 XAVC（如 C0141.MP4：4K 59.94fps HEVC Rext 10-bit 4:2:2 + PCM `twos`）能走 Apple 流拷贝不代表 Android 或 iPhone 相册兼容：Android Manifest 只写 AAC，必须拒绝并给出“转 AAC 或改用 Apple”的行动提示，不能悄悄转码；`targetSupport` 通过也不代表 iPhone GPU/解码器能播放 4:2:2 10-bit 或 PCM，报告时必须分开写“封装生成成功”“文件结构校验通过”“真机相册兼容未验证”。4K 60p HEVC 4:2:2 在 Edge headless 无原生解码时会走 FFmpeg.wasm 回退，抽 6 张封面实测 55–73 秒，属性能限制，不能写成“抽帧失败”。
 
 ## 自适应深色模式、头像保护与极简首页（2026-12-17 增量）
@@ -98,8 +98,16 @@
 
 - 标题下划线改曲线用内联 SVG：`<path pathLength="1">` + `stroke-dasharray: 1 1` + `stroke-dashoffset` 1→0；`curveDraw` 的 0% 关键帧要同时给 `opacity: 0`，否则圆头线帽会在起点先画出一个点；动画包在 `@media (prefers-reduced-motion: no-preference)` 里，基础样式写最终状态。曲线用 `width: 100%; height: auto` 靠 viewBox 比例随字号缩放，`bottom` 要落到字脚以下（实测 `-0.07em` 会压住字脚，`-0.2em` 合适）；不要用 `preserveAspectRatio="none"` + `vector-effect: non-scaling-stroke`，会和 `pathLength` 的虚线计算打架。
 - 折叠块改成 `<dialog>` 弹窗时，要一起改：触发元素（`<button data-open-privacy>`）、滚动锁（`html:has(dialog[open]) { overflow: hidden }`）、`close` 事件里把焦点还给触发按钮、旧锚点（`#privacy` / `?to=privacy` 改为打开弹窗）、别处引用旧位置的文案（如错误提示里的「下方『隐私与设置』」）和其他会因弹窗打开而需要让路的逻辑（赞赏轻提示的阻塞判断）。
-- iPhone 两项分享（JPG + MOV）：第三方站点称分享面板的「存储 2 个项目」会被相册配成实况照片，但项目内真机记录是两项被拆开。在拿到真机结果前只做次级入口，主路径仍是 `.pvt.zip`；提示必须在 `share()` 之前同步写好（面板打开后页面进后台），用 `resultShareBusy` 锁防重复点击，`canShare` 不支持或分享抛错时回退下载 `.pvt.zip`，取消只提示。
+- iPhone 两项分享（JPG + MOV）：第三方站点称分享面板的「存储 2 个项目」会被相册配成实况照片，但项目内真机记录是两项被拆开。在拿到真机结果前只做次级入口，主路径仍是 `.pvt.zip`；提示必须在 `share()` 之前同步写好（面板打开后页面进后台），用 `resultShareBusy` 锁防重复点击，`canShare` 不支持或分享抛错时回退下载 `.pvt.zip`，取消只提示。（2026-12-17 晚改为主按钮，见文末增量。）
 - 改文案后查字体子集覆盖：用 fontTools 读 `assets/fonts/*.woff2` 的 cmap 与页面文字求差集；`getBestCmap()` 返回的是码点整数，比较前要 `chr()`，否则会把所有字都判成缺字。缺字时优先换成已收录的同义字，不要等重新裁剪。这次「匿」「达」「律」三个字在海报页和原理页里是实际渲染文字。
 - 写 Playwright 断言时，`page.goto` 到只差 hash 的 URL 属于同文档导航，前一个页面打开的弹窗会带到新 URL 上；需要重新加载时换新上下文。
 - G: 盘上的仓库文件用 Edit / Write 工具会报 `I/O error`（重解析点），改文件用 Python 脚本做整段精确替换：每段原文必须恰好出现一次，否则整份文件跳过并报告，避免半改状态。
 - 只改 hash 的跳转（`page.goto` 同文档导航、在首页把地址改成 `#privacy`）不会触发页面重新加载，启动阶段处理旧锚点的代码不会重跑；hash 深链要额外挂 `hashchange` 监听，打开后用 `history.replaceState` 清掉 hash（`replaceState` 不会再触发 `hashchange`，不会成环）。改 `app.js` 这类外壳资源后同样要提升 `CACHE_VERSION`。
+
+## 直存提为主按钮、渐细笔触曲线与旧窗口排查（2026-12-17 晚增量）
+
+- iPhone 两项分享（JPG + MOV）能不能提为主路径，先查「配对元数据是不是当时就有」：`git log -S"ContentIdentifier" -- web/js` 显示封面 MakerNote 0x0011 与 MOV `ContentIdentifier` / `still-image-time` 自初始提交就在，所以「真机拆开」不是元数据缺失造成的，更可能是入口问题：内置浏览器没有分享面板、两项分开保存、或面板里只存了其中一项。多个来源都强调「必须在同一次保存动作里导入两项」。能力探测用两个 1 字节占位文件问 `navigator.canShare`，不碰真实结果；不支持时主按钮回到 `.pvt.zip`，不隐藏功能。
+- 微信等 App 内置浏览器（`MicroMessenger`、`QQ/`、`Weibo`、`BytedanceWebview`、`GSA/` 等）常常没有系统分享面板，用户会看到「保存失败」或被拆成两个文件。命中内置浏览器 UA 且不支持两项分享时，直接给一句「点右上角『⋯』→ 在浏览器打开，再用 Safari 打开本页」，比在结果页堆免责说明有用。
+- 收尖的笔触不能靠 `stroke-width` 做：用闭合月牙路径填充 + `<mask>` 里的粗描边路径做 `stroke-dashoffset` 描线。遮罩描边的圆头在起点只会盖到厚度为 0 的笔尖，所以不需要再用 `opacity: 0` 藏起笔；两端都收尖时遮罩圆头也不会露出。
+- 页面标题改过之后，用户看到的旧窗口标题来自没重新加载的旧标签页或早期安装的桌面应用：先 `git log -S"旧标题" -- web` 确认旧标题存在过，再 `Get-Process | Where-Object MainWindowTitle` 列当前窗口；本机没有该窗口时不要猜它是什么，直接说没找到并给出关闭办法。转换进行中页面会挂 `beforeunload` 守卫（`state.converting || state.batchRunning` 时弹离开确认），这是「标签页关不掉」的常见原因，不是 Bug。
+- 营销措辞要和站内技术口径一致：原理页与海报都写「不承诺整文件无损」，首页就不能写「真无损」；用「码流无损」并在报告里说明为什么不照抄。

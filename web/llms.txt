@@ -18,7 +18,7 @@
 - 无损边界：只指音频和视频压缩码流不重新编码，视频轨和音频轨用 SHA-256 与源片段逐字节比对；容器、元数据轨、metadata.plist 和封面 JPEG 会重新生成，不承诺整文件无损。
 - 元数据：保留源视频的拍摄时间、GPS、声音与厂商机型（没有就不写，不伪造）；Apple 封面写入相同配对 UUID、拍摄时间与 GPS；Android 封面写入 GPS、拍摄时间与 Motion Photo XMP。
 - 封面：在片段中取帧，用 Sobel 梯度清晰度与曝光评分自动挑最高分的一帧，也可以手动点选；默认留 3 秒，可调 0.5–4.9 秒，起点对齐关键帧。
-- Apple 输出：同名 JPG + MOV + `metadata.plist` 打成 `.pvt.zip`；iPhone 上点「保存实况照片包（.pvt.zip）」调用 Web Share 把 ZIP 交给系统，不支持或失败时改为下载。网页不能直接写入 iOS「照片」App，ZIP 在「文件」App 中的导入步骤取决于 iOS 版本，未经真机验证。iPhone 结果页另有实验入口「试试直接存相册」，把封面 JPG 与 MOV 两项一起交给系统分享面板，是否被相册配成实况照片未经真机验证。
+- Apple 输出：同名 JPG + MOV + `metadata.plist` 打成 `.pvt.zip`；iPhone 上主按钮「保存到相册」把封面 JPG 与 MOV 两项一起交给系统分享面板，面板里选「存储 2 个项目」，是否被相册配成实况照片未经真机验证。浏览器不支持两项分享时主按钮回到「保存实况照片包（.pvt.zip）」，把 ZIP 交给系统存进「文件」再导入「照片」，不支持或失败时改为下载。网页不能直接写入 iOS「照片」App。微信等 App 内置浏览器打不开系统分享面板时，页面会提示改用 Safari 打开。
 - Android 输出：点击「保存动态照片」得到 `MP.jpg` 单文件，JPEG 里写 Motion Photo 1.0 的 XMP 目录（Primary + MotionPhoto 项和视频长度），尾部紧贴 JPEG EOI 追加 MP4。属实验支持，Google Photos / Pixel 是标准读取路径，但未做真机相册验证；Samsung Gallery 等品牌支持未知。
 - 格式范围：源文件只接受 H.264 / HEVC 的 MP4、MOV；Android 路径要求 AAC 音轨；WebM、VP9、AV1、ProRes 会被直接拒绝，不会偷偷转码。
 - 批量：可以一次选多个视频，每个按 3 秒转换，按当前选择的格式逐项下载（`.pvt.zip` 或 `MP.jpg`）。

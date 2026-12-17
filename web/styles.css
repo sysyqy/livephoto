@@ -209,18 +209,26 @@ main { padding-top: 0; }
   overflow: visible;
   pointer-events: none;
 }
-.hero-curve-path {
+.hero-curve-ink { fill: url(#heroCurveGrad); }
+.hero-curve-reveal {
   fill: none;
-  stroke: url(#heroCurveGrad);
-  stroke-width: 4;
+  stroke: #fff;
+  stroke-width: 16;
   stroke-linecap: round;
   stroke-dasharray: 1 1;
   stroke-dashoffset: 0;
 }
 .hero-curve-a { stop-color: var(--accent); }
 .hero-curve-b { stop-color: var(--accent-2); }
+.hero-tag {
+  margin: 14px 0 0;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+  animation: fadeUp 0.6s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .hero-curve-path { animation: curveDraw 1.25s 0.3s cubic-bezier(0.4, 0, 0.2, 1) both; }
+  .hero-curve-reveal { animation: curveDraw 1.6s 0.25s cubic-bezier(0.5, 0, 0.15, 1) both; }
 }
 
 /* 使用步骤：放在工作台下方，始终可见，保持一行标题加三步 */
@@ -646,6 +654,7 @@ input[type="range"]::-moz-range-thumb {
 .save-status[data-tone="ok"] { border-color: rgba(62, 118, 92, 0.3); background: #EEF5F0; color: #2B5A44; }
 .save-status[data-tone="warn"] { border-color: rgba(140, 94, 31, 0.3); background: #F9F1E3; color: #6E4A17; }
 .save-status[data-tone="muted"] { color: var(--ink-2); }
+.save-hint { margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink-2); }
 
 .guide-tabs {
   display: grid;
@@ -699,6 +708,7 @@ input[type="range"]::-moz-range-thumb {
   margin-top: 1px;
 }
 .save-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
+.save-lead { margin: 0 0 10px; font-size: 13px; line-height: 1.6; color: var(--ink-2); }
 
 .fold { border-top: 1px solid var(--line); }
 .save-help, .more-files { margin-top: 4px; }

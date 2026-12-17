@@ -98,7 +98,7 @@ const el = {
   btnClearEngine: $('#btnClearEngine'),
   btnShare: $('#btnShare'),
   btnShareResult: $('#btnShareResult'),
-  btnSavePair: $('#btnSavePair'),
+  saveHint: $('#saveHint'),
   privacyDialog: $('#privacyDialog'),
   privacyDialogClose: $('#privacyDialogClose'),
   convErrorTip: $('#convErrorTip'),
@@ -1190,13 +1190,19 @@ function guideHtml(target, device, res) {
   const zipSize = res ? humanBytes(res.zipBytes?.length || 0) : '';
   if (target === 'apple') {
     if (device === 'ios') {
-      return `<h3>iPhone / iPad 保存步骤</h3>
-<ol class="save-steps">
+      const lead = state.pairPrimary
+        ? '<p class="save-lead">「保存到相册」存进去如果是一张照片加一段视频，用下面 3 步。</p>'
+        : '';
+      const note = state.pairPrimary
+        ? '看不到「存储到照片」时，把 ZIP 传到 Mac 用「照片」导入。'
+        : '网页不能直接写 iPhone 相册，所以要经「文件」中转；看不到「存储到照片」时，把 ZIP 传到 Mac 用「照片」导入。';
+      return `<h3>${state.pairPrimary ? '备用：存进「文件」再导入' : 'iPhone / iPad 保存步骤'}</h3>
+${lead}<ol class="save-steps">
 <li><span class="step-n num">1</span><span>点「保存实况照片包」，在分享面板选「存储到文件」。</span></li>
 <li><span class="step-n num">2</span><span>打开「文件」→「下载项」，点一下 ZIP 解压。</span></li>
 <li><span class="step-n num">3</span><span>点开解压出来的实况照片，点顶部名称，选「存储到照片」。</span></li>
 </ol>
-<p class="save-note">网页不能直接写 iPhone 相册，所以要经「文件」中转；看不到「存储到照片」时，把 ZIP 传到 Mac 用「照片」导入。</p>`;
+<p class="save-note">${note}</p>`;
     }
     if (device === 'android') {
       return `<h3>Android 设备说明</h3>
@@ -1261,7 +1267,7 @@ async function handleAppleShare(r) {
     return;
   }
   resultShareBusy = true;
-  if (el.btnSavePrimary) el.btnSavePrimary.disabled = true;
+  setSaveButtonsBusy(true);
   try {
     await navigator.share(data);
     setSaveStatus('已打开分享面板。选「存储到文件」存下 .pvt.zip，再按下面 3 步导入「照片」。', 'ok');
@@ -1274,13 +1280,34 @@ async function handleAppleShare(r) {
     downloadBlob(r.zipBytes, r.zipName, 'application/zip');
   } finally {
     resultShareBusy = false;
-    if (el.btnSavePrimary) el.btnSavePrimary.disabled = false;
+    setSaveButtonsBusy(false);
     recheckSponsorSheet();
   }
 }
 
-// 实验路径：把封面 JPG 和 MOV 两项一起交给系统分享面板，iOS 会给出「存储 2 个项目」。
-// 照片 App 是否把两项配成一张实况照片没有真机验证，所以不作为主路径；不支持或失败时回退到 .pvt.zip。
+// iPhone 主路径：把封面 JPG 和 MOV 两项一起交给系统分享面板，面板里选「存储 2 个项目」。
+// 相册是否把两项配成一张实况照片没有真机验证；不支持或失败时回退到 .pvt.zip。
+function setSaveButtonsBusy(on) {
+  if (el.btnSavePrimary) el.btnSavePrimary.disabled = on;
+  if (el.btnSaveFallback) el.btnSaveFallback.disabled = on;
+}
+
+// 能否两项分享：用两个 1 字节的占位文件问 canShare，不碰真实结果
+function pairShareSupported() {
+  try {
+    if (!navigator.share || !navigator.canShare) return false;
+    return !!navigator.canShare({ files: [
+      new File([new Uint8Array(1)], 'probe.JPG', { type: 'image/jpeg' }),
+      new File([new Uint8Array(1)], 'probe.MOV', { type: 'video/quicktime' }),
+    ] });
+  } catch { return false; }
+}
+
+// 微信、QQ、抖音等 App 内置浏览器常常没有系统分享面板
+function inAppBrowserUA() {
+  return /MicroMessenger|QQ\/|Weibo|BytedanceWebview|aweme|GoogleApp|GSA\/|FBAN|FBAV|Instagram|Line\/|AlipayClient|DingTalk/i.test(navigator.userAgent || '');
+}
+
 async function handleApplePairShare(r) {
   if (resultShareBusy) return;
   const data = {
@@ -1297,22 +1324,22 @@ async function handleApplePairShare(r) {
     return;
   }
   resultShareBusy = true;
-  if (el.btnSavePair) el.btnSavePair.disabled = true;
+  setSaveButtonsBusy(true);
   // 提示要在 share() 之前同步写好：分享面板打开后页面进入后台，回来时已经来不及
   setSaveStatus('在分享面板里选「存储 2 个项目」，封面和视频会一起存进相册。', 'ok');
   try {
     await navigator.share(data);
-    setSaveStatus('已交给系统。相册里如果是一张照片加一段视频、不是实况照片，删掉它们，用「保存实况照片包」再存一次。', 'ok');
+    setSaveStatus('已交给系统。相册里如果是一张照片加一段视频，删掉它们，点「保存实况照片包」再存一次。', 'ok');
   } catch (e) {
     if (e && e.name === 'AbortError') {
-      setSaveStatus('已取消，文件还在结果页。', 'muted');
+      setSaveStatus('已取消。面板里没有「存储 2 个项目」的话，点「保存实况照片包」。', 'muted');
       return;
     }
     setSaveStatus('系统分享没完成，已改为下载 .pvt.zip。', 'warn');
     downloadBlob(r.zipBytes, r.zipName, 'application/zip');
   } finally {
     resultShareBusy = false;
-    if (el.btnSavePair) el.btnSavePair.disabled = false;
+    setSaveButtonsBusy(false);
     recheckSponsorSheet();
   }
 }
@@ -1322,7 +1349,8 @@ function onSavePrimary() {
   if (!r) return;
   clearAutoDownloadTimer();
   if (r.target === 'apple' && isIOS()) {
-    handleAppleShare(r);
+    if (state.pairPrimary) handleApplePairShare(r);
+    else handleAppleShare(r);
     return;
   }
   downloadBlob(r.outBytes, r.outName, r.outMime);
@@ -1482,22 +1510,39 @@ function showResult(res) {
   const help = document.querySelector('.save-help');
   if (help) help.open = failed > 0;
   el.btnEditTrim.hidden = false;
+  state.pairPrimary = false;
+  if (el.saveHint) el.saveHint.hidden = true;
   if (res.target === 'android') {
     el.btnSavePrimary.textContent = '保存动态照片';
     el.btnSaveFallback.hidden = true;
-    if (el.btnSavePair) el.btnSavePair.hidden = true;
     el.rSub.textContent = failed
       ? `有 ${failed} 项自检没通过，先展开下面的明细看看再决定要不要存。`
       : `文件 ${res.androidName}，${humanBytes(res.motionBytes.length)}。下载后按下面 Android 步骤用相册打开；不同品牌支持有差异，属实验支持。`;
     setSaveStatus('', '');
   } else {
-    el.btnSavePrimary.textContent = ios ? '保存实况照片包（.pvt.zip）' : '下载实况照片（.pvt.zip）';
-    el.btnSaveFallback.textContent = '直接下载 .pvt.zip';
-    el.btnSaveFallback.hidden = !ios;
     // 两项直存只在 iPhone 上有意义；自检没通过时不给出，避免用户存进一张坏图
-    if (el.btnSavePair) el.btnSavePair.hidden = !(ios && !failed);
+    const pair = ios && !failed && pairShareSupported();
+    state.pairPrimary = pair;
+    if (pair) {
+      el.btnSavePrimary.textContent = '保存到相册';
+      el.btnSaveFallback.textContent = '保存实况照片包（.pvt.zip）';
+      el.btnSaveFallback.hidden = false;
+    } else {
+      el.btnSavePrimary.textContent = ios ? '保存实况照片包（.pvt.zip）' : '下载实况照片（.pvt.zip）';
+      el.btnSaveFallback.textContent = '直接下载 .pvt.zip';
+      el.btnSaveFallback.hidden = !ios;
+    }
+    if (el.saveHint) {
+      const hint = ios && !pair && inAppBrowserUA()
+        ? '在微信等 App 里打不开系统分享面板：点右上角「⋯」→ 在浏览器打开，再用 Safari 打开本页。'
+        : '';
+      el.saveHint.textContent = hint;
+      el.saveHint.hidden = !hint;
+    }
     if (failed) {
       el.rSub.textContent = `有 ${failed} 项自检没通过，先展开下面的明细看看再决定要不要存。`;
+    } else if (ios && pair) {
+      el.rSub.textContent = '点「保存到相册」，在分享面板里选「存储 2 个项目」，封面和视频会一起交给系统。';
     } else if (ios) {
       el.rSub.textContent = `文件 ${res.zipName}，${humanBytes(res.zipBytes.length)}。先存进「文件」，再按页面下方的 3 步导入「照片」。`;
     } else if (android) {
@@ -1957,14 +2002,12 @@ el.btnSaveFallback?.addEventListener('click', () => {
   const r = state.result;
   if (!r || r.target !== 'apple') return;
   clearAutoDownloadTimer();
+  if (state.pairPrimary) {
+    handleAppleShare(r);
+    return;
+  }
   downloadBlob(r.zipBytes, r.zipName, 'application/zip');
   setSaveStatus('已开始下载 .pvt.zip，按下面 3 步导入。', 'ok');
-});
-el.btnSavePair?.addEventListener('click', () => {
-  const r = state.result;
-  if (!r || r.target !== 'apple') return;
-  clearAutoDownloadTimer();
-  handleApplePairShare(r);
 });
 el.btnZip?.addEventListener('click', () => {
   const r = state.result;
@@ -2024,7 +2067,7 @@ document.querySelectorAll('a[href^="#"]').forEach((a) => {
   });
 });
 
-// 页内只改地址栏 hash（已经在首页时把地址改成 #privacy）不会重新加载，启动时的处理不会重跑，所以单独监听
+// 页内只改地址栏 hash（已经在首页时把地址改成 #privacy）不会重新加载，启动时的处理不会重跑，所以单独挂 hashchange
 function initHashPrivacy() {
   window.addEventListener('hashchange', () => {
     if (location.hash !== '#privacy') return;

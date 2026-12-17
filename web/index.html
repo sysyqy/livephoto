@@ -82,7 +82,8 @@
 
 <main>
   <section class="hero">
-    <h1>视频转<span class="hero-em">实况照片<svg class="hero-curve" viewBox="0 0 300 26" aria-hidden="true" focusable="false"><defs><linearGradient id="heroCurveGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="0"><stop offset="0" class="hero-curve-a"/><stop offset="1" class="hero-curve-b"/></linearGradient></defs><path class="hero-curve-path" pathLength="1" d="M4 15 C 44 5, 78 5, 112 13 S 190 22, 226 13 S 272 6, 296 9"/></svg></span></h1>
+    <h1>视频转<span class="hero-em">实况照片<svg class="hero-curve" viewBox="0 0 300 26" aria-hidden="true" focusable="false"><defs><linearGradient id="heroCurveGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="0"><stop offset="0" class="hero-curve-a"/><stop offset="1" class="hero-curve-b"/></linearGradient><mask id="heroCurveMask" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="26"><path class="hero-curve-reveal" pathLength="1" d="M4 24 C 70 16.5, 170 11, 296 12"/></mask></defs><path class="hero-curve-ink" mask="url(#heroCurveMask)" d="M4 24 C 70 12, 170 8, 296 12 C 172 14, 72 21, 4 24 Z"/></svg></span></h1>
+    <p class="hero-tag">免登录 · 无广告 · 码流无损</p>
   </section>
 
   <section class="workbench" id="workbench" data-stage="pick" aria-live="polite">
@@ -239,10 +240,10 @@
             <button class="btn primary big" type="button" id="btnSavePrimary">保存到手机</button>
             <button class="btn ghost" type="button" id="btnSaveFallback" hidden>直接下载 .pvt.zip</button>
             <div class="save-links">
-              <button class="link-btn result-share" type="button" id="btnSavePair" hidden>试试直接存相册</button>
               <button class="link-btn result-share" type="button" id="btnShareResult">分享这个工具</button>
             </div>
             <p class="save-status" id="saveStatus" role="status" hidden></p>
+            <p class="save-hint" id="saveHint" hidden></p>
           </div>
           <div id="resultSponsorSlot">
             <aside class="sponsor-sheet" id="sponsorSheet" aria-label="自愿赞赏提示" hidden>
@@ -311,11 +312,11 @@
     <ol class="howto-list">
       <li><span class="howto-num" aria-hidden="true">1</span><span>点「选择视频」，选一段 MP4 或 MOV</span></li>
       <li><span class="howto-num" aria-hidden="true">2</span><span>自动留 3 秒、挑封面并转换</span></li>
-      <li><span class="howto-num" aria-hidden="true">3</span><span>按结果页提示保存到手机</span></li>
+      <li><span class="howto-num" aria-hidden="true">3</span><span>按结果页提示存进手机相册</span></li>
     </ol>
   </section>
 
-  <p class="hero-sell">免费使用 · 免登录 · 无广告 · 本地处理</p>
+  <p class="hero-sell">免费使用 · 本地处理，不上传服务器</p>
 
 </main>
 

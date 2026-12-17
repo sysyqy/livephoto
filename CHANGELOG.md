@@ -1,5 +1,15 @@
 # 更新记录
 
+## 2026-12-17（渐细笔触曲线、iPhone 直存提为主按钮、宣传语与教学）
+
+- 标题「实况照片」下面的曲线改成两端收尖的弧形笔触：等宽波浪线换成一条填充的月牙路径（中间约 4.5 单位粗、两端为 0），用 `<mask>` 里的粗描边路径做 `stroke-dashoffset` 1 → 0 的描线，缓动 `cubic-bezier(0.5, 0, 0.15, 1)`、1.6 秒、延迟 0.25 秒；`prefers-reduced-motion` 下直接显示终态。描线过程中遮罩圆头只会落在笔触为零的起点，看不到起笔圆点。
+- iPhone 结果页主按钮改为「保存到相册」：把同名封面 JPG 和 MOV 两项一起交给系统分享面板，面板里选「存储 2 个项目」；原「保存实况照片包（.pvt.zip）」降为备用按钮，失败或不支持时回退下载 ZIP。能力用两个 1 字节占位文件探测 `navigator.canShare`，非 iPhone、自检未通过或不支持两项分享时主按钮回到 ZIP 路径。取消分享时提示「面板里没有『存储 2 个项目』的话，点『保存实况照片包』」。
+- iPhone 指引在直存可用时改标题为「备用：存进『文件』再导入」，并加一句「存进去如果是一张照片加一段视频，用下面 3 步」；ZIP 为主路径时文案不变。
+- 新增内置浏览器提示：iPhone UA 命中微信、QQ、微博、抖音、Google App、Instagram、Line、支付宝、钉钉等内置浏览器且不支持两项分享时，结果页提示「点右上角『⋯』→ 在浏览器打开，再用 Safari 打开本页」。
+- 首页首屏标题下新增一行「免登录 · 无广告 · 码流无损」；底部卖点行改为「免费使用 · 本地处理，不上传服务器」，去掉与首屏重复的「免登录 · 无广告」；「怎么用」第 3 步改为「按结果页提示存进手机相册」。没有采用「真无损」字样：原理页与海报都写明不承诺整文件无损。
+- Service Worker 外壳缓存升到 `livephoto-shell-v17-20261217`，同步 `web/paper.html`；`README.md`、`web/llms.txt` 同步。
+- 验证：Playwright Edge headless 1440 / 390 / 320 曲线描线与终态、reduced-motion、无横向溢出；iPhone UA 实际转换后主按钮两项分享、备用按钮 ZIP 分享、取消与回退；`canShare` 不支持时主按钮回到 ZIP；微信 UA 显示内置浏览器提示；Android UA 与桌面回归；零 pageerror。仍无 iPhone / Android 真机。
+
 ## 2026-12-17（标题曲线描边、隐私说明弹窗、iPhone 两项直存实验入口与文案清理）
 
 - 首页「实况照片」下面的直线下划线改成 SVG 曲线描边：删除 `.hero-em::after` 与 `underlineIn` / `underlineGlow`，新增 `curveDraw`（`stroke-dashoffset` 1 → 0，约 1.25 秒画完），`prefers-reduced-motion` 下直接显示最终状态。

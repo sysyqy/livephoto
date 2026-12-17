@@ -366,3 +366,21 @@
 - 隐私弹窗：按钮打开、Esc 关闭、点遮罩关闭、关闭后焦点回到「隐私说明」按钮；打开时 `html` 为 `overflow: hidden`；390 宽度弹窗 359px、无溢出；`#privacy` 与 `?to=privacy` 直接打开弹窗且地址栏不留 hash。
 - iPhone UA（390×844）实际转换 `src_h264.mp4` 后：主按钮分享 1 个 `.pvt.zip`；「试试直接存相册」分享 `LivePhoto_….JPG`（image/jpeg）与 `LivePhoto_….MOV`（video/quicktime）两项，且 `share()` 调用前提示已显示；取消分享显示「已取消，文件还在结果页。」；`canShare` 返回 false 时回退下载 `.pvt.zip` 并显示 warn。Android UA 与桌面下该入口隐藏，Android 下载 `MP.jpg`、桌面自动下载 `.pvt.zip` 均正常。
 - 限制：全部为 Windows Edge headless 与 UA / Web Share 桩；iPhone「存储 2 个项目」是否配成实况照片、Android 相册识别、PWA 真机安装仍未验证。
+
+## 18. 渐细笔触曲线、iPhone 直存提为主按钮与内置浏览器提示（2026-12-17 18:20 UTC+8）
+
+**问题**：用户反馈上一版等宽波浪线不够像「画一条曲线」，要苹果开机 logo 那种一笔画完的质感；iPhone 保存实况照片步骤麻烦，用户都想直接存进相册；旧窗口标题「视频无损转实况」还在。
+
+**取证**：
+- 曲线：等宽 `stroke` 只能做均匀线条，收尖要靠填充形状 + 遮罩。用一条闭合月牙路径（上缘 `M4 22 C 70 13, 170 10, 296 13`，下缘 `C 172 15, 72 20, 4 22 Z`）做填充，再让 `<mask>` 里一条 14 单位粗的描边路径按 `pathLength="1"` 做 `stroke-dashoffset` 1 → 0。遮罩圆头在起点只会盖到厚度为 0 的笔尖，不会露出圆点，所以关键帧不再需要靠 `opacity` 藏起笔。
+- iPhone 直存：dev.to 2026-12-10（AnimatePicture 作者）称 iPhone Safari `navigator.share({ files: [jpg, mov] })` 后选「Save 2 Items」，照片按 ContentIdentifier 自动配对；内置 WebView（Google App、社交 App）常缺「Save 2 Items」，要同时给 ZIP 兜底按钮。freeimgenai.com 与 animatephoto.io 描述「文件 App 里同时选中 JPG 和 MOV → 分享 → Save 2 Items → LIVE 角标」，并强调必须在同一次保存动作里导入两项。项目内 2026-12-17 的真机记录是「两项被拆开」，当时配对元数据（封面 MakerNote 0x0011、MOV `ContentIdentifier` 与 `still-image-time`）自初始提交起就已写入，代码没变，差异更可能来自入口（内置浏览器没有分享面板、分开保存、只存了其中一项）。
+- 旧窗口：当前 `<title>` 与 manifest 名称里没有「无损」；`61c5a55^` 与初始提交 `b4f60bf` 的标题是「LivePhoto — 视频无损转 iPhone 实况照片」。本机当前没有标题含该字样的窗口。
+
+**改动**：
+- `web/index.html`、`web/styles.css`：月牙笔触 + 遮罩描线，缓动 `cubic-bezier(0.5, 0, 0.15, 1)`、1.6 秒、延迟 0.25 秒；首屏加 `.hero-tag`；底部卖点行去重；`#btnSavePair` 链接删除，新增 `#saveHint`。
+- `web/js/app.js`：`pairShareSupported()` 用两个 1 字节占位文件探测 `canShare`；`inAppBrowserUA()` 识别内置浏览器；`state.pairPrimary` 决定主按钮走两项分享还是 ZIP；`setSaveButtonsBusy()` 统一禁用两个按钮；备用按钮在直存可用时改为 ZIP 分享；指引与提示文案按 `state.pairPrimary` 分叉。
+- `web/sw.js`、`web/paper.html`：外壳缓存升到 `livephoto-shell-v17-20261217`。
+
+**验证**：Edge headless 1440 / 390 / 320 描线与终态、reduced-motion、无溢出；iPhone UA 实际转换后主按钮分享 JPG + MOV、备用按钮分享 `.pvt.zip`、取消与 `canShare` 回退；微信 UA 显示内置浏览器提示且主按钮回到 ZIP；Android UA、桌面回归；零 pageerror。
+
+**限制**：iPhone 真机「存储 2 个项目」是否配成实况照片仍未验证；遮罩描线只在 Chromium 内核下实测，Safari 未测。
