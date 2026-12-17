@@ -2024,6 +2024,15 @@ document.querySelectorAll('a[href^="#"]').forEach((a) => {
   });
 });
 
+// 页内只改地址栏 hash（已经在首页时把地址改成 #privacy）不会重新加载，启动时的处理不会重跑，所以单独监听
+function initHashPrivacy() {
+  window.addEventListener('hashchange', () => {
+    if (location.hash !== '#privacy') return;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
+    openPrivacyDialog(null);
+  });
+}
+
 function bootLocation() {
   let opened = false;
   try {
@@ -2180,6 +2189,7 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 initFolds();
 initSponsor();
 initPrivacy();
+initHashPrivacy();
 initGuides();
 initTarget();
 initPWA();

@@ -9,6 +9,7 @@
 - 字体子集核对：页面用字全部命中四款 woff2 子集；海报页「匿名额度」「不可达」与原理页「一律」缺字，已换成「接口额度」「不可用」「都不写」。
 - Service Worker 外壳缓存升到 `livephoto-shell-v15-20261217`，同步 `web/paper.html`；`README.md`、`web/llms.txt`、`docs/technical-notes.md` 第 17 节、`docs/agent-notes.md` 同步更新。
 - 验证：Playwright Edge headless 1440 / 390 / 320 曲线动画与无溢出；隐私弹窗打开、Esc、遮罩、焦点归还与旧链接；iPhone UA 实际转换后主路径与两项分享的调用、提示、取消与回退；Android UA 与桌面回归；零 pageerror。仍无 iPhone / Android 真机。
+- 线上复核时发现：已经在首页上只改地址栏 hash 不会重新加载，`#privacy` 在页内改地址时打不开弹窗；新增 `hashchange` 监听，旧地址与页内改地址都能打开。`app.js` 属于外壳资源，Service Worker 外壳缓存升到 `livephoto-shell-v16-20261217`（同步 `web/paper.html`）。
 ## 2026-12-17（里程碑快照、限流降级与部署刷新）
 
 - 修复 GitHub 匿名 API 返回 HTTP 403 时里程碑页把「实时接口不可用（HTTP 403）」直接显示给用户的问题：实时接口失败后改为中性显示「已显示部署时保存的 GitHub 公开快照」并附快照读取时间、最近推送时间与真实 Stars / Forks / Watchers；只有实时接口和部署快照都读取失败时才显示读取失败并禁用下载，仍不显示任何编造数字。

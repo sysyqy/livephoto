@@ -102,3 +102,4 @@
 - 改文案后查字体子集覆盖：用 fontTools 读 `assets/fonts/*.woff2` 的 cmap 与页面文字求差集；`getBestCmap()` 返回的是码点整数，比较前要 `chr()`，否则会把所有字都判成缺字。缺字时优先换成已收录的同义字，不要等重新裁剪。这次「匿」「达」「律」三个字在海报页和原理页里是实际渲染文字。
 - 写 Playwright 断言时，`page.goto` 到只差 hash 的 URL 属于同文档导航，前一个页面打开的弹窗会带到新 URL 上；需要重新加载时换新上下文。
 - G: 盘上的仓库文件用 Edit / Write 工具会报 `I/O error`（重解析点），改文件用 Python 脚本做整段精确替换：每段原文必须恰好出现一次，否则整份文件跳过并报告，避免半改状态。
+- 只改 hash 的跳转（`page.goto` 同文档导航、在首页把地址改成 `#privacy`）不会触发页面重新加载，启动阶段处理旧锚点的代码不会重跑；hash 深链要额外挂 `hashchange` 监听，打开后用 `history.replaceState` 清掉 hash（`replaceState` 不会再触发 `hashchange`，不会成环）。改 `app.js` 这类外壳资源后同样要提升 `CACHE_VERSION`。
