@@ -91,7 +91,6 @@
     <div class="target-bar">
       <div class="target-head">
         <span class="target-label">输出格式</span>
-        <span class="target-hint">默认按当前设备选，可以手动切换</span>
       </div>
       <div class="target-switch" role="group" aria-label="选择输出格式">
         <button class="target-btn" type="button" data-choose-target="apple" aria-pressed="true">
@@ -100,10 +99,10 @@
         </button>
         <button class="target-btn" type="button" data-choose-target="android" aria-pressed="false">
           <strong>Android 动态照片</strong>
-          <span>MP.jpg · Motion Photo 1.0（实验）</span>
+          <span>MP.jpg · 实验</span>
         </button>
       </div>
-      <p class="target-note" id="targetNote"></p>
+      <p class="target-note" id="targetNote" hidden></p>
     </div>
 
     <!-- 1. 选视频 -->
@@ -113,8 +112,7 @@
           <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5"/><path d="M7.5 9.5L12 5l4.5 4.5"/><path d="M4.5 15.5v2.2A1.8 1.8 0 0 0 6.3 19.5h11.4a1.8 1.8 0 0 0 1.8-1.8v-2.2"/></svg>
         </span>
         <span class="btn primary big drop-btn">选择视频</span>
-        <span class="drop-sub">支持 MP4 / MOV，可多选；电脑上也可以把视频拖到这里</span>
-        <span class="drop-meta">视频只在本机浏览器处理，不会上传</span>
+        <span class="drop-sub">MP4 / MOV · 可多选 · 不上传</span>
         <input id="fileInput" type="file" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" multiple hidden>
       </label>
     </div>
@@ -295,21 +293,15 @@
   <section class="author-sponsor" id="support" aria-label="作者与赞赏">
     <div class="author-sponsor-inner">
       <a class="author-card" href="https://sysyqy.github.io/" target="_blank" rel="noopener" aria-label="打开 sysyqy 的个人主页">
-        <img class="author-card-avatar" src="assets/author-avatar.jpg" alt="sysyqy 的头像" width="46" height="46">
+        <img class="author-card-avatar" src="assets/author-avatar.jpg" alt="sysyqy 的头像" width="42" height="42">
         <span class="author-card-copy">
           <strong class="author-card-name">sysyqy</strong>
-          <span class="author-card-sub">独立制作 · 个人主页</span>
+          <span class="author-card-sub">个人主页 <span aria-hidden="true">↗</span></span>
         </span>
-        <span class="author-card-arrow" aria-hidden="true">↗</span>
       </a>
-      <span class="author-sponsor-divider" aria-hidden="true"></span>
       <button class="support-qr-btn" type="button" data-open-qr aria-label="放大查看 sysyqy 的微信赞赏码" title="点击放大查看">
-        <img src="assets/sponsor-wechat.png" alt="sysyqy 的微信赞赏码" width="92" height="92">
+        <img src="assets/sponsor-wechat.png" alt="sysyqy 的微信赞赏码" width="76" height="76">
       </button>
-      <div class="support-copy">
-        <p class="support-line">觉得好用，可以请作者喝杯咖啡。</p>
-        <p class="support-note">微信扫一扫 · 自愿支持，不影响使用。</p>
-      </div>
     </div>
   </section>
 

@@ -38,7 +38,7 @@
 
 ## 缓存与发布
 
-- 修改任意被 `web/sw.js` 预缓存的静态资源、字体子集或预缓存列表后，提升 `CACHE_VERSION`（当前 `livephoto-shell-v9-20261217`，预缓存 38 项），并同步 `web/paper.html` 中展示的版本号；修改 ffmpeg 引擎文件才提升 `ENGINE_CACHE`（当前 `livephoto-engine-v2`）。不要预缓存 31 MB 的 `ffmpeg-core.wasm`。
+- 修改任意被 `web/sw.js` 预缓存的静态资源、字体子集或预缓存列表后，提升 `CACHE_VERSION`（当前 `livephoto-shell-v10-20261217`，预缓存 38 项），并同步 `web/paper.html` 中展示的版本号；修改 ffmpeg 引擎文件才提升 `ENGINE_CACHE`（当前 `livephoto-engine-v2`）。不要预缓存 31 MB 的 `ffmpeg-core.wasm`。
 - 查询 Cache Storage 状态时先用 `caches.has()`，避免创建空缓存。
 - 改页面文案后重跑字体子集脚本，覆盖新增的 HTML / CSS / JS 文件；新字缺字会回退系统字体。
 - 提交前检查 `git status`、`git diff`、`git diff --check` 和隐私扫描；只暂存明确改动的文件，不用 `git add -A`，不强推、不改提交历史。提交信息用中性的 `feat:` / `fix:` / `chore:`，不写 AI 工具名或 `Co-Authored-By`。
@@ -60,3 +60,10 @@
 - 页面级容器不只有 `.workbench` / `.author-sponsor` / `.info`：固定导航 `.nav-inner`、首屏 `.hero` 和页脚 `.footer-inner` 也必须共用 `--content-max` 与 `--content-gutter`，否则改主内容最大宽度后会出现“导航比内容宽、页脚比内容窄”的回归。改动后同时在 1440 / 900 / 390 / 320 及滚动后测量所有页面壳容器的 `left/right/width` 与 `scrollWidth`，并检查共享 `styles.css` 的原理页 / 海报页。
 - iPhone 零安装网页无法直接写「照片」App；此前真机已确认系统分享 JPG+MOV 两项会被拆开，所以在拿到真机证明前不要改回两项分享或切到 `.livp`。保留 `.pvt.zip` 单文件路径，按钮文案要明确带 `.pvt.zip`，指引以「文件 App 解压 → 点开 `.pvt` → 顶部名称 / 更多菜单存储到照片」为主，只显示文件夹时再长按共享，Mac 导入作兜底。
 - 专业相机 XAVC（如 C0141.MP4：4K 59.94fps HEVC Rext 10-bit 4:2:2 + PCM `twos`）能走 Apple 流拷贝不代表 Android 或 iPhone 相册兼容：Android Manifest 只写 AAC，必须拒绝并给出“转 AAC 或改用 Apple”的行动提示，不能悄悄转码；`targetSupport` 通过也不代表 iPhone GPU/解码器能播放 4:2:2 10-bit 或 PCM，报告时必须分开写“封装生成成功”“文件结构校验通过”“真机相册兼容未验证”。4K 60p HEVC 4:2:2 在 Edge headless 无原生解码时会走 FFmpeg.wasm 回退，抽 6 张封面实测 55–73 秒，属性能限制，不能写成“抽帧失败”。
+
+## 自适应深色模式、头像保护与极简首页（2026-12-17 增量）
+
+- iOS 27.3 / Safari 27.3 的 Adaptive Dark Mode 会把没有 `color-scheme: light dark` 声明的浅色网站自动变暗；对位图会按像素直方图反转简单黑白 logo，白底黑图案头像因此变成黑底白图案。WebKit 明确 JavaScript 读取不到变换后的颜色、也无法检测是否开启，不要用 JS 探测或全局 `filter` 对冲。按元素给头像、二维码等图片加 `color-scheme: light only`（Safari 27.3 beta 2+ 支持 `only` 关键字）可只豁免该图片、保留页面其余部分的自动深色；不要给包含文字的父容器加 `light only`，否则文字不参与适配会低对比。
+- 首页首屏只留动作与必要格式：删除“默认按当前设备选”等解释性小字；正常状态不显示格式说明，只有 `targetSupport()` 判定不兼容时才取消 `#targetNote` 的 `hidden` 并显示警告；上传区合并成一行格式 / 多选 / 不上传；作者赞赏区只留头像、名字、个人主页和二维码，不放营销句。
+- 删除 HTML 中的文案块后要同步清理对应 CSS 和移动端覆盖规则；改完用 Playwright 检查 `targetHint`、`targetNote.hidden`、`supportCopy` 等状态与 1440 / 390 / 320 的无溢出、对齐，不能只看截图。
+- 纯网页无法直接写 iPhone「照片」是 iOS 沙盒边界，不是首页或转换 Bug；只有原生 App 通过 PhotoKit 创建配对资源才能一键入相册，不要把 UA 模拟或分享面板桩写成真机直存。

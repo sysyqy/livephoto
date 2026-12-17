@@ -247,3 +247,20 @@
 - 回归边界：C0141 在 Windows Edge 无头下能完成转换，但 4:2:2 10-bit HEVC + PCM 在 iPhone「照片」能否导入和播放没有真机证据，不能写成兼容；268 MB 源文件在移动端浏览器内存中的表现也未测。
 
 **限制与后续**：网页端无法绕过 iOS 沙盒直接把 Live Photo 写入「照片」，所以 iPhone 仍需 `.pvt.zip` 中转；如果以后要做真正一键保存，只能做原生 App 或提供经真机验证的替代格式（`.livp` / 两项分享）后再切换，当前不擅自改主路径。C0141 这类专业相机 XAVC 素材不属于 Android 动态照片可直接流拷贝的输入：需要外部工具转成 AAC 音频（以及手机可解码的 4:2:0 H.264/HEVC 视频）才能走 Android 路径；本工具按“无损”定位不做隐式转码。
+
+## 12. Safari 27.3 自适应深色模式头像反色与首页极简（2026-12-17）
+
+**问题**：用户在 iPhone 深色模式下看到首页整体变暗，但作者头像变成黑底白笑脸（原图是白底黑笑脸），同时首页小字说明过多（例如「默认按当前设备选，可以手动切换」、上传区两行说明与赞赏区营销文案）。
+
+**原因**：Safari 27.3（iOS 27.3）加入 Adaptive Dark Mode：当用户开启且系统为深色时，会对未声明深色支持的浅色网页自动做保留色相的明度变换；对位图会分析像素直方图并反转简单黑白 logo（见 WebKit `https://webkit.org/blog/18541/introducing-adaptive-dark-mode/`）。本站没有自定义 `prefers-color-scheme` 样式，`author-avatar.jpg` 是白底黑线的简单图像，于是被当作 logo 反色。该问题不是站点 CSS `filter` 或深色样式造成的；WebKit 同时说明网站脚本无法检测是否启用了 Adaptive Dark Mode。
+
+**处理方式**：
+- `web/styles.css`：给 `.author-card-avatar`、`.author-avatar`、`.support-qr-btn img`、`.qr-dialog-img`、`.sponsor-sheet-qr` 加 `color-scheme: light only`，对头像和二维码做元素级豁免，避免被深色适配反色；不写全局 `light only`，不阻止页面其余部分的自动深色，也不给带文字的父容器加该属性。
+- 首页极简：删除 `.target-hint`；`#targetNote` 默认 `hidden`，`syncTargetUI()` 在正常状态清空并隐藏，仅在 `targetSupport()` 判定格式不兼容时显示警告；上传区删除 `.drop-sub` 长说明与 `.drop-meta`，合并为一行「MP4 / MOV · 可多选 · 不上传」；作者赞赏区移除 `.support-copy` 营销句、箭头与分隔线，改为头像 + `sysyqy` + 个人主页 + 76px 二维码（≤640px 72px、≤380px 68px）的紧凑单行条。同步删除不再使用的 CSS 规则。
+- `web/sw.js` 外壳缓存升至 `livephoto-shell-v10-20261217`，并同步 `web/paper.html` 中显示的版本号。
+
+**验证结果**：
+- Playwright Edge headless 1440×900 / 390×844 / 320×568：`targetHint` 不存在、`#targetNote` 为 hidden 且文本为空、`.drop-meta` 与 `.support-copy` 不存在；头像与二维码 `naturalWidth > 0`，`getComputedStyle(...).colorScheme` 为 `light only`，`document.styleSheets` 含该规则；三视口均无横向溢出，`.nav-inner` / `.hero` / `.workbench` / `.author-sponsor-inner` / `.info` / `.footer-inner` 宽度与左右边缘分别对齐 920 / 366 / 296；零 console/pageerror。
+- 回归：`_test_final_reg_v10.cjs` 通过（SW v10 38 项、离线、诊断隐私、预览 URL 释放、批量混合成功/失败与赞赏槽位）；`_test_ios_copy_v9.cjs` 通过（iPhone 保存按钮/指引/单个 `.pvt.zip` 分享桩）；`_test_sponsor_partial.cjs` 7 组通过；`_test_c0141_android_reject.cjs` 429ms 进入错误态且提示 PCM 原因。
+
+**限制**：本机为 Windows，没有 iPhone / iOS 27.3 Safari，无法真机复现 Adaptive Dark Mode 或验证 `color-scheme: light only` 对位图的反色豁免；该做法依据 WebKit 官方文档，部署后需在 iPhone 深色模式下复核。若个别 iOS 版本仍反色，可把整页改为 `<meta name="color-scheme" content="light only">` / `:root { color-scheme: light only }`（放弃自动深色）或换成非纯黑白头像资源。iPhone 不能由网页直接写入「照片」App 的边界见第 11 节。

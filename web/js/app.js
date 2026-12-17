@@ -263,11 +263,6 @@ function preferredTarget() {
   return isAndroidUA() ? 'android' : 'apple';
 }
 
-const TARGET_NOTE = {
-  apple: 'Apple 实况照片：导出 .pvt.zip（内含同名 JPG + MOV），给 iPhone / iPad 的「照片」用；Mac 上可解压整理。',
-  android: 'Android 动态照片：导出单文件 MP.jpg（JPEG 封面 + 尾部 MP4，Motion Photo 1.0）。属于实验支持，不同品牌相册识别情况不同。',
-};
-
 function syncTargetUI() {
   const t = state.target;
   el.targetButtons.forEach((b) => {
@@ -284,8 +279,10 @@ function syncTargetUI() {
       el.targetNote.textContent = alt
         ? `${support.reason}。当前选的是 ${t === 'android' ? 'Android 动态照片' : 'Apple 实况照片'}，这个视频请切到 ${other === 'android' ? 'Android 动态照片' : 'Apple 实况照片'}。`
         : `${support.reason}。两种输出都不接受这个编码，请先把视频导出成 H.264 / HEVC 的 MP4。`;
+      el.targetNote.hidden = false;
     } else {
-      el.targetNote.textContent = TARGET_NOTE[t] || '';
+      el.targetNote.textContent = '';
+      el.targetNote.hidden = true;
     }
   }
 }
