@@ -2,7 +2,7 @@
 // 支持两条独立路径：Apple Live Photo（.pvt / .pvt.zip）与 Android Motion Photo 1.0（.jpg）。
 // 所有数据都在浏览器里处理，不发起任何上传。
 
-import { analyzeSource, injectLivePhoto, inspectLivePhoto, parseIso6709 } from './mp4.js';
+import { analyzeSource, injectLivePhoto, inspectLivePhoto, parseIso6709, targetSupport } from './mp4.js';
 import { buildExifApp1, insertExifIntoJpeg, readExifFromJpeg } from './exif.js';
 import { buildMotionPhoto, inspectMotionPhoto } from './motionphoto.js';
 import { zipStore } from './zip.js';
@@ -82,7 +82,6 @@ export function resolveClip(analysis, desiredStart, desiredLength) {
 }
 
 const fmt = (t) => Number(t).toFixed(6);
-const ANDROID_VIDEO_CODECS = new Set(['avc1', 'avc3', 'hvc1', 'hev1', 'av01']);
 
 function baseNameFromTime(capture, now) {
   const src = capture && capture.localDate ? capture.localDate : now;
@@ -122,11 +121,9 @@ function pvtZip(baseName, jpgBytes, movBytes, when) {
 export async function convert({ file, analysis, keyStart, length, coverTime, probe, target = 'apple', onProgress }) {
   const isAndroid = target === 'android';
   if (target !== 'apple' && !isAndroid) throw new Error(`未知输出格式：${target}`);
-  if (isAndroid && analysis.video && !ANDROID_VIDEO_CODECS.has(analysis.video.codec)) {
-    throw new Error(`Android Motion Photo 1.0 的主视频轨只支持 H.264 / HEVC / AV1，当前视频编码是 ${analysis.video.codec}。请选 Apple 实况照片，或先把视频转成 H.264 再试。`);
-  }
-  if (isAndroid && analysis.audio && analysis.audio.codec !== 'mp4a') {
-    throw new Error(`Android 动态照片规范只写了 AAC 音频，当前音轨是 ${analysis.audio.codec}。请选 Apple 实况照片，或先把视频转成 AAC 再试。`);
+  const support = targetSupport(analysis, target);
+  if (!support.ok) {
+    throw new Error(`${support.reason}。请选另一种输出格式，或先把视频转成 H.264 / HEVC 的视频轨再试。`);
   }
 
   let currentStep = 'engine';

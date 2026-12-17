@@ -24,7 +24,7 @@ export function buildMotionPhotoXmp({ videoLength, presentationTimestampUs = -1 
 <Container:Directory>
 <rdf:Seq>
 <rdf:li rdf:parseType="Resource">
-<Container:Item Item:Mime="image/jpeg" Item:Semantic="Primary" Item:Length="0" Item:Padding="0"/>
+<Container:Item Item:Mime="image/jpeg" Item:Semantic="Primary" Item:Length="0"/>
 </rdf:li>
 <rdf:li rdf:parseType="Resource">
 <Container:Item Item:Mime="video/mp4" Item:Semantic="MotionPhoto" Item:Length="${len}"/>

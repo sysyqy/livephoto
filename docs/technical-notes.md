@@ -153,3 +153,75 @@
 **验证结果**：本地 8127 端口（`staging_v6`）自动化回归（桌面 1440×900 与手机 390×844、320×568）：键盘 Enter 与 Space 均能打开文件选择；选文件与结果阶段 `beforeunload` 不触发，转换中触发；立即点击保存和等待自动下载时下载次数均为 1；结果页出现后立即「再转一个」等待后 `#sponsorSheet.hidden=true`，正常结果页仍只显示一次并可关闭；WebAssembly 被移除时标题显示「当前浏览器跑不动转换引擎」并给出浏览器建议；拦截引擎请求时显示「转换引擎下载或读取失败」与重试按钮；批量混合 1 个损坏 MP4 + 1 个正常 MP4 时，损坏项报「不是 MP4 / MOV，读不出视频轨」，正常项仍输出 `.pvt.zip`，批量中按钮为「取消剩余」，取消后回到选文件阶段、队列清空、按钮恢复「换一批」；390 宽度页脚 9 个链接高度均为 44px，作者链接 40px；320 宽度 `scrollWidth=320` 无横向溢出；三个页面 `robots`、canonical、og:image 与页脚反馈 / 邮箱链接检查通过；PWA 回归确认缓存键只有 `livephoto-shell-v6-20261217`、外壳 38 项，旧外壳 / 旧引擎缓存在激活时清除，离线首页、原理页与海报页均可打开；全部测试无控制台错误（海报页 GitHub 未登录 API 403 属预期回退，测试脚本单独过滤）。
 
 **限制与后续**：未做真机验证（iPhone / Android 导入、PWA 安装、系统分享面板）；仓库 About 与 Topics 已通过 GitHub CLI 更新，GitHub 未提供 Social Preview 上传 API，需在仓库 Settings → Social preview 手动上传 `web/assets/og-cover.png`（1200×630）；分享卡的更换由各平台缓存决定。
+
+## 10. 预览可靠性、成功提示、对齐与目标兼容专项修复（2026-12-17）
+
+**问题**：本轮专项围绕五类用户可感知问题：
+- 页面横向容器用 `968px`、`920px`、`padding: 24px` 互相抵消，`.info` 折叠区实际只有 872px，比 920px 工作区窄 48px，作者赞赏区与折叠区边缘错位；
+- 首页手动打开/关闭赞赏码与结果页自动赞赏提示共用 `sessionStorage` 键 `lp-sponsor-auto-v3`，看过大图后结果提示被误抑制；结果提示的 1.6 秒定时器遇到后台标签、系统分享进行中或二维码弹窗打开会直接丢掉，不补调度；提示面板原先在 `#workbench` 外，结果页滚动后可能看不到；
+- 结果页只有静态封面，CSS 把封面固定成 `aspect-ratio: 16 / 10; object-fit: cover` 裁切竖屏/其他比例；没有动态试看；
+- `cover.js` 的 `nextFrame()` 用 `setTimeout(finish, 160)` 与 `requestVideoFrameCallback()` 竞速，慢设备、HEVC 或长 GOP 下 160ms 先 resolve，可能把旧帧/空帧当成功；全分辨率封面还要做多轮 `getImageData()` 评分；
+- `mp4.js` 的全局 `compatible` 只看 Apple 编码；`pipeline.js` 的 Android 白名单却含 `av01`，导致 AV1 没走到目标判断就被拒绝；`motionphoto.js` 给没有实际填充的 Primary 项写了 `Item:Padding="0"`。
+
+**根因**：
+- 对齐：`.workbench` 最大 920px 无左右 padding；`.author-sponsor` 最大 968px + 24px padding 得 920px；`.info` 最大 920px + 24px padding 只得 872px。三套互相抵消的魔法数字没有单一来源。
+- 赞赏状态：`closeDialog()` 与 dialog `close` 都调用 `markSponsorSeen()`；`maybeShowSponsorSheet()` 的 tick 遇阻塞直接 `return`；没有 `visibilitychange`、分享 `finally` 或弹窗关闭后的补调度。
+- 预览：`#rVideo` 元素不存在；`showResult()` 只创建 JPG Blob URL；封面 CSS 固定 16:10 裁切。
+- 抽帧：`Promise.race` 式 160ms 超时把“超时”当成“新帧已呈现”；`probeCoverInner` 在多帧全分辨率 Canvas 上反复 `getImageData`。
+- 兼容与 XMP：目标差异被压进单一布尔值；XMP Primary 项 `Item:Padding="0"` 没有对应 padding 字节，规范只定义可选正整数 Padding。
+
+**短研究记录与路线选择**：
+- Android Motion Photo 1.0 官方说明（`https://developer.android.com/media/platform/motion-photo-format`）：JPEG/HEIC/AVIF 静态图在前、MP4 追加在文件末尾；`Camera:MotionPhoto` / `MotionPhotoVersion` / `MotionPhotoPresentationTimestampUs` 与 `Container`/`Directory` XMP；主视频允许 AVC / HEVC / AV1，可选音频为 AAC；主项 Padding 是可选正数字节数。该规范支持 AV1，但“规范允许”不等于“本实现已验证可交付”。
+- Apple 官方 Live Photo 文档（`https://developer.apple.com/documentation/avfoundation/capturing-and-saving-live-photos`、`https://developer.apple.com/documentation/avfoundation/avcapturephotosettings/livephotomoviemetadata`、`https://developer.apple.com/documentation/avfoundation/avcapturephotosettings/livephotomoviefileurl`）：一个 Live Photo 是 still image 与 paired movie 两份资源，paired movie 的 `com.apple.quicktime.content.identifier` 要与静态图配对标识一致；本项目继续保留 `.pvt.zip`（同名 JPG + MOV + metadata.plist）和 still-image-time 轨道。
+- 浏览器预览：MDN `requestVideoFrameCallback()`（`https://developer.mozilla.org/en-US/docs/Web/API/HTMLVideoElement/requestVideoFrameCallback`）说明回调在新帧提交给 compositor 时触发，`metadata` 提供 `mediaTime`、`presentedFrames`、`processingDuration`；MDN `VideoDecoder`（`https://developer.mozilla.org/en-US/docs/Web/API/VideoDecoder`）与 ffmpeg.wasm 性能页（`https://github.com/ffmpegwasm/ffmpeg.wasm/blob/main/apps/website/docs/performance.md`）说明 WebCodecs/wasm 的兼容和性能边界。选择：默认只显示完整比例封面；用户点击才用原生 `<video controls playsinline preload="none">` 加载已生成的 MOV / MP4；不使用 WebCodecs + MP4Box 新依赖，也不用 ffmpeg.wasm 连续播放。
+- 社区与 Android 读取参考：`https://github.com/Alexandr-Kravchuk/live-photo`（Apple 结构实践）、`https://developer.android.com/reference/androidx/media3/extractor/metadata/MotionPhotoMetadata`（Media3 独立 Reader 的 photo/video offset、size、presentation timestamp 字段）。本机没有 Java / Android SDK，Media3 读取未执行；因此 AV1 保持不启用，直到用 Media3 或真实 Android 读取验证。
+- 拒绝的路线：重写转换主链路；自动转码后仍标“无损”；默认使用 WebCodecs/ffmpeg.wasm 连续预览；未做 before/after 就改 XMP 结构；用单个 `compatible` 布尔值继续混合描述 Apple/Android。
+
+**修改文件与根因对应**：
+- `web/js/mp4.js`：导出 `APPLE_VIDEO_CODECS`、`APPLE_AUDIO_CODECS`、`ANDROID_VIDEO_CODECS`、`ANDROID_AUDIO_CODECS` 与 `targetSupport(info, target)`；`analyzeSource()` 返回 `targets:{apple,android}`，保留 `compatible/reason` 为 Apple 过渡字段；`readTrak()` 读 `stts` 计算 `fps` / `variableFrameRate`。`ANDROID_VIDEO_CODECS` 暂不含 `av01`，理由写入注释和拒绝提示；`ANDROID_AUDIO_CODECS` 仅 `mp4a`。
+- `web/js/pipeline.js`：删除重复的 Android 白名单常量；`convert()` 统一用 `targetSupport()`，失败抛出带目标的具体原因并提示切换输出或先用外部工具导出 H.264/HEVC；不偷偷转码。
+- `web/js/motionphoto.js`：移除 Primary item 的 `Item:Padding="0"`。
+- `web/js/cover.js`：删除 160ms `nextFrame()` 竞速；`seek()` 在设置 `currentTime` 前注册 `requestVideoFrameCallback()`，按 `metadata.mediaTime` 与目标容差 0.25s 判断真实新帧，超时抛 `video-frame-mismatch`，最多 2 次尝试；无 rVFC 时走双 RAF + `readyState >= 2` 回退，不把超时当成功；空帧重试一次后抛错并触发 FFmpeg fallback；`VideoProbe` 支持本地诊断记录（`seek`、`seek-fail`、`window-done`、`blank-retry`）；封面只在小缩略图上评分，全分辨率只绘制一次并导出 JPEG（0.96）。
+- `web/js/app.js`：本地诊断 `__lpDiag` 仅在 `localhost` / `127.0.0.1` / `?debug=1` 启用，只记录编码、尺寸、旋转、fps、VFR、音频、文件大小、seek 时间、引擎与失败项，不记录文件名/路径且不上传；`syncTargetUI()` / `handleFile()` / 批量改用 `targetSupport()`；结果页新增 `previewSourceFor()`、`toggleResultPreview()`、`stopResultPreview()`，默认不创建视频 Blob URL，Apple 用 `res.movBytes`（`video/quicktime`）、Android 用 `res.mp4Bytes`（`video/mp4`），绝不播放 `motionBytes`；`error`、`loadeddata`/`canplay` 的 0×0 尺寸（例如无 HEVC 解码器的 Chromium）与 7 秒 watchdog 都走失败回退，保留封面并显示说明；退出、换文件、再转、`pagehide` 均暂停、移除 `src`/`poster`、`load()` 清空并撤销 Blob URL；赞赏状态只用 `showSponsorSheet()` 写 `lp-sponsor-auto-v3`，手动弹窗不写；新增 `resultSponsorSlot` / `batchSponsorSlot` 动态放置，阻塞时 900ms 重排，`visibilitychange`、分享 `finally`、二维码 dialog `close` 均调用 `recheckSponsorSheet()`。
+- `web/index.html`：结果媒体改为 `figure.result-cover` + `<figcaption>封面预览</figcaption>`，新增 `#previewBox/#rVideo/#btnPreview/#previewNote`；`#sponsorSheet` 移入结果右列保存区后的 `#resultSponsorSlot`，批量阶段新增 `#batchSponsorSlot`，全页保留单个 `#sponsorSheet`。
+- `web/styles.css`：新增 `--content-max: 920px` 与 `--content-gutter: 24px`（≤640px 时 12px）；`.workbench`、`.info`、`.author-sponsor` 共用 `width: calc(100% - var(--content-gutter) * 2); max-width: var(--content-max); margin-left/right:auto; padding-left/right:0`；结果封面去掉 16:10 与 `object-fit: cover`，改 `width:100%; height:auto; max-height:60vh; object-fit:contain`；新增试看区与说明样式；`.sponsor-sheet` 在 slot 内宽 100%，批量 slot 有单独上间距。
+- `web/sw.js` 与 `web/paper.html`：外壳缓存版本升到 `livephoto-shell-v8-20261217`；引擎缓存仍为 `livephoto-engine-v2`；重新裁剪并更新 Noto 两个中文字体子集（Noto Sans SC 222.1 KB、Noto Serif SC 282.4 KB，覆盖新增提示字形），Source Sans（36.3 KB）与 Source Serif（150.7 KB）字节未变。
+- `docs/technical-notes.md`、`docs/agent-notes.md`、`CHANGELOG.md`：记录本轮问题、路线、矩阵与经验；未改动 `AGENTS.md`。
+
+**兼容矩阵（自动化与结构检查范围）**：
+
+| 项目 | 当前结论 | 证据类型 |
+|---|---|---|
+| Apple 输出编码 | H.264 / HEVC 视频 + Apple 音频白名单；`.pvt.zip` 内同名 JPG + MOV + metadata.plist | 代码、自检、ffprobe/全解码 |
+| Android 输出编码 | H.264 / HEVC 视频 + 仅 `mp4a` 音频（或无音轨）；输出 `*MP.jpg` | 代码、自检、ExifTool/Pillow、ffmpeg |
+| Android AV1 | 官方规范允许，但本实现暂不启用；UI 与管线都明确拒绝 | 规范 + FFmpeg remux 仅作参考；缺 Media3/真机 |
+| Edge headless 原生预览 | H.264 720p/1080p/4K、竖屏 rotation、60fps、长 GOP、无音轨均可用；HEVC 在 Edge headless 不可解码，走说明回退 | Playwright 自动化 |
+| Safari / Firefox 预览 | 未验证 | 无 macOS Safari/Firefox 实测 |
+| iPhone / Android 真机相册导入 | 未验证 | 无真机；自动化、UA 模拟、文件结构检查都不算真机证据 |
+| PWA 真机安装、系统分享面板 | 未验证 | 无真机 |
+
+**自动化测试与结构验证（2026-12-17，Edge headless + ffprobe 9.1 + ExifTool 13.61 + Pillow 13.0）**：
+- 容器对齐：320 / 390 / 640 / 820 / 1024 / 1440 / 1920 七个视口 `scrollWidth === innerWidth`；`.workbench`、`.author-sponsor-inner`、`.info-card` 左右边缘差 0px；内容宽依次 296 / 296 / 616 / 772 / 920 / 920 / 920px；作者头像 46×46 不压扁，二维码无裁切；无 console / pageerror。
+- 赞赏调度（Playwright 7 组场景全部通过）：先开/关首页二维码后转换，`seen` 仍为 `null`，结果 1.6s 后提示显示于 `resultSponsorSlot`；结果出现时页面隐藏 2.2s 内不显示，恢复可见 300ms 内显示；结果期间二维码弹窗打开 2.3s 内不显示，关闭 350ms 内显示；iOS UA + 桩 `navigator.share` 挂起 3s 期间不显示，分享 `finally` 后显示；关闭结果提示后本次会话不再显示，再转一个也不显示；快速“再转一个”清掉 pending，下一次转换仍只显示一次；批量两项成功后只在 `batchSponsorSlot` 显示一次，换一批后隐藏。
+- 试看与失败回退：H.264 结果初始 `#rVideo.src=null`、`previewBox.hidden=true`；点击后 Blob URL 为 `video/quicktime`（Apple）或 `video/mp4` 且大小等于 Android 独立 MP4 1,120,178 字节（不是 motionBytes 1,209,081 字节）；退出后 `src` 清除、URL 撤销；再转/换文件所有图片 JPG 与视频 Blob 都撤销；`pagehide` 后视频 `src` 清空；无效视频 URL 与 HEVC 0×0 情况都在 `loadeddata`/`canplay` 被识别（`video-zero-dimensions`）并显示「当前浏览器无法预览这段视频的编码，但文件已经生成……」，封面恢复、预览框隐藏、按钮恢复「试看动态画面」、Blob URL 已撤销；H.264 试看停留超过 watchdog 7 秒（共 8 秒）仍保持正常，不误判。
+- 多格式样本（Edge headless，桌面 1440×900；样本位于被 `.gitignore` 忽略的 `tests/fixtures/reg_20261217/`，不提交）：
+  - `src_h264.mp4` 1280×720 H.264/AAC 3s：原生 probe；封面 2.90s、1280×720；Apple 自检 8 项全过；输出 MOV 3.000s、90 帧、全解码 exit 0；原生试看 1280×720；Android 输出文件名 `LivePhoto_20261210_153000MP.jpg`，7 项自检全过（视频 SHA-256 `e5ea989984ee…`、音频 `5445a5130a99…`）。
+  - `src_1080p.mp4` 1920×1080 H.264/AAC 12s：原生 probe；封面 2.90s、1920×1080；输出 MOV 视频 92 帧 3.066667s / 容器 3.100s，全解码 exit 0；原生预览 1920×1080。
+  - `portrait_rot90.mp4` 1280×720 + rotation 90：解析得到 `rotation:270`（按显示器旋转换算）；封面 720×1280；输出 MOV 1280×720 保留 rotation 90 side_data，JPG 720×1280；浏览器预览 `videoWidth=720`、`videoHeight=1280`；封面截图色条横置、十字标记方向正常；全解码 exit 0。
+  - `fps60.mp4` 640×360 60fps H.264/AAC：解析 `fps:60,variableFrameRate:false`；输出 60fps、180 帧、3.000s，全解码 exit 0；原生预览正常。
+  - `longgop_noaudio.mp4` 640×360 30fps 5s、单关键帧、无音轨：解析 `audioCodec:null`；封面 2.90s，截图左上角测试图案时间码显示 `00:00:02.900`、帧号 87，确认不是旧帧；输出 3.000s、90 帧、全解码 exit 0；原生预览正常。
+  - `noaudio.mp4` 640×360 30fps 3s 无音轨：输出 3.000s、90 帧、全解码 exit 0；原生预览正常。
+  - `uhd4k.mp4` 3840×2160 30fps H.264/AAC 2s（7.97 MB）：原生 probe；封面抽取 1415ms（逐帧 243/183/160/221/280/315ms，全分辨率 JPEG 195ms）、封面 1.90s 3840×2160；输出 2.000s、60 帧、全解码 exit 0；原生预览 3840×2160；整次转换 7.7s。
+  - `src_hevc.mp4` 1280×720 HEVC Main/AAC 3s：原生 probe 失败 `video-element-error`，FFmpeg fallback 抽封面 623ms、封面 2.75s、1280×720，Apple 5 项自检全过；输出 MOV 3.000s、90 帧、全解码 exit 0。Edge headless 试看失败为 `video-zero-dimensions` 并回退说明，不显示空黑框。
+  - `av1_remux.mp4` / `av1_aac.mp4` 320×180 AV1/AAC：FFmpeg stream-copy 重封装与 `ffmpeg -v error -i ... -f null -` 通过，但只作为样本可行性验证，**不代表 Android 支持**；浏览器选择 Apple 或 Android 后都会在进入 trim/转换前拒绝，Android 提示为“Android Motion Photo 1.0 当前只支持 H.264 / HEVC 视频轨（AV1 尚未通过独立验证，暂不启用），当前视频编码是 av01”，Apple 提示为“视频编码 av01 装不进 QuickTime（只支持 H.264 / HEVC）”。
+- 输出结构与元数据：8 个含 HEVC/4K 在内的 Apple 样本 `.pvt.zip` 内 MOV `ffprobe` 识别为 h264/hevc、帧数与时长合理，`ffmpeg -v error -i <mov> -f null -` 全部 exit 0、无错误输出；JPG 尺寸与 `coverWidth×coverHeight` 一致。`h264_720` 的 JPG `ContentIdentifier` 为 `6B0CEC15-FA9D-453F-8E9C-4D7628700BA6`，MOV 二进制中同一 UUID、含 `com.apple.quicktime.still-image-time` 键，页面自检 8 项全过。Android `android_ui_currentMP.jpg`（由当前页面输出）1,209,081 字节：JPEG 88,903 字节 + 尾部 MP4 1,120,178 字节，JPEG EOI 与 MP4 起始严格相接，MP4 起始 `ftyp` box；ExifTool 13.61 读到 `MotionPhoto=1`、`MotionPhotoVersion=1`、`MotionPhotoPresentationTimestampUs=2900000`、`DirectoryItemMime=image/jpeg, video/mp4`、`DirectoryItemSemantic=Primary, MotionPhoto`、`DirectoryItemLength=0, 1120178`，无 `DirectoryItemPadding`；Pillow `getxmp()` 同样读到相同字段、Primary Item 无 `Padding`；自定义 XML 对比 before/after 尾部视频字节 SHA-256 相同（仅少 17 字节 XMP 文本）。
+- 修改前后截图（`tests/out_reg/shots/`，被 `.gitignore` 忽略）：桌面 1440×900、手机 390×844、小屏 320×640 的首页顶部、整页、作者赞赏区与结果页；before 取自 `299a363` 的 `git archive`，after 为当前工作区。目检确认改前作者区比 `.info` 宽 48px，改后两者及工作台左右边缘对齐；结果页改前封面为 16:10 裁切且无试看按钮，改后按 `coverWidth / coverHeight` 完整显示（`object-fit: contain`）、带“封面预览”说明与“试看动态画面”按钮；390/320 无横向溢出。
+- 诊断与隐私：仅 `?debug=1` 或 localhost 挂载 `window.__lpDiag`，记录字段不含文件名、路径、EXIF、GPS、视频字节；生产界面不展示技术日志，不上传任何数据。`git diff --check` 与隐私扫描在提交前执行（结果见 `PROGRESS.md`）。
+
+**真实设备测试**：本机没有 iPhone / iOS Safari、Android 真机（Google Photos / 系统相册）、macOS Safari、正式版桌面 Chrome 和 Java/Android SDK，**以上项目均未测试**。Playwright 的 `navigator.share` 桩、iPhone UA 模拟、Edge headless 播放以及文件结构检查只属于自动化验证，不能写成真机兼容或真实分享面板验证。尤其 Apple `.pvt.zip` 写入 iPhone「照片」、Android `MP.jpg` 被各品牌相册识别、Safari HEVC 预览、Android 系统分享均待真机确认。
+
+**未解决问题与需要的样本**：
+- 用户描述的“缩略图乱码 / 旧帧 / 卡顿”没有原始视频样本，本轮用自制 H.264/HEVC/旋转/60fps/长 GOP/无音轨/4K 样本未复现花屏或绿屏；若仍出现，需要一段 **3–5 秒、去除私人画面后仍能复现** 的原始视频（不要转码或截屏转发，保留原始容器），并注明设备型号、浏览器、发生位置（时间轴 / 封面候选 / 大封面 / 结果封面 / 导出的 MOV 或 MP4）和出现频率。若涉及隐私，可只提供相同编码参数、相同封装方式与相似 GOP 结构的测试片段，并确认仍能复现。
+- Android AV1：官方规范允许，但缺 Media3（`MotionPhotoMetadata`）或真实 Android 读取验证；本机无 Java/Android SDK，保持不启用。
+- Android XMP 的 `Item:Padding` 移除已由 ExifTool + Pillow + 自定义 XML 三种读取一致确认，但 Media3/真机读取仍未验证；若后续能提供 Android 环境，应优先用 Media3 读取 `android_ui_currentMP.jpg` 与 AV1 样本。
+- 真机导入、PWA 安装、系统分享面板、GitHub Social Preview 手动上传（GitHub 无 API）仍待完成。

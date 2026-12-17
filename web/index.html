@@ -209,7 +209,15 @@
     <div class="stage" data-stage="result">
       <div class="result-grid">
         <div class="result-media">
-          <img id="rCover" alt="转换后的封面预览">
+          <figure class="result-cover" id="resultCover">
+            <img id="rCover" alt="封面预览">
+            <figcaption class="result-media-label">封面预览</figcaption>
+          </figure>
+          <div class="preview-box" id="previewBox" hidden>
+            <video id="rVideo" controls playsinline preload="none" muted></video>
+          </div>
+          <button class="btn ghost small preview-btn" type="button" id="btnPreview" aria-pressed="false" disabled>试看动态画面</button>
+          <p class="preview-note" id="previewNote" role="status" hidden></p>
           <p class="result-meta" id="rMeta"></p>
         </div>
         <div class="result-body">
@@ -221,6 +229,18 @@
             <button class="btn ghost" type="button" id="btnSaveFallback" hidden>下载文件到本机</button>
             <button class="link-btn result-share" type="button" id="btnShareResult">分享这个工具</button>
             <p class="save-status" id="saveStatus" role="status" hidden></p>
+          </div>
+          <div id="resultSponsorSlot">
+            <aside class="sponsor-sheet" id="sponsorSheet" aria-label="自愿赞赏提示" hidden>
+              <button class="sponsor-close" type="button" id="sponsorSheetClose" aria-label="关闭赞赏提示">×</button>
+              <img class="sponsor-sheet-qr" id="sponsorSheetQr" src="assets/sponsor-wechat.png" alt="sysyqy 的微信赞赏码" width="72" height="72">
+              <div class="sponsor-sheet-copy">
+                <h2 id="sponsorSheetTitle">觉得好用？可以请作者喝杯咖啡。</h2>
+                <p>微信扫一扫 · 自愿支持，不影响使用。</p>
+                <p class="sponsor-sheet-fallback" id="sponsorSheetFallback" hidden>赞赏码图片没加载出来，刷新页面再试。</p>
+                <button class="btn ghost small" type="button" id="sponsorSheetLater">关闭</button>
+              </div>
+            </aside>
           </div>
 
           <div class="guide-tabs" role="tablist" aria-label="按设备查看保存步骤">
@@ -267,20 +287,10 @@
       </div>
       <ol class="batch-list" id="batchList"></ol>
       <p class="batch-note" id="batchNote"></p>
+      <div id="batchSponsorSlot"></div>
     </div>
 
   </section>
-
-  <aside class="sponsor-sheet" id="sponsorSheet" aria-label="自愿赞赏提示" hidden>
-    <button class="sponsor-close" type="button" id="sponsorSheetClose" aria-label="关闭赞赏提示">×</button>
-    <img class="sponsor-sheet-qr" id="sponsorSheetQr" src="assets/sponsor-wechat.png" alt="sysyqy 的微信赞赏码" width="72" height="72">
-    <div class="sponsor-sheet-copy">
-      <h2 id="sponsorSheetTitle">觉得好用？可以请作者喝杯咖啡。</h2>
-      <p>微信扫一扫 · 自愿支持，不影响使用。</p>
-      <p class="sponsor-sheet-fallback" id="sponsorSheetFallback" hidden>赞赏码图片没加载出来，刷新页面再试。</p>
-      <button class="btn ghost small" type="button" id="sponsorSheetLater">关闭</button>
-    </div>
-  </aside>
 
   <section class="author-sponsor" id="support" aria-label="作者与赞赏">
     <div class="author-sponsor-inner">

@@ -13,14 +13,15 @@
 
 - Apple 输出必须是同名 JPG + MOV + `metadata.plist` 的 `.pvt.zip`；Android 输出必须是文件名以 `MP.jpg` 结尾的单文件，XMP 用 Motion Photo 1.0 官方命名空间，MP4 紧跟 JPEG EOI。两者不能靠改后缀互换。
 - 源视频没有厂商、机型、拍摄时间或 GPS 时，输出不补默认值。封面始终是 SDR JPEG；「无损」只指音视频码流不重新编码。
-- Android 路径只接受 H.264 / HEVC + AAC；不兼容时直接拒绝，不偷偷转码。Android 动态照片是实验支持。
+- Android 路径只接受 H.264 / HEVC + AAC；不兼容时直接拒绝，不偷偷转码。Android 动态照片是实验支持。官方 Motion Photo 1.0 规范允许 AV1，但本实现尚未通过 Media3 / 真实 Android 读取验证前不要把 `av01` 放回白名单；Apple 与 Android 的编码支持分别由 `targetSupport(info, target)` 判断，不要恢复单一全局 `compatible` 布尔值。
 - 所有站点路径相对 `web/` 根写，确保 GitHub Pages 的 `/livephoto/` 子路径可用；Service Worker 只拦截同源 GET。
 
 ## 界面与交互
 
 - 主工具页不做第三方请求；需要外部公开数据的页面（如海报素材页）在页面和隐私说明里写明请求对象和失败回退方式，且不携带用户数据。
 - 首页作者赞赏区放在主工作区下方、页脚上方，直接展示真实赞赏码缩略图，旁边放真实头像、`sysyqy` 与个人主页入口；不增量营销文案，不把二维码藏进弹窗。点二维码才打开 `#qrDialog` 大图；导航与首页页脚「赞赏」指向 `#support`，不要绑定成弹窗。
-- 转换成功后的赞赏提示必须留在正常文档流（`position: relative`，宽度对齐工作区），不能再用 `position: fixed` 盖住保存按钮；每个会话最多一次，可关闭、不抢焦点。`.author-sponsor` 用 `max-width: 968px; padding: 0 24px` 才能和 920px 主工作区对齐。
+- 转换成功后的赞赏提示必须留在正常文档流（`position: relative`），放进结果阶段保存按钮后的 `#resultSponsorSlot`（批量放 `#batchSponsorSlot`），宽度跟随结果列/工作区，不能再用 `position: fixed` 盖住保存按钮；每个会话最多一次，可关闭、不抢焦点。手动打开/关闭首页赞赏码不得写 `lp-sponsor-auto-v3`；只有结果/批量提示真正展示时才写。后台标签、系统分享进行中或二维码弹窗打开时要延后重排，并在 `visibilitychange`、分享 `finally`、dialog `close` 后调用 `recheckSponsorSheet()` 补调度。
+- 页面级容器统一用 `--content-max: 920px` 与 `--content-gutter`（桌面 24px、≤640px 12px），由 `.workbench` / `.author-sponsor` / `.info` 共用 `width: calc(100% - var(--content-gutter) * 2); max-width: var(--content-max); margin-inline: auto; padding-inline: 0`；不要再写 `968px`、`920px`、`padding:24px` 互相抵消的魔法数字。
 - 页面在 320 / 390 / 1440 宽度下必须无横向溢出；标题避免长概念堆叠和手机端孤字；删改标题时保留锚点 id 与摘要、目录结构。
 - 锚点目录不要写死单一参考线（如 `180px`）。页面有固定导航或吸顶目录时，动态测量导航底部与吸顶目录高度，写入 CSS 变量并同时用于滚动定位和高亮参考线。
 - 全局 `html { scroll-behavior: smooth }` 会让 `window.scrollTo(0, y)` 也走原生平滑；自己写逐帧缓动时必须用 `window.scrollTo({ top, behavior: 'instant' })`，否则滚动被二次平滑拖慢，快速连点与历史返回会错乱。目录点击要立即高亮并锁住 `lockId`，用可取消的 rAF 缓动并在滚动结束后释放；滚轮 / 触摸 / 翻页键要解除锁定。
@@ -37,9 +38,19 @@
 
 ## 缓存与发布
 
-- 修改任意被 `web/sw.js` 预缓存的静态资源、字体子集或预缓存列表后，提升 `CACHE_VERSION`（当前 `livephoto-shell-v6-20261217`，预缓存 38 项）；修改 ffmpeg 引擎文件才提升 `ENGINE_CACHE`（当前 `livephoto-engine-v2`）。不要预缓存 31 MB 的 `ffmpeg-core.wasm`。
+- 修改任意被 `web/sw.js` 预缓存的静态资源、字体子集或预缓存列表后，提升 `CACHE_VERSION`（当前 `livephoto-shell-v8-20261217`，预缓存 38 项），并同步 `web/paper.html` 中展示的版本号；修改 ffmpeg 引擎文件才提升 `ENGINE_CACHE`（当前 `livephoto-engine-v2`）。不要预缓存 31 MB 的 `ffmpeg-core.wasm`。
 - 查询 Cache Storage 状态时先用 `caches.has()`，避免创建空缓存。
 - 改页面文案后重跑字体子集脚本，覆盖新增的 HTML / CSS / JS 文件；新字缺字会回退系统字体。
 - 提交前检查 `git status`、`git diff`、`git diff --check` 和隐私扫描；只暂存明确改动的文件，不用 `git add -A`，不强推、不改提交历史。提交信息用中性的 `feat:` / `fix:` / `chore:`，不写 AI 工具名或 `Co-Authored-By`。
 - 部署后核对 GitHub Actions 最新运行、线上资源与本地一致，再更新 `PROGRESS.md`（本地忽略文件，不提交）。
 - Playwright 等待原生 `filechooser` 时，先注册 `page.once('filechooser', ...)` 并用返回的 Promise 等键盘操作完成，不要在按键前一刻才调用 `page.waitForEvent('filechooser')`；后者在本机 Edge 无头模式下出现过间歇性超时。关闭上下文前处理掉已打开的 chooser，避免残留系统文件对话框干扰下一次测试。
+
+## 预览可靠性、抽帧与兼容（2026-12-17 增量）
+
+- 结果页默认只显示按真实比例完整呈现的封面（`object-fit: contain`，用 `coverWidth / coverHeight` 设 `aspect-ratio`）和「试看动态画面」按钮；未点击前不创建视频 Blob URL、不自动播放、不预先解码。点击后 Apple 播放 `res.movBytes`（`video/quicktime`），Android 播放 `res.mp4Bytes`（`video/mp4`）；绝不能把 Android 拼接后的 `res.motionBytes` / `MP.jpg` 整个当 MP4 播放。
+- 退出试看、再转一个、换文件、`cleanupFile()`、`pagehide` 都必须暂停视频、移除 `src` 与 `poster`、调用 `load()` 清空解码资源并 `URL.revokeObjectURL()`；一次只保留一个预览播放器。
+- 不要只用 `error` 事件判断预览失败：没有 HEVC 解码器的 Chromium 解析元数据后会给出 `readyState=4`、`videoWidth=0`、`videoHeight=0` 且不触发 `error`（2026-12-17 Edge headless 实测）。在 `loadeddata` / `canplay` / `canplaythrough` 检查 0×0，再加 7 秒 watchdog 检查 `readyState < 2 || !videoWidth || !videoHeight`；失败时调用统一回退：保留封面、隐藏预览框、撤销 URL、显示“当前浏览器无法预览这段视频的编码，但文件已经生成……”提示，不能显示空黑框或报成转换失败。
+- 抽帧等待真实帧：在设置 `currentTime` **之前**注册 `requestVideoFrameCallback()`，检查 `metadata.mediaTime` 与目标时间在容差内（当前 0.25s）；不匹配就继续等下一帧，超时抛错并有限重试（2 次），不能把固定 160ms 超时当作帧已就绪。无 rVFC 的浏览器用 `seeked` + `readyState >= 2` + 双 RAF 回退；仍有空帧时重试一次，再失败就切 FFmpeg.wasm 抽帧。清晰度评分只在低分辨率缩略图上做，全分辨率封面只绘制一次并导出 JPEG。
+- 诊断只在 localhost / `127.0.0.1` / `?debug=1` 记录到 `window.__lpDiag`，字段仅限编码、容器、尺寸、旋转、fps、VFR、音频、文件大小、seek 时间、引擎和失败项；不记录文件名、路径、EXIF、GPS、视频内容，不上传，不在生产界面显示技术日志。
+- 改 XMP 前先生成 before/after，用至少两个独立读取器（本轮 ExifTool 13.61 + Pillow 13.0 + 自定义 XML）比较；没有实际 padding 字节时不要写 `Item:Padding="0"`。Motion Photo 的 MP4 必须紧贴 JPEG EOI 且位于文件末尾；验证 `JPEG 字节数 + Directory Length === 文件长度`，再对比尾部视频 SHA-256 未变。
+- 改动画/排版后做 before/after 截图时，用 `git archive <基线提交> web` 解到临时目录并另起端口提供“before”，再截当前工作区“after”；同时核对 1440 / 390 / 320 三个宽度的无横向溢出与关键容器左右边缘 0px 差。`tests/` 下的测试样本、脚本与截图被 `.gitignore` 忽略，不提交到公开仓库。

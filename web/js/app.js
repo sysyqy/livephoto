@@ -1,4 +1,4 @@
-import { analyzeSource, parseIso6709 } from './mp4.js';
+import { analyzeSource, parseIso6709, targetSupport } from './mp4.js';
 import { VideoProbe, probeWindow, ffmpegThumbs } from './cover.js';
 import { convert, resolveClip, resolveCaptureTime } from './pipeline.js';
 import { getFFmpeg, exec, readBinary, safeDelete, engineCacheInfo, clearEngineCache } from './ffmpeg.js';
@@ -50,6 +50,11 @@ const el = {
   btnRetry: $('#btnRetry'),
   btnBackTrim: $('#btnBackTrim'),
   rCover: $('#rCover'),
+  resultCover: $('#resultCover'),
+  btnPreview: $('#btnPreview'),
+  previewBox: $('#previewBox'),
+  previewNote: $('#previewNote'),
+  rVideo: $('#rVideo'),
   rMeta: $('#rMeta'),
   rTitle: $('#rTitle'),
   rSub: $('#rSub'),
@@ -71,6 +76,8 @@ const el = {
   batchList: $('#batchList'),
   batchNote: $('#batchNote'),
   btnBatchReset: $('#btnBatchReset'),
+  resultSponsorSlot: $('#resultSponsorSlot'),
+  batchSponsorSlot: $('#batchSponsorSlot'),
   navSponsor: $('#navSponsor'),
   qrDialog: $('#qrDialog'),
   qrDialogClose: $('#qrDialogClose'),
@@ -129,9 +136,66 @@ const state = {
   progress: 0,
   stepRank: -1,
   trickleTimer: 0,
+  resultPreview: { active: false, url: '', timer: 0 },
 };
 
 let engineCached = false;
+
+// 仅本地开发 / ?debug=1 暴露诊断；不展示在界面、不做任何上传，也不记录文件名或完整路径。
+const DIAG_ENABLED = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || (() => {
+  try { return new URLSearchParams(location.search).has('debug'); } catch { return false; }
+})();
+const diagnostics = { enabled: DIAG_ENABLED, source: null, previewEngine: null, previewEvents: [], conversions: [], errors: [] };
+function capPush(list, item, max = 240) {
+  list.push(item);
+  if (list.length > max) list.splice(0, list.length - max);
+}
+function diagEvent(entry) {
+  const item = { ...entry, at: new Date().toISOString() };
+  capPush(diagnostics.previewEvents, item);
+  if (entry && entry.type === 'window-done' && entry.engine) diagnostics.previewEngine = entry.engine;
+  if (DIAG_ENABLED) { try { console.debug('[LivePhoto]', entry); } catch { /* ignore */ } }
+}
+function diagError(stage, e) {
+  const msg = e && e.message ? e.message : String(e);
+  capPush(diagnostics.errors, { at: new Date().toISOString(), stage, error: msg });
+  if (DIAG_ENABLED) { try { console.debug('[LivePhoto] error', stage, msg); } catch { /* ignore */ } }
+}
+if (DIAG_ENABLED) { try { window.__lpDiag = diagnostics; } catch { /* ignore */ } }
+
+function recordSourceDiagnostics(info, file) {
+  const v = info.video || {};
+  const a = info.audio || null;
+  diagnostics.source = {
+    container: info.brand || null,
+    videoCodec: v.codec || null,
+    width: v.width || null,
+    height: v.height || null,
+    rotation: info.rotation ?? null,
+    duration: info.duration ?? null,
+    fps: v.fps ?? null,
+    variableFrameRate: v.variableFrameRate ?? null,
+    audioCodec: a ? a.codec : null,
+    fileSize: file ? file.size : null,
+  };
+  if (DIAG_ENABLED) { try { console.debug('[LivePhoto] source', diagnostics.source); } catch { /* ignore */ } }
+}
+
+function recordConversionDiagnostics(res) {
+  const failed = (res.checks || []).filter((c) => !c.ok).map((c) => c.id);
+  capPush(diagnostics.conversions, {
+    at: new Date().toISOString(),
+    target: res.target,
+    coverSource: res.coverSource,
+    coverTime: res.coverTime,
+    coverWidth: res.coverWidth,
+    coverHeight: res.coverHeight,
+    outDuration: res.outDuration,
+    stillTime: res.stillTime,
+    failedChecks: failed,
+  });
+  if (DIAG_ENABLED) { try { console.debug('[LivePhoto] convert', { target: res.target, coverSource: res.coverSource, failed }); } catch { /* ignore */ } }
+}
 
 const ICON = {
   clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
@@ -212,14 +276,17 @@ function syncTargetUI() {
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
   if (el.targetNote) {
-    const badVideo = t === 'android' && state.analysis?.video?.codec
-      && !['avc1', 'avc3', 'hvc1', 'hev1', 'av01'].includes(state.analysis.video.codec);
-    const badAudio = t === 'android' && state.analysis?.audio && state.analysis.audio.codec !== 'mp4a';
-    el.targetNote.textContent = badVideo
-      ? `当前视频编码是 ${state.analysis.video.codec}，Android Motion Photo 1.0 只支持 H.264 / HEVC / AV1；转成 Android 会报错，请选 Apple 实况照片或先转成 H.264。`
-      : badAudio
-      ? `当前音轨是 ${codecLabel(state.analysis.audio.codec)}，Android Motion Photo 规范只写了 AAC；转成 Android 会报错，请选 Apple 实况照片或先转成 AAC。`
-      : (TARGET_NOTE[t] || '');
+    const info = state.analysis;
+    const support = info ? targetSupport(info, t) : null;
+    if (support && !support.ok) {
+      const other = t === 'android' ? 'apple' : 'android';
+      const alt = targetSupport(info, other).ok;
+      el.targetNote.textContent = alt
+        ? `${support.reason}。当前选的是 ${t === 'android' ? 'Android 动态照片' : 'Apple 实况照片'}，这个视频请切到 ${other === 'android' ? 'Android 动态照片' : 'Apple 实况照片'}。`
+        : `${support.reason}。两种输出都不接受这个编码，请先把视频导出成 H.264 / HEVC 的 MP4。`;
+    } else {
+      el.targetNote.textContent = TARGET_NOTE[t] || '';
+    }
   }
 }
 
@@ -320,22 +387,29 @@ async function handleFile(file) {
   if (!(info.duration > 0.2)) {
     return showError('读不出视频时长', '文件里没有找到有效的视频轨或时长信息。', '换一个能正常播放的视频再试。');
   }
-  if (!info.compatible) {
-    return showError('这个视频的编码装不进实况照片', info.reason || '不支持的编码。', 'QuickTime 只认 H.264 / HEVC 视频轨配 AAC 音频。可以用剪辑软件导出成 HEVC 或 H.264 的 MP4 再来这里转——那一步会重新编码，这里不替你转码。');
+  const currentSupport = targetSupport(info, state.target);
+  if (!currentSupport.ok) {
+    const other = state.target === 'android' ? 'apple' : 'android';
+    const alt = targetSupport(info, other).ok;
+    return showError('这个视频的编码装不进实况照片', currentSupport.reason || '不支持的编码。', alt
+      ? `当前选的是 ${state.target === 'android' ? 'Android 动态照片' : 'Apple 实况照片'}，这个视频可以改用 ${other === 'android' ? 'Android 动态照片' : 'Apple 实况照片'}，切换输出格式后再选它。`
+      : 'Apple 实况照片与 Android 动态照片都要求 H.264 / HEVC 视频轨。可以用剪辑软件先导出成 H.264 / HEVC 的 MP4——那一步会重新编码，这里不替你转码。');
   }
 
   state.file = file;
   state.analysis = info;
+  recordSourceDiagnostics(info, file);
   syncTargetUI();
 
   // 尝试用 <video> 解画面（Safari 能硬解 HEVC，抽帧很快）
   el.analyzingTitle.textContent = '正在挑封面';
   el.analyzingSub.textContent = '选最清楚的一帧';
   try {
-    const probe = new VideoProbe(file);
+    const probe = new VideoProbe(file, (entry) => diagEvent({ via: 'probe', ...entry }));
     await probe.ready();
     state.probe = probe;
-  } catch {
+  } catch (e) {
+    diagEvent({ type: 'probe-ready-fail', error: e && e.message ? e.message : String(e) });
     if (state.probe) { try { state.probe.destroy(); } catch { /* ignore */ } }
     state.probe = null;
   }
@@ -358,7 +432,9 @@ function revokeThumbUrls(frames) {
 
 function cleanupFile() {
   clearAutoDownloadTimer();
+  stopResultPreview();
   revokeResultUrls();
+  if (el.rCover) { el.rCover.removeAttribute('src'); el.rCover.style.aspectRatio = ''; }
   if (state.probe) { try { state.probe.destroy(); } catch { /* ignore */ } state.probe = null; }
   revokeThumbUrls(state.coverFrames);
   revokeThumbUrls(state.timelineFrames);
@@ -525,11 +601,15 @@ async function extractThumbs(opts) {
   return withThumbLock(async () => {
     if (!state.file) throw new Error('cancelled');
     if (opts.isCancelled?.()) throw new Error('cancelled');
+    const kind = opts.kind || 'thumbs';
     if (state.probe) {
       try {
-        return await probeWindow(state.probe, opts);
+        const res = await probeWindow(state.probe, opts);
+        diagEvent({ type: 'extract-done', engine: 'native', kind, count: res.frames?.length || 0, elapsedMs: res.elapsedMs, frameMs: res.frameMs });
+        return res;
       } catch (e) {
         if (e && e.message === 'cancelled') throw e;
+        diagEvent({ type: 'native-fallback', kind, error: e && e.message ? e.message : String(e) });
         if (state.probe) { try { state.probe.destroy(); } catch { /* ignore */ } }
         state.probe = null;
         opts = { ...opts, count: Math.min(opts.count, smallScreen() ? 4 : 8) };
@@ -538,7 +618,16 @@ async function extractThumbs(opts) {
     if (!state.file || opts.isCancelled?.()) throw new Error('cancelled');
     await ensureInputInFFmpeg();
     if (!state.file || opts.isCancelled?.()) throw new Error('cancelled');
-    return ffmpegThumbs(state.ff, exec, readBinary, inputName(), opts);
+    const t0 = performance.now();
+    try {
+      const res = await ffmpegThumbs(state.ff, exec, readBinary, inputName(), opts);
+      diagEvent({ type: 'window-done', engine: 'ffmpeg', kind, start: opts.start, length: opts.length, count: res.frames?.length || 0, elapsedMs: res.elapsedMs, frameMs: res.frameMs, totalMs: Math.round(performance.now() - t0) });
+      return res;
+    } catch (e) {
+      diagnostics.previewEngine = 'ffmpeg-failed';
+      diagError('ffmpeg-thumbs', e);
+      throw e;
+    }
   });
 }
 
@@ -565,6 +654,7 @@ async function loadTimeline() {
       length: a.duration,
       count,
       thumbW: 88,
+      kind: 'timeline',
       isCancelled: () => token !== state.timelineToken || !state.file,
       onFrame: ({ total: t, frame }) => {
         if (token !== state.timelineToken) return;
@@ -645,6 +735,7 @@ async function probeCoverCandidates() {
       length: clip.length,
       count: coverCount,
       thumbW: smallScreen() ? 150 : 176,
+      kind: 'cover',
       isCancelled: () => token !== state.probeToken || !state.file,
       onFrame: ({ total, frame }) => {
         if (token !== state.probeToken) return;
@@ -867,8 +958,10 @@ async function startConvert() {
     state.converting = false;
     el.btnConvert.disabled = false;
     refreshEngineCacheUI();
+    recordConversionDiagnostics(res);
     showResult(res);
   } catch (e) {
+    diagError('convert', e);
     stopTrickle();
     state.inputInMemfs = false;
     state.converting = false;
@@ -958,14 +1051,15 @@ async function convertOneForBatch(it, token) {
     throw new Error('不是 MP4 / MOV，读不出视频轨');
   }
   if (!(info.duration > 0.2)) throw new Error('读不出时长');
-  if (!info.compatible) throw new Error(info.reason || '不支持的编码');
+  const support = targetSupport(info, state.target);
+  if (!support.ok) throw new Error(support.reason || '不支持的编码');
 
   const clip = resolveClip(info, 0, Math.min(3, info.duration));
   let probe = null;
   let coverTime = clip.keyStart + clip.length / 2;
   try {
     it.statusEl.textContent = '正在挑封面…';
-    probe = new VideoProbe(file);
+    probe = new VideoProbe(file, (entry) => diagEvent({ via: 'batch-probe', ...entry }));
     await probe.ready();
     const pr = await probeWindow(probe, {
       start: clip.keyStart,
@@ -1018,6 +1112,7 @@ async function runBatch(items, token) {
       const res = await convertOneForBatch(it, token);
       if (token !== state.batchToken) return;
       okCount++;
+      recordConversionDiagnostics(res);
       it.result = res;
       it.li.classList.remove('active');
       it.li.classList.add('done');
@@ -1180,6 +1275,7 @@ async function handleAppleShare(r) {
   } finally {
     resultShareBusy = false;
     if (el.btnSavePrimary) el.btnSavePrimary.disabled = false;
+    recheckSponsorSheet();
   }
 }
 
@@ -1201,12 +1297,129 @@ function onSavePrimary() {
   }
 }
 
+function previewSourceFor(res) {
+  if (!res) return null;
+  if (res.target === 'android') {
+    if (!res.mp4Bytes) return null;
+    return { bytes: res.mp4Bytes, mime: 'video/mp4' };
+  }
+  if (!res.movBytes) return null;
+  return { bytes: res.movBytes, mime: 'video/quicktime' };
+}
+
+function setPreviewNote(msg) {
+  if (!el.previewNote) return;
+  el.previewNote.textContent = msg || '';
+  el.previewNote.hidden = !msg;
+}
+
+// 退出试看：暂停并彻底断开视频源，释放用户点击后才创建的 Blob URL。
+const PREVIEW_LOAD_TIMEOUT_MS = 7000;
+
+function failResultPreview(reason) {
+  if (!state.resultPreview.active) return;
+  const target = state.result ? state.result.target : null;
+  stopResultPreview({ keepNote: true });
+  setPreviewNote('当前浏览器无法预览这段视频的编码，但文件已经生成，可以正常下载后用系统相册或播放器查看。');
+  diagEvent({ type: 'preview-error', target, reason });
+}
+
+// 有些浏览器（例如没装 HEVC 解码器的 Chromium）解析完元数据后 0×0 也会报 readyState=4/canplay，但不触发 error。
+// 这种情况不能把黑框当成功：尺寸为 0 或 7 秒内没有拿到可显示帧时，恢复封面并给出说明。
+function armPreviewWatchdog() {
+  if (state.resultPreview.timer) clearTimeout(state.resultPreview.timer);
+  state.resultPreview.timer = setTimeout(() => {
+    state.resultPreview.timer = 0;
+    if (!state.resultPreview.active) return;
+    const v = el.rVideo;
+    if (!v) return;
+    if (v.readyState < 2 || !v.videoWidth || !v.videoHeight) failResultPreview('preview-timeout');
+  }, PREVIEW_LOAD_TIMEOUT_MS);
+}
+
+function onPreviewProgress() {
+  if (!state.resultPreview.active) return;
+  const v = el.rVideo;
+  if (!v) return;
+  if (v.error) { failResultPreview(`video-error-${v.error.code || 'unknown'}`); return; }
+  if (v.readyState >= 1 && (!v.videoWidth || !v.videoHeight)) {
+    if (v.readyState >= 2) failResultPreview('video-zero-dimensions');
+    return;
+  }
+  if (v.readyState >= 2 && v.videoWidth > 0 && v.videoHeight > 0) {
+    if (state.resultPreview.timer) { clearTimeout(state.resultPreview.timer); state.resultPreview.timer = 0; }
+  }
+}
+
+function stopResultPreview({ keepNote = false } = {}) {
+  if (state.resultPreview.timer) { clearTimeout(state.resultPreview.timer); state.resultPreview.timer = 0; }
+  const v = el.rVideo;
+  if (state.resultPreview.active && v) {
+    try { v.pause(); } catch { /* ignore */ }
+  }
+  if (v) {
+    try { v.removeAttribute('src'); v.removeAttribute('poster'); v.load(); } catch { /* ignore */ }
+  }
+  if (state.resultPreview.url) {
+    try { URL.revokeObjectURL(state.resultPreview.url); } catch { /* ignore */ }
+    state.resultPreview.url = '';
+  }
+  state.resultPreview.active = false;
+  if (el.previewBox) el.previewBox.hidden = true;
+  if (el.resultCover) el.resultCover.hidden = false;
+  if (el.btnPreview) {
+    el.btnPreview.textContent = '试看动态画面';
+    el.btnPreview.setAttribute('aria-pressed', 'false');
+    el.btnPreview.disabled = !state.result;
+  }
+  if (!keepNote) setPreviewNote('');
+}
+
+// 默认只显示封面；只有用户主动点「试看动态画面」才创建视频 Blob URL，不自动播放、不自动解码。
+function toggleResultPreview() {
+  if (state.resultPreview.active) { stopResultPreview(); return; }
+  const res = state.result;
+  if (!res) return;
+  const src = previewSourceFor(res);
+  const v = el.rVideo;
+  if (!src || !v) { setPreviewNote('当前结果里没有可预览的视频轨。'); return; }
+  stopResultPreview();
+  setPreviewNote('');
+  const url = URL.createObjectURL(new Blob([src.bytes], { type: src.mime }));
+  state.resultPreview.url = url;
+  state.resultPreview.active = true;
+  v.poster = el.rCover?.currentSrc || el.rCover?.src || '';
+  v.muted = true;
+  v.defaultMuted = true;
+  try { v.setAttribute('muted', ''); } catch { /* ignore */ }
+  v.src = url;
+  try { v.load(); } catch { /* ignore */ }
+  armPreviewWatchdog();
+  if (el.resultCover) el.resultCover.hidden = true;
+  if (el.previewBox) el.previewBox.hidden = false;
+  if (el.btnPreview) {
+    el.btnPreview.textContent = '退出试看';
+    el.btnPreview.setAttribute('aria-pressed', 'true');
+  }
+  diagEvent({ type: 'preview-open', target: res.target, mime: src.mime, bytes: src.bytes.length });
+}
+
 function showResult(res) {
+  stopResultPreview();
+  hideSponsorSheet();
   state.result = res;
   revokeResultUrls();
   const jpgUrl = URL.createObjectURL(new Blob([res.jpgBytes], { type: 'image/jpeg' }));
   state.resultUrls.push(jpgUrl);
+  el.rCover.alt = '封面预览';
+  el.rCover.style.aspectRatio = `${res.coverWidth} / ${res.coverHeight}`;
   el.rCover.src = jpgUrl;
+  if (el.btnPreview) {
+    el.btnPreview.textContent = '试看动态画面';
+    el.btnPreview.setAttribute('aria-pressed', 'false');
+    el.btnPreview.disabled = false;
+  }
+  setPreviewNote('');
 
   if (res.target === 'android') {
     el.rMeta.textContent = `封面 ${res.coverWidth}×${res.coverHeight} · JPG ${humanBytes(res.jpgBytes.length)} · MP4 ${humanBytes(res.mp4Bytes.length)} · 动态照片 ${humanBytes(res.motionBytes.length)} · 片段 ${res.outDuration.toFixed(2)} 秒`;
@@ -1389,7 +1602,9 @@ function initFolds() {
 // ---------- 赞赏码：首页作者区直接展示；点击可放大；转换成功后在结果区下方出现一次轻提示 ----------
 
 const SPONSOR_KEY = 'lp-sponsor-auto-v3';
+const SPONSOR_DELAY_MS = 1600;
 let sponsorAutoTimer = 0;
+let sponsorPending = false;
 
 function sponsorSeen() {
   try { return sessionStorage.getItem(SPONSOR_KEY) === '1'; } catch { return false; }
@@ -1397,10 +1612,27 @@ function sponsorSeen() {
 function markSponsorSeen() {
   try { sessionStorage.setItem(SPONSOR_KEY, '1'); } catch { /* ignore */ }
 }
+function sponsorStageName() {
+  const active = el.workbench?.querySelector('.stage.active');
+  return active?.dataset.stage || '';
+}
+function sponsorStageReady() {
+  const name = sponsorStageName();
+  return name === 'result' || name === 'batch';
+}
+function placeSponsorSheet(stageName) {
+  if (!el.sponsorSheet) return;
+  const slot = stageName === 'batch' ? el.batchSponsorSlot : el.resultSponsorSlot;
+  if (slot && el.sponsorSheet.parentElement !== slot) slot.appendChild(el.sponsorSheet);
+}
+function clearSponsorTimer() {
+  if (sponsorAutoTimer) { clearTimeout(sponsorAutoTimer); sponsorAutoTimer = 0; }
+}
 
+// 隐藏/重置只取消本次提示，不写「已展示」标记；手动开关赞赏码不会影响结果阶段的那一次提示。
 function hideSponsorSheet() {
-  clearTimeout(sponsorAutoTimer);
-  sponsorAutoTimer = 0;
+  clearSponsorTimer();
+  sponsorPending = false;
   if (!el.sponsorSheet) return;
   el.sponsorSheet.hidden = true;
   el.sponsorSheet.classList.remove('show');
@@ -1408,23 +1640,45 @@ function hideSponsorSheet() {
 
 function showSponsorSheet(focus = false) {
   if (!el.sponsorSheet) return;
+  const stageName = sponsorStageName();
+  if (stageName === 'result' || stageName === 'batch') placeSponsorSheet(stageName);
+  clearSponsorTimer();
+  sponsorPending = false;
   el.sponsorSheet.hidden = false;
   requestAnimationFrame(() => el.sponsorSheet?.classList.add('show'));
   markSponsorSeen();
   if (focus) el.sponsorSheetClose?.focus();
 }
 
-function maybeShowSponsorSheet() {
-  if (!el.sponsorSheet || sponsorAutoTimer || sponsorSeen()) return;
+function scheduleSponsorAuto(delay = SPONSOR_DELAY_MS) {
+  if (!el.sponsorSheet || !sponsorPending || sponsorSeen()) return;
+  clearSponsorTimer();
   sponsorAutoTimer = setTimeout(() => {
     sponsorAutoTimer = 0;
-    if (sponsorSeen() || resultShareBusy || document.hidden) return;
-    if (el.qrDialog && el.qrDialog.open) return;
-    const active = el.workbench?.querySelector('.stage.active');
-    const stageName = active?.dataset.stage;
-    if (stageName !== 'result' && stageName !== 'batch') return;
+    if (!sponsorPending || sponsorSeen()) return;
+    if (!sponsorStageReady()) { sponsorPending = false; return; }
+    if (document.hidden || resultShareBusy || (el.qrDialog && el.qrDialog.open)) {
+      // 页面在后台、系统分享进行中或赞赏码弹窗打开时先不打扰，条件解除后由事件或下一次检查显示。
+      scheduleSponsorAuto(900);
+      return;
+    }
     showSponsorSheet(false);
-  }, 1600);
+  }, Math.max(0, delay));
+}
+
+function maybeShowSponsorSheet() {
+  if (!el.sponsorSheet || sponsorSeen() || sponsorPending) return;
+  if (!sponsorStageReady()) return;
+  sponsorPending = true;
+  scheduleSponsorAuto(SPONSOR_DELAY_MS);
+}
+
+// 后台切回、分享结束、二维码弹窗关闭后重新检查；被阻塞时不会丢掉这次提示。
+function recheckSponsorSheet() {
+  if (!el.sponsorSheet || !sponsorPending || sponsorSeen()) return;
+  if (!sponsorStageReady()) { sponsorPending = false; clearSponsorTimer(); return; }
+  if (document.hidden || resultShareBusy || (el.qrDialog && el.qrDialog.open)) return;
+  scheduleSponsorAuto(0);
 }
 
 function initGuides() {
@@ -1454,8 +1708,8 @@ function initSponsor() {
     if (typeof dialog.close === 'function' && dialog.open) dialog.close();
     else dialog.removeAttribute('open');
     document.documentElement.classList.remove('qr-open');
-    markSponsorSeen();
     if (dialog._returnFocus && typeof dialog._returnFocus.focus === 'function') dialog._returnFocus.focus();
+    recheckSponsorSheet();
   };
   $$('[data-open-qr]').forEach((b) => b.addEventListener('click', (e) => {
     e.preventDefault();
@@ -1465,7 +1719,7 @@ function initSponsor() {
     dialog.addEventListener('click', (e) => { if (e.target === dialog) closeDialog(); });
     dialog.addEventListener('close', () => {
       document.documentElement.classList.remove('qr-open');
-      markSponsorSeen();
+      recheckSponsorSheet();
     });
   }
   el.qrDialogClose?.addEventListener('click', closeDialog);
@@ -1473,6 +1727,9 @@ function initSponsor() {
   el.sponsorSheetLater?.addEventListener('click', hideSponsorSheet);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && el.sponsorSheet && !el.sponsorSheet.hidden) hideSponsorSheet();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) recheckSponsorSheet();
   });
   const markBroken = () => {
     if (el.sponsorSheetQr) el.sponsorSheetQr.hidden = true;
@@ -1529,6 +1786,8 @@ el.btnAgain.addEventListener('click', resetToPick);
 el.btnBatchReset.addEventListener('click', resetToPick);
 el.btnEditTrim.addEventListener('click', () => {
   if (state.converting || !state.analysis) return;
+  stopResultPreview();
+  hideSponsorSheet();
   state.autoDone = false;
   state.autoPending = false;
   if (el.stripEmpty) el.stripEmpty.textContent = '点封面可换帧，拖动滑块或时间轴选段';
@@ -1599,6 +1858,9 @@ el.strip.addEventListener('click', (e) => {
   onWindowChanged(false);
 });
 
+el.btnPreview?.addEventListener('click', toggleResultPreview);
+for (const evt of ['loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough']) el.rVideo?.addEventListener(evt, onPreviewProgress);
+el.rVideo?.addEventListener('error', () => failResultPreview('video-error-event'));
 el.btnSavePrimary?.addEventListener('click', onSavePrimary);
 el.btnSaveFallback?.addEventListener('click', () => {
   const r = state.result;

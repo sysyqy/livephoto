@@ -2,6 +2,11 @@
 
 ## 2026-12-17
 
+- 预览与排版专项：页面主工作区、作者赞赏区与信息折叠区统一使用 `--content-max: 920px` / `--content-gutter`，7 个视口左右边缘差 0px；结果页封面按 `coverWidth / coverHeight` 完整显示（`object-fit: contain`），新增“封面预览”说明与按需“试看动态画面”（Apple 用 `movBytes`，Android 用独立 `mp4Bytes`，默认不创建视频 Blob URL，退出/再转/换文件/pagehide 全部释放）；检测 HEVC 等 0×0 不可解码预览并回退说明、保留封面。
+- 抽帧与诊断：删除 `nextFrame()` 160ms 超时竞速，改为等待 `requestVideoFrameCallback` 真实帧并校验 `mediaTime`，超时抛错有限重试/FFmpeg fallback（无 rVFC 时双 RAF 回退）；全分辨率封面只导出一次；本地 `?debug=1` 诊断记录编码、fps/VFR、seek 耗时、引擎与失败项，不含文件名/路径且不上传。
+- 赞赏提示状态分离：手动打开/关闭首页二维码不再写 `lp-sponsor-auto-v3`；结果提示放入保存按钮后的 `resultSponsorSlot`（批量放 `batchSponsorSlot`），后台标签、分享进行中、二维码弹窗打开时不丢调度，恢复后显示；每会话最多一次、可关闭。
+- 兼容与规范：`targetSupport(info, target)` 分别判断 Apple / Android 编码与音频限制；Android AV1 规范允许但未通过 Media3/真机读取前仍不启用，UI 与管线一致拒绝；Android XMP 移除无填充字节的 `Item:Padding="0"`，ExifTool 13.61 + Pillow 13.0 + 自定义 XML 对比通过，尾部 MP4 字节 SHA-256 不变。
+- 回归与发布：H.264 720p/1080p、竖屏 rotation、60fps、长 GOP 无音轨、无音轨、4K、HEVC、AV1 样本在 Edge headless/ffprobe/全解码回归；Service Worker 外壳缓存升到 `livephoto-shell-v8-20261217`（引擎缓存仍 `livephoto-engine-v2`），更新 Noto 中文字体子集（覆盖新增提示字形）并同步 `paper.html` 与文档。
 - 修复用户可复现的小问题：立即点保存不再触发重复下载；转换结果后点「再转一个」不会延迟弹出赞赏提示；上传区可用 Tab 聚焦并用 Enter / Space 打开；移动端页脚链接与关闭按钮触控区增大到 40–44px；转换前检查 WebAssembly / Worker，引擎下载或解码失败显示可执行提示；转换中离开页面才提示；批量转换新增「取消剩余」入口。
 - 新增反馈与分享入口：首页、原理页、海报页页脚统一增加「反馈问题」（GitHub Bug Report 模板）与「联系作者」（`mailto:zg1949q@qq.com`）；结果页保存按钮附近增加轻量「分享这个工具」；分享内容改为一句客观介绍加网站链接，优先 Web Share，不支持时复制。
 - 新增 `.github/ISSUE_TEMPLATE/bug_report.yml` 简短表单，不自动收集用户视频、照片、结果、EXIF、GPS 或路径。

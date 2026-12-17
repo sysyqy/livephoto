@@ -149,8 +149,35 @@ export function dateToMac(date) {
 // 源视频分析
 // ---------------------------------------------------------------------------
 
-const VIDEO_OK = new Set(['hvc1', 'hev1', 'avc1', 'avc3']);
-const AUDIO_OK = new Set(['mp4a', 'alac', 'sowt', 'twos', 'in24', 'in32', 'fl32', 'fl64', 'ulaw', 'alaw', 'lpcm', '.mp3', 'ac-3', 'ec-3']);
+// 容器能解析不代表某个输出目标支持该编码；兼容性按目标格式分别判断。
+export const APPLE_VIDEO_CODECS = new Set(['hvc1', 'hev1', 'avc1', 'avc3']);
+export const APPLE_AUDIO_CODECS = new Set(['mp4a', 'alac', 'sowt', 'twos', 'in24', 'in32', 'fl32', 'fl64', 'ulaw', 'alaw', 'lpcm', '.mp3', 'ac-3', 'ec-3']);
+// Android Motion Photo 1.0 规范允许 AV1，但本实现尚未用真实 AV1 样本通过 Media3 / Android 读取验证，
+// 因此暂不把 av01 放入可转换白名单；等独立验证通过后再启用，避免解析层与转换层判断不一致。
+export const ANDROID_VIDEO_CODECS = new Set(['avc1', 'avc3', 'hvc1', 'hev1']);
+export const ANDROID_AUDIO_CODECS = new Set(['mp4a']);
+
+export function targetSupport(info, target = 'apple') {
+  const video = info && info.video;
+  const audio = info && info.audio;
+  if (!video) return { ok: false, reason: '没有找到视频轨道' };
+  if (target === 'android') {
+    if (!ANDROID_VIDEO_CODECS.has(video.codec)) {
+      return { ok: false, reason: `Android Motion Photo 1.0 当前只支持 H.264 / HEVC 视频轨（AV1 尚未通过独立验证，暂不启用），当前视频编码是 ${video.codec || '未知'}` };
+    }
+    if (audio && !ANDROID_AUDIO_CODECS.has(audio.codec)) {
+      return { ok: false, reason: `Android 动态照片规范只写了 AAC 音频，当前音轨是 ${audio.codec || '未知'}` };
+    }
+    return { ok: true, reason: '' };
+  }
+  if (!APPLE_VIDEO_CODECS.has(video.codec)) {
+    return { ok: false, reason: `视频编码 ${video.codec || '未知'} 装不进 QuickTime（只支持 H.264 / HEVC）` };
+  }
+  if (audio && !APPLE_AUDIO_CODECS.has(audio.codec)) {
+    return { ok: false, reason: `音频编码 ${audio.codec || '未知'} 装不进 QuickTime（只支持 AAC 等）` };
+  }
+  return { ok: true, reason: '' };
+}
 
 function readTrak(bytes, trak) {
   const view = viewOf(bytes);
@@ -183,7 +210,7 @@ function readTrak(bytes, trak) {
 
   const minfKids = children(bytes, minf);
   const stbl = minfKids.find((b) => b.type === 'stbl');
-  const result = { trackId, handler, width, height, matrix: m, timescale, duration, codec: null, keyframes: [], sampleCount: 0, syncAll: true };
+  const result = { trackId, handler, width, height, matrix: m, timescale, duration, codec: null, keyframes: [], sampleCount: 0, syncAll: true, fps: null, variableFrameRate: null };
   if (!stbl) return result;
   const st = children(bytes, stbl);
   const stsd = st.find((b) => b.type === 'stsd');
@@ -200,10 +227,21 @@ function readTrak(bytes, trak) {
   if (stts) {
     const count = view.getUint32(stts.payloadStart + 4);
     let t = 0, idx = 0;
+    let uniform = true;
+    let firstDelta = null;
     for (let i = 0; i < count && i < 100000; i++) {
       const c = view.getUint32(stts.payloadStart + 8 + i * 8);
       const d = view.getUint32(stts.payloadStart + 12 + i * 8);
+      if (c > 0) {
+        if (firstDelta == null) firstDelta = d;
+        else if (d !== firstDelta) uniform = false;
+      }
       for (let j = 0; j < c && idx < result.sampleCount; j++, idx++) { pts.push(t); t += d; }
+    }
+    if (timescale && result.sampleCount > 0) {
+      const durSec = duration > 0 ? duration / timescale : (pts.length ? (pts[pts.length - 1] + (firstDelta || 0)) / timescale : 0);
+      if (durSec > 0) result.fps = Math.round((result.sampleCount / durSec) * 1000) / 1000;
+      if (firstDelta != null) result.variableFrameRate = !uniform;
     }
   }
   if (stss && timescale) {
@@ -325,12 +363,8 @@ export function analyzeSource(bytes) {
     if (!Number.isNaN(t.getTime())) creationDate = t.toISOString();
   }
 
-  const videoOk = !!video && VIDEO_OK.has(video.codec);
-  const audioOk = !audio || AUDIO_OK.has(audio.codec);
-  let reason = '';
-  if (!video) reason = '没有找到视频轨道';
-  else if (!videoOk) reason = `视频编码 ${video.codec || '未知'} 装不进 QuickTime（只支持 H.264 / HEVC）`;
-  else if (!audioOk) reason = `音频编码 ${audio.codec || '未知'} 装不进 QuickTime（只支持 AAC 等）`;
+  const appleSupport = targetSupport({ video, audio }, 'apple');
+  const androidSupport = targetSupport({ video, audio }, 'android');
 
   return {
     ok: true,
@@ -342,8 +376,10 @@ export function analyzeSource(bytes) {
     audio,
     traks,
     rotation: video ? readMatrixRotation(video.matrix) : 0,
-    compatible: videoOk && audioOk,
-    reason,
+    targets: { apple: appleSupport, android: androidSupport },
+    // compatible / reason 保留为 Apple 兼容字段，供旧调用方过渡；新代码按 targets 或 targetSupport() 判断。
+    compatible: appleSupport.ok,
+    reason: appleSupport.reason,
     metadata: { creationDate, creationRaw: created || null, location, make, model, software, tags },
   };
 }

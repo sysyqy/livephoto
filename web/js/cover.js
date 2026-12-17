@@ -24,23 +24,93 @@ function waitEvent(target, okEvents, errEvents, timeoutMs) {
   });
 }
 
-// 等一帧真正被呈现出来，再让 canvas 去画。iOS Safari 在 seeked 刚触发那一下画出来的经常是空画布
-function nextFrame(video, timeoutMs = 160) {
-  return new Promise((resolve) => {
+const FRAME_TIMEOUT_MS = 2400;
+const SEEK_TIMEOUT_MS = 4500;
+const SEEK_ATTEMPTS = 2;
+const FRAME_TARGET_TOLERANCE = 0.25;
+
+function doubleRaf() {
+  return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+}
+
+// 等 requestVideoFrameCallback 报告的新帧真正呈现，并核对 metadata.mediaTime 是否为目标时间。
+// 超时不再被当成成功：抛错交给上层重试或切换 FFmpeg 抽帧，避免把旧帧 / 空帧当封面。
+function waitRvfcFrame(video, target, timeoutMs = FRAME_TIMEOUT_MS) {
+  return new Promise((resolve, reject) => {
+    const started = performance.now();
     let done = false;
-    const finish = () => { if (!done) { done = true; resolve(); } };
-    if (typeof video.requestVideoFrameCallback === 'function') {
-      try { video.requestVideoFrameCallback(finish); } catch { requestAnimationFrame(() => requestAnimationFrame(finish)); }
-    } else {
-      requestAnimationFrame(() => requestAnimationFrame(finish));
-    }
-    setTimeout(finish, timeoutMs);
+    let handle = null;
+    let timer = 0;
+    const cleanup = () => {
+      clearTimeout(timer);
+      if (handle != null && typeof video.cancelVideoFrameCallback === 'function') {
+        try { video.cancelVideoFrameCallback(handle); } catch { /* ignore */ }
+      }
+    };
+    const finish = (meta) => {
+      if (done) return;
+      done = true;
+      cleanup();
+      resolve({ ...meta, waitedMs: Math.round(performance.now() - started), frameCallback: true });
+    };
+    const fail = (code) => {
+      if (done) return;
+      done = true;
+      cleanup();
+      reject(new Error(code));
+    };
+    const onFrame = (_now, meta) => {
+      if (done) return;
+      const mediaTime = meta && typeof meta.mediaTime === 'number' ? meta.mediaTime : null;
+      if (mediaTime != null && Math.abs(mediaTime - target) <= FRAME_TARGET_TOLERANCE) {
+        finish({
+          target,
+          mediaTime,
+          presentedFrames: meta.presentedFrames ?? null,
+          processingDuration: meta.processingDuration ?? null,
+        });
+        return;
+      }
+      // 确实有帧回调，但呈现的还是旧帧：继续等下一帧，直到匹配目标时间或超时。
+      try { handle = video.requestVideoFrameCallback(onFrame); } catch { fail('video-frame-timeout'); }
+    };
+    try { handle = video.requestVideoFrameCallback(onFrame); } catch { fail('video-frame-timeout'); return; }
+    timer = setTimeout(() => fail('video-frame-mismatch'), timeoutMs);
+  });
+}
+
+// 不支持 rVFC 的浏览器：seeked + HAVE_CURRENT_DATA + 双 RAF 确认，带超时上限。
+function waitFallbackFrame(video, target, timeoutMs = FRAME_TIMEOUT_MS) {
+  return new Promise((resolve, reject) => {
+    const started = performance.now();
+    let done = false;
+    const timer = setTimeout(() => {
+      if (done) return;
+      done = true;
+      reject(new Error('video-frame-timeout'));
+    }, timeoutMs);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      if (video.readyState < 2) { reject(new Error('video-not-ready')); return; }
+      resolve({
+        target,
+        mediaTime: video.currentTime,
+        presentedFrames: null,
+        processingDuration: null,
+        waitedMs: Math.round(performance.now() - started),
+        frameCallback: false,
+      });
+    }));
   });
 }
 
 export class VideoProbe {
-  constructor(file) {
+  constructor(file, onDiag) {
     this.url = URL.createObjectURL(file);
+    this.onDiag = typeof onDiag === 'function' ? onDiag : null;
+    this.records = [];
     const v = document.createElement('video');
     v.src = this.url;
     v.muted = true;
@@ -60,6 +130,14 @@ export class VideoProbe {
     this.height = 0;
     this.warmed = false;
     this.hasFrame = false;
+    this.lastFrame = null;
+  }
+
+  record(entry) {
+    const item = { ...entry, at: Math.round(performance.now()) };
+    this.records.push(item);
+    if (this.records.length > 160) this.records.shift();
+    try { this.onDiag?.(item); } catch { /* ignore */ }
   }
 
   async ready() {
@@ -94,24 +172,56 @@ export class VideoProbe {
         try { v.currentTime = 0; } catch { /* ignore */ }
         await q;
       }
-      await nextFrame(v);
+      if (typeof v.requestVideoFrameCallback === 'function') {
+        await new Promise((resolve) => {
+          let done = false;
+          const timer = setTimeout(() => { if (!done) { done = true; resolve(); } }, 700);
+          try {
+            v.requestVideoFrameCallback(() => { if (!done) { done = true; clearTimeout(timer); resolve(); } });
+          } catch { clearTimeout(timer); resolve(); }
+        });
+      } else {
+        await doubleRaf();
+      }
     } catch { /* 预热失败不致命，后面每帧还会重试 */ }
   }
 
   async seek(t) {
     const v = this.video;
     const target = Math.max(0, Math.min(t, Math.max(0, this.duration - 0.02)));
-    if (this.hasFrame && Math.abs(v.currentTime - target) < 0.005 && v.readyState >= 2 && !v.seeking) return;
+    if (this.hasFrame && Math.abs(v.currentTime - target) < 0.005 && v.readyState >= 2 && !v.seeking) {
+      return { ...(this.lastFrame || {}), target, cached: true };
+    }
     if (v.seeking) {
       // 上一次 seek 还没落地就直接改时间点，Safari 容易再也不发 seeked
       await waitEvent(v, ['seeked'], ['error'], 2000).catch(() => {});
     }
-    const p = waitEvent(v, ['seeked'], ['error'], 4000);
-    try { v.currentTime = target; } catch { /* ignore */ }
-    await p;
-    if (v.readyState < 2) await waitEvent(v, ['loadeddata'], ['error'], 2500);
-    await nextFrame(v);
-    this.hasFrame = true;
+    let lastErr = null;
+    for (let attempt = 1; attempt <= SEEK_ATTEMPTS; attempt++) {
+      const started = performance.now();
+      const useRvfc = typeof v.requestVideoFrameCallback === 'function';
+      // 必须在改 currentTime 前注册 rVFC：有些浏览器在 seeked 后目标帧已提交，晚注册会错过它。
+      const framePromise = useRvfc ? waitRvfcFrame(v, target) : null;
+      if (framePromise) framePromise.catch(() => {});
+      const seekedPromise = waitEvent(v, ['seeked'], ['error'], SEEK_TIMEOUT_MS);
+      try { v.currentTime = target; } catch (e) { lastErr = e; }
+      try {
+        await seekedPromise;
+        if (v.readyState < 2) await waitEvent(v, ['loadeddata'], ['error'], 2500);
+        const meta = useRvfc ? await framePromise : await waitFallbackFrame(v, target);
+        if (v.readyState < 2) throw new Error('video-not-ready');
+        this.hasFrame = true;
+        this.lastFrame = { ...meta, attempt, seekMs: Math.round(performance.now() - started) };
+        this.record({ type: 'seek', ...this.lastFrame });
+        return this.lastFrame;
+      } catch (e) {
+        lastErr = e;
+        this.record({ type: 'seek-fail', target, attempt, error: e && e.message ? e.message : String(e), ms: Math.round(performance.now() - started) });
+        if (e && e.message === 'video-element-error') throw e;
+        if (attempt < SEEK_ATTEMPTS) await new Promise((r) => setTimeout(r, 60));
+      }
+    }
+    throw new Error(`video-frame-mismatch:${lastErr && lastErr.message ? lastErr.message : lastErr}`);
   }
 
   // 抽到的画面是空的时候用：真播一下把解码器叫醒，再回到同一时间点重抓
@@ -186,18 +296,20 @@ export function scoreCanvas(canvas) {
   return scorePixels(data, canvas.width, canvas.height);
 }
 
-// seek 到 t、抓一帧、打分；抓出来是空画布就 recover 一次再抓
+// seek 到 t、抓一帧、打分；抓出来是空画布就 recover 一次再抓，仍为空则报错交给上层回退。
 async function grabScored(probe, t, maxW) {
-  await probe.seek(t);
+  const meta = await probe.seek(t);
   let c = probe.grabCanvas(maxW);
   let s = scoreCanvas(c);
   if (s.mean <= 0.5) {
     c.width = 1; c.height = 1;
+    probe.record({ type: 'blank-retry', target: t, engine: 'native' });
     await probe.recover(t);
     c = probe.grabCanvas(maxW);
     s = scoreCanvas(c);
+    if (s.mean <= 0.5) { c.width = 1; c.height = 1; throw new Error('video-element-black'); }
   }
-  return { c, s };
+  return { c, s, meta };
 }
 
 // 用 <video> 在 [start, start+length] 里取 count 帧：评分 + 缩略图
@@ -210,15 +322,20 @@ async function probeWindowInner(probe, { start, length, count = 10, thumbW = 160
   const from = start + margin;
   const to = start + length - margin;
   const frames = [];
+  const frameMs = [];
+  const started = performance.now();
   let anyPixel = false;
   let blankRun = 0;
+  probe.record({ type: 'window-start', engine: 'native', start, length, count, thumbW });
   for (let i = 0; i < count; i++) {
     if (isCancelled?.()) throw new Error('cancelled');
     const t = count === 1 ? start + length / 2 : from + ((to - from) * i) / (count - 1);
+    const f0 = performance.now();
     const { c, s } = await grabScored(probe, t, thumbW);
+    frameMs.push(Math.round(performance.now() - f0));
     if (s.mean > 0.5) { anyPixel = true; blankRun = 0; } else blankRun++;
     // 连续几帧都是空的就别一帧帧耗下去了，直接交给上层换 ffmpeg
-    if (!anyPixel && blankRun >= 3) { c.width = 1; c.height = 1; throw new Error('video-element-black'); }
+    if (!anyPixel && blankRun >= 3) { c.width = 1; c.height = 1; probe.record({ type: 'window-fail', engine: 'native', error: 'video-element-black' }); throw new Error('video-element-black'); }
     const frame = { t, thumb: c.toDataURL('image/jpeg', 0.62), ...s };
     frames.push(frame);
     c.width = 1; c.height = 1;
@@ -230,7 +347,9 @@ async function probeWindowInner(probe, { start, length, count = 10, thumbW = 160
   if (!anyPixel) throw new Error('video-element-black');
   let best = 0;
   for (let i = 1; i < frames.length; i++) if (frames[i].score > frames[best].score) best = i;
-  return { frames, best };
+  const elapsedMs = Math.round(performance.now() - started);
+  probe.record({ type: 'window-done', engine: 'native', start, length, count, elapsedMs, frameMs });
+  return { frames, best, elapsedMs, frameMs, engine: 'native' };
 }
 
 // 用 <video> 在精确的 t 抽出全分辨率封面
@@ -238,15 +357,41 @@ export function probeCoverJpeg(probe, t, maxSide = 4096) {
   return withProbeLock(() => probeCoverInner(probe, t, maxSide));
 }
 
+// 全分辨率封面只取一帧并编码；不在 4K 大图上做多轮 getImageData 清晰度评分，只用 16px 小样本判空。
+function tinyMean(canvas) {
+  const s = document.createElement('canvas');
+  const w = 16;
+  const h = Math.max(2, Math.round((16 * canvas.height) / Math.max(1, canvas.width)));
+  s.width = w; s.height = h;
+  const ctx = s.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(canvas, 0, 0, w, h);
+  const d = ctx.getImageData(0, 0, w, h).data;
+  let sum = 0;
+  for (let i = 0; i < d.length; i += 4) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  const mean = sum / Math.max(1, w * h);
+  s.width = 1; s.height = 1;
+  return mean;
+}
+
 async function probeCoverInner(probe, t, maxSide = 4096) {
   const side = Math.min(maxSide, Math.max(probe.width, probe.height));
-  const { c } = await grabScored(probe, t, side);
+  const started = performance.now();
+  await probe.seek(t);
+  let c = probe.grabCanvas(side);
+  if (tinyMean(c) <= 0.5) {
+    c.width = 1; c.height = 1;
+    probe.record({ type: 'blank-retry', target: t, engine: 'native', cover: true });
+    await probe.recover(t);
+    c = probe.grabCanvas(side);
+    if (tinyMean(c) <= 0.5) { c.width = 1; c.height = 1; throw new Error('video-element-black'); }
+  }
   const blob = await new Promise((resolve, reject) => {
     c.toBlob((b) => (b ? resolve(b) : reject(new Error('封面编码失败'))), 'image/jpeg', 0.96);
   });
   const bytes = new Uint8Array(await blob.arrayBuffer());
   const result = { bytes, width: c.width, height: c.height };
   c.width = 1; c.height = 1;
+  probe.record({ type: 'cover-jpeg', target: t, width: result.width, height: result.height, elapsedMs: Math.round(performance.now() - started) });
   return result;
 }
 
@@ -256,9 +401,11 @@ async function probeCoverInner(probe, t, maxSide = 4096) {
 export async function ffmpegThumbs(ff, exec, readBinary, input, { start, length, count, thumbW, onFrame, isCancelled }, onStep) {
   const { safeDelete } = await import('./ffmpeg.js');
   if (isCancelled?.()) throw new Error('cancelled');
+  const startedAll = performance.now();
   const span = Math.max(0.1, length);
   const n = Math.max(1, Math.round(count));
   const fps = n / span;
+  const frameMs = [];
   const files = [];
   for (let i = 0; i < n + 2; i++) files.push(`th${String(i + 1).padStart(2, '0')}.jpg`);
   for (const f of files) await safeDelete(ff, f);
@@ -272,6 +419,7 @@ export async function ffmpegThumbs(ff, exec, readBinary, input, { start, length,
   try {
     for (let i = 0; i < files.length; i++) {
       if (isCancelled?.()) throw new Error('cancelled');
+      const f0 = performance.now();
       let bytes;
       try { bytes = await readBinary(ff, files[i]); } catch { break; }
       await safeDelete(ff, files[i]);
@@ -287,6 +435,7 @@ export async function ffmpegThumbs(ff, exec, readBinary, input, { start, length,
       const t = start + (i + 0.5) / fps;
       const frame = { t, thumb: URL.createObjectURL(blob), blob, ...s };
       frames.push(frame);
+      frameMs.push(Math.round(performance.now() - f0));
       onStep?.(i + 1, files.length);
       try { onFrame?.({ index: i, count: n, total: n, frame }); } catch { /* ignore */ }
       if (i + 1 >= n) break; // 只要 n 帧，尾部多出的不要
@@ -300,7 +449,7 @@ export async function ffmpegThumbs(ff, exec, readBinary, input, { start, length,
   if (!frames.length) throw new Error('本地引擎没抽出画面');
   let best = 0;
   for (let i = 1; i < frames.length; i++) if (frames[i].score > frames[best].score) best = i;
-  return { frames, best };
+  return { frames, best, elapsedMs: Math.round(performance.now() - startedAll), frameMs, engine: 'ffmpeg' };
 }
 
 export async function ffmpegCoverJpeg(ff, exec, readBinary, input, t) {
