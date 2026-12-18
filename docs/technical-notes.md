@@ -415,3 +415,29 @@
 - 耗时：3.00 秒 1280×720 样本选完视频 → 开始转换 0.85 秒、转换 → 出结果 0.66 秒、合计 1.51 秒；10.0 秒 640×360 样本合计 2.16 秒（电脑）/ 2.37 秒（手机 390×844）；点「调整片段」后抽时间轴 0.80 秒（电脑 12 帧，首帧 0.08 秒）/ 0.48 秒（手机 8 帧，首帧 0.16 秒）。
 
 **限制**：全部在 Windows Edge 无头模式与 UA 模拟下完成；iPhone 真机「存储 2 个项目」是否配成实况照片、Android 相册识别、PWA 真机安装仍未验证。`font-display: block` 只保证 3 秒内不显示回退字体，极慢网络下超过 3 秒仍会先显示系统字体再换成网页字体。
+
+## 20. 反馈入口、错误码与分享卡片（2026-12-17 UTC+8）
+
+**问题**：
+- 错误页和转换失败页缺少一键反馈问题和快速定位故障的机制。
+- iOS 分享面板只传纯链接时，系统常显示浏览器默认图标，缺少带卖点的预览卡片。
+
+**改动**：
+- `web/index.html`、`web/js/app.js`：新增 11 个稳定错误码（`E101`–`E109`、`E201`、`E202`）与「复制诊断信息」（`buildDiagnostics()` / `copyDiagnostics()` / `batchErrorCode()`），包含错误码、阶段、应用版本、目标格式、文件类型与大小、视频参数、UA、在线与 SW 状态、引擎缓存与最近 6 条错误，不包含文件名、路径或文件内容；报错页和转换失败页提供「反馈这个问题」并预填 `[Bug] E107 ...` 标题。
+- `web/assets/share-card.png`、`web/js/share.js`、`web/sw.js`：新增 1200×900 分享卡片并纳入 Service Worker 预缓存，分享时优先通过 `navigator.share` 附带 `livephoto-share-card.png` 与卖点文案，不支持时退回纯文本分享或复制。
+- `web/paper.html`、`web/poster.html`、`web/sitemap.xml`：补齐三页页脚「联系作者」与首页「分享这个工具」，更新 `sitemap.xml` 与 `article:modified_time`。
+
+**限制**：iPhone 分享面板实际缩略图样式与真机保存配对仍待真机验证。
+
+## 21. v0.3.0 收尾微调、宣传素材与文档补齐（2026-12-18 UTC+8）
+
+**问题**：
+- 诊断信息里 `APP_VERSION` 仍停留在旧版本字符串；首页 Apple 格式按钮副标只写 `.pvt.zip`，容易让用户误以为 iPhone 只能下载压缩包。
+- 宣传口径需按用户确认统一为「真无损」，同时在技术与隐私说明中保留「音视频码流不重新编码、容器与封面重新生成」的真实边界；`docs/assets/livephoto-flow.gif` 仍停留在旧版封面挑选流程。
+
+**改动**：
+- `web/index.html`、`web/js/share.js`、`web/js/poster.js`：宣传语与海报统一改为「真无损」；Apple 按钮副标改为 `iPhone / iPad · 直存 / .pvt.zip`；介绍海报与步骤海报同步体现 iPhone 相册直存与 `.pvt.zip` 备用路径。
+- `web/js/app.js`、`web/sw.js`、`web/paper.html`、`web/sitemap.xml`：`APP_VERSION` 更新为 `v0.3.0`；Service Worker 外壳缓存升至 `livephoto-shell-v0.3.0-20261218` 并同步 `paper.html` 与 `sitemap.xml`。
+- `web/assets/share-card.png`、`web/assets/og-cover.png`、`docs/assets/repo-social-preview.png`、`docs/assets/livephoto-flow.gif`：沿用蓝白视觉与月牙曲线重绘三张预览图，并按新版流程重录 GIF。
+
+**验证结果**：Playwright Edge headless 1440 / 390 / 320 无横向溢出、字形检查无缺字回退、桌面 / iPhone UA / Android UA 转换与分享载荷、错误码 `E107` 诊断版本号 `v0.3.0`、海报页与 Service Worker 缓存全部通过；线上推送与 Actions 部署后复核通过。仍无 iPhone / Android 真机实测。

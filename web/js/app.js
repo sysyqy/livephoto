@@ -8,7 +8,7 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 const FEEDBACK_URL = 'https://github.com/sysyqy/livephoto/issues/new?template=bug_report.yml';
-const APP_VERSION = 'v20';
+const APP_VERSION = 'v0.3.0';
 const ERR = {
   EMPTY: 'E101', TOO_LARGE: 'E102', RUNTIME: 'E103', READ: 'E104', PARSE: 'E105',
   WEBM: 'E106', NOT_MP4: 'E107', NO_DURATION: 'E108', UNSUPPORTED: 'E109',

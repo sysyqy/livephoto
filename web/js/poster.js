@@ -154,7 +154,7 @@ function drawIntro(canvas, logo) {
   const items = [
     { no: '01', title: '选平台与视频', lines: ['先选 iPhone 或 Android，', '再选 MP4 / MOV；可以一次选多个。'] },
     { no: '02', title: '自动转换', lines: ['自动留 3 秒并转换；', '音视频码流不重新编码。'] },
-    { no: '03', title: '保存到手机', lines: ['按结果页步骤保存。', 'iPhone 用 .pvt.zip，Android 用 MP.jpg（实验）。'] },
+    { no: '03', title: '保存到手机', lines: ['iPhone 支持相册直存或 .pvt.zip，', 'Android 保存 MP.jpg（实验）。'] },
   ];
   items.forEach((item, i) => {
     const x = M + i * colW;
@@ -172,7 +172,7 @@ function drawIntro(canvas, logo) {
   });
 
   rule(ctx, M, 858, W - M);
-  text(ctx, '免费使用 · 免登录 · 无广告 · 本地处理', M, 938, { size: 31, weight: 700, color: C.accentInk });
+  text(ctx, '免费使用 · 免登录 · 无广告 · 真无损 · 本地处理', M, 938, { size: 31, weight: 700, color: C.accentInk });
   text(ctx, '视频文件只在浏览器本地处理，不上传转换服务器。', M, 992, { size: 25, weight: 500, color: C.ink2 });
 
   rule(ctx, M, 1052, W - M);
@@ -197,7 +197,7 @@ function drawSteps(canvas, logo) {
   const steps = [
     { no: '01', title: '选择平台与视频', body: '先选 iPhone 或 Android，再点「选择视频」；MP4 / MOV 可以一次选多个，也可以直接拖进去。' },
     { no: '02', title: '自动转换', body: '页面自动留 3 秒并转换；音视频码流不重新编码。想改片段，点「调整片段」。' },
-    { no: '03', title: '按设备提示保存', body: 'iPhone：系统分享或下载 .pvt.zip，再按页面步骤导入「照片」。Android：保存 MP.jpg（实验支持）。' },
+    { no: '03', title: '按设备提示保存', body: 'iPhone：点「保存到相册」选「存储 2 个项目」，也支持 .pvt.zip 备用。Android：保存 MP.jpg（实验支持）。' },
   ];
   let y = 552;
   steps.forEach((item) => {
@@ -254,7 +254,7 @@ function drawPrivacy(canvas, logo) {
   const noteY = y + 38;
   ctx.fillStyle = C.accent2;
   ctx.fillRect(M, noteY, 4, 134);
-  text(ctx, '“无损”的边界', M + 24, noteY + 30, { size: 24, weight: 700, color: C.ink });
+  text(ctx, '“真无损”的边界', M + 24, noteY + 30, { size: 24, weight: 700, color: C.ink });
   text(ctx, '只指音视频压缩码流不重新编码；容器、元数据轨和封面 JPEG 会重新生成，', M + 24, noteY + 68, { size: 22, weight: 500, color: C.ink2 });
   text(ctx, '不承诺整文件无损。iPhone 端不能直接写入「照片」App，需经 .pvt.zip 中转。', M + 24, noteY + 102, { size: 22, weight: 500, color: C.ink2 });
 

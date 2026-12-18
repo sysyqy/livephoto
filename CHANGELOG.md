@@ -1,5 +1,13 @@
 # 更新记录
 
+## v0.3.0（2026-12-18）
+
+- **分享卡片与文案**：新增 `web/assets/share-card.png`（1200×900），系统分享时随卡片一并发送（`livephoto-share-card.png`），分享文案更新为「免登录 · 无广告 · 真无损 · 免费使用」。
+- **口径与按钮微调**：首页首屏宣传语、分享文案、海报页与 Open Graph / Social preview 图统一采用「真无损」（技术说明保留音视频码流不重新编码、容器与封面 JPEG 重新生成的边界）；首页 Apple 平台按钮副标调整为 `iPhone / iPad · 直存 / .pvt.zip`，体现 iPhone 相册直存主路径与 `.pvt.zip` 备用路径。
+- **版本号与缓存同步**：诊断信息应用版本更新为 `v0.3.0`；Service Worker 外壳缓存升至 `livephoto-shell-v0.3.0-20261218`（39 项，含 `assets/share-card.png`，不预缓存 wasm），同步更新 `web/paper.html` 与 `web/sitemap.xml`。
+- **素材与文档补齐**：按无封面打分的新流程重录 `docs/assets/livephoto-flow.gif`；补齐 `docs/technical-notes.md` 第 20–21 节、`docs/agent-notes.md`、`README.md` 与 `web/llms.txt`。
+- **验证**：Playwright Edge headless 多视口（1440 / 390 / 320）无横向溢出、字形零缺字、桌面 / iPhone UA / Android UA 转换与分享卡片载荷、错误码 `E107` 诊断版本号 `v0.3.0`、海报页 4 张 Canvas 与 Service Worker 缓存键全部通过；仍无 iPhone / Android 真机实测。
+
 ## 2026-12-17（反馈入口、页脚分享与联系作者、收录、错误码与诊断信息）
 
 - 错误页新增「反馈这个问题」：点开就是 GitHub Bug Report 模板，标题预填错误码与错误标题，不带文件名、路径或日志。

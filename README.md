@@ -10,20 +10,20 @@
 
 ![实际页面流程：选择视频，自动转换，保存结果](docs/assets/livephoto-flow.gif)
 
-*实际网页录制（桌面 Edge 无头模式，1280×800 视口）：选择视频 → 自动转换 → 保存 `.pvt.zip`。这段录屏是旧版流程：当时页面会先挑封面再转换，现在选完视频直接转换，封面固定取片段中间一帧。*
+*实际网页录制（桌面 Edge 无头模式，1280×800 视口）：选择视频 → 自动留 3 秒并转换（封面固定取片段中间一帧）→ 保存结果。*
 
 > English: A free, no-login, ad-free browser converter that turns MP4/MOV clips into Apple Live Photos (`.pvt.zip`: paired JPG + MOV + metadata.plist) or Android Motion Photo 1.0 files (`MP.jpg`: JPEG with XMP container directory plus a trailing MP4). Video files are processed locally in the browser and are not uploaded to a conversion server. Video and audio streams are copied without re-encoding and checked against the source with SHA-256. No analytics, no watermark.
 
 ## 能做什么
 
 - **Apple 与 Android 分开处理。** Apple 实况照片保留配对 UUID、`still-image-time` 轨道和 `.pvt` 目录；Android 按 Motion Photo 1.0 在 JPEG 里写 XMP 目录，并把 MP4 接在 EOI 之后。后缀、保存按钮和教程不混用，不会把 `.pvt.zip` 改名成 `.jpg` 冒充动态照片。
-- **码流不重新编码。** 视频轨和音频轨用 `-c copy` 搬进新容器，再用 SHA-256 与源片段逐字节比对；封面统一是新生成的 SDR JPEG。Apple 最多 8 项自检，Android 7 项自检。
+- **真无损（音视频码流不重新编码）。** 视频轨和音频轨用 `-c copy` 搬进新容器，再用 SHA-256 与源片段逐字节比对；封面统一是新生成的 SDR JPEG，封装容器与元数据会重新生成。Apple 最多 8 项自检，Android 7 项自检。
 - **不伪造元数据。** 拍摄时间、GPS、厂商和机型跟着源视频走；源文件没写厂商和机型时，封面 EXIF 保持为空，不再填 Apple / iPhone。
 - **默认留 3 秒，封面取片段中间一帧。** 选完视频直接进入转换，封面回到源视频抽一张全分辨率 JPEG；可调 0.5–4.9 秒，起点对齐关键帧。想改片段，点结果页的「调整片段」，在时间轴上点选起点、拖滑块改长度。关键照片可以在手机相册里随时换。
 - **按设备给保存路径。** iPhone 主按钮是「保存到相册」：把同名封面 JPG 和 MOV 两项一起交给系统分享面板，面板里选「存储 2 个项目」；浏览器不支持两项分享时主按钮回到「保存实况照片包（.pvt.zip）」，把 ZIP 交给系统存进「文件」，再按 3 步导入「照片」。Android 用「保存动态照片」下载 `.jpg` 单文件。电脑自动下载一次，也能手动点。两项分享是否被相册配成一张实况照片没有真机验证。
 - **批量转换。** 一次选多个视频，每个按当前格式和 3 秒自动处理，转好一个下载一个，单个失败不影响其他项。
 - **可安装、可离线。** 提供 manifest、Service Worker 离线外壳、安装提示和版本更新条；首次转换下载约 31 MB 的 FFmpeg.wasm 引擎，之后从 Cache Storage 的 `livephoto-engine-v2` 读取，可在页脚「隐私说明」里清除。
-- **反馈与分享都是可选入口。** 转换成功后保存按钮附近有「分享这个工具」，优先调用系统分享，不支持时复制一句客观介绍加网站链接；页脚「反馈问题」打开 GitHub Bug Report 模板。不会强制登录、分享或赞赏。
+- **反馈与分享都是可选入口。** 结果页保存按钮附近和首页页脚都有「分享这个工具」，优先调用系统分享并附带分享卡片（`assets/share-card.png`），不支持时复制一句介绍加网站链接；页脚「反馈问题」打开 GitHub Bug Report 模板。不会强制登录、分享或赞赏。
 - **没有账号和后端。** 没有统计脚本、广告、第三方字体或脚本 CDN；不公开邮箱，不提供 mailto 入口；工具本身不收集也不发送使用数据。
 - **作者与素材页。** 首页在平台选择与上传框之间放唯一的作者赞赏区：真实头像 `assets/author-avatar.jpg`、`sysyqy`、个人主页 `https://sysyqy.github.io/` 和真实微信赞赏码 `assets/sponsor-wechat.png`；原理页与海报页页脚只保留精简导航，不再重复二维码。海报页提供作者信息面板，以及三张宣传海报和一张读取 GitHub 公开数据的里程碑海报；快照由部署流程自动刷新，不编造统计数字。
 
@@ -70,7 +70,7 @@
 - **Android 相册兼容性未知。** Motion Photo 1.0 文件结构、XMP、字节长度与尾部视频已经用 ExifTool 和 ffprobe 读回验证，但 Google Photos / Pixel、Samsung Gallery、小米、OPPO、vivo 等相册均未真机实测；HDR / 10-bit 源在相册里的动态还原也未知。
 - **PWA 真机安装未验证。** Service Worker、缓存命中、离线加载与更新流程在本地桌面 Edge 测试；iOS Safari「添加到主屏幕」和 Android Chrome 的真实安装表现需真机确认。
 - **编码范围。** 源文件只接受 H.264 / HEVC 的 MP4、MOV；Android 路径要求 AAC 音轨；WebM、VP9、AV1、ProRes 会被直接拒绝，不会偷偷转码。
-- **无损指码流。** 容器、索引、元数据轨、`metadata.plist` 和封面 JPEG 会重新生成；HDR / 10-bit 源的视频码流与色彩信息保留，但封面是 SDR JPEG，不带增益图。
+- **真无损的技术边界。** 「真无损」指音频和视频压缩码流不重新编码；容器、索引、元数据轨、`metadata.plist` 和封面 JPEG 会重新生成。HDR / 10-bit 源的视频码流与色彩信息保留，但封面是 SDR JPEG，不带增益图。
 - **其他。** 单文件上限 2 GB；不伪造运动传感器数据、vitality 评分或 live-photo-info，不保证锁屏动态壁纸；关键帧对齐会让实际起点 / 时长与滑块略有出入。
 
 ## 隐私说明
@@ -124,6 +124,7 @@ web/
     logo.svg / favicon.svg 原创站点图标
     icon-192.png / icon-512.png / icon-maskable-512.png / apple-touch-icon.png
     og-cover.png           1200×630 分享图
+    share-card.png         1200×900 分享卡片（随系统分享发送）
     sponsor-wechat.png     微信赞赏码（真实图片）
     author-avatar.jpg      作者公开头像（GitHub 头像 240×240）
     fonts/                 四款自托管字体的 woff2 子集与 fonts.css

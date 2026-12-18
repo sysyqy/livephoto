@@ -38,7 +38,7 @@
 
 ## 缓存与发布
 
-- 修改任意被 `web/sw.js` 预缓存的静态资源、字体子集或预缓存列表后，提升 `CACHE_VERSION`（当前 `livephoto-shell-v12-20261217`，预缓存 38 项），并同步 `web/paper.html` 中展示的版本号；修改 ffmpeg 引擎文件才提升 `ENGINE_CACHE`（当前 `livephoto-engine-v2`）。不要预缓存 31 MB 的 `ffmpeg-core.wasm`。
+- 修改任意被 `web/sw.js` 预缓存的静态资源、字体子集或预缓存列表后，提升 `CACHE_VERSION`（当前 `livephoto-shell-v0.3.0-20261218`，预缓存 39 项），并同步 `web/paper.html` 中展示的版本号；修改 ffmpeg 引擎文件才提升 `ENGINE_CACHE`（当前 `livephoto-engine-v2`）。不要预缓存 31 MB 的 `ffmpeg-core.wasm`。
 - 查询 Cache Storage 状态时先用 `caches.has()`，避免创建空缓存。
 - 改页面文案后重跑字体子集脚本，覆盖新增的 HTML / CSS / JS 文件；新字缺字会回退系统字体。
 - 提交前检查 `git status`、`git diff`、`git diff --check` 和隐私扫描；只暂存明确改动的文件，不用 `git add -A`，不强推、不改提交历史。提交信息用中性的 `feat:` / `fix:` / `chore:`，不写 AI 工具名或 `Co-Authored-By`。
@@ -110,7 +110,7 @@
 - 微信等 App 内置浏览器（`MicroMessenger`、`QQ/`、`Weibo`、`BytedanceWebview`、`GSA/` 等）常常没有系统分享面板，用户会看到「保存失败」或被拆成两个文件。命中内置浏览器 UA 且不支持两项分享时，直接给一句「点右上角『⋯』→ 在浏览器打开，再用 Safari 打开本页」，比在结果页堆免责说明有用。
 - 收尖的笔触不能靠 `stroke-width` 做：用闭合月牙路径填充 + `<mask>` 里的粗描边路径做 `stroke-dashoffset` 描线。遮罩描边的圆头在起点只会盖到厚度为 0 的笔尖，所以不需要再用 `opacity: 0` 藏起笔；两端都收尖时遮罩圆头也不会露出。
 - 页面标题改过之后，用户看到的旧窗口标题来自没重新加载的旧标签页或早期安装的桌面应用：先 `git log -S"旧标题" -- web` 确认旧标题存在过，再 `Get-Process | Where-Object MainWindowTitle` 列当前窗口；本机没有该窗口时不要猜它是什么，直接说没找到并给出关闭办法。转换进行中页面会挂 `beforeunload` 守卫（`state.converting || state.batchRunning` 时弹离开确认），这是「标签页关不掉」的常见原因，不是 Bug。
-- 营销措辞要和站内技术口径一致：原理页与海报都写「不承诺整文件无损」，首页就不能写「真无损」；用「码流无损」并在报告里说明为什么不照抄。
+- 宣传口径按用户拍板统一为「真无损」，同时必须在原理页和隐私海报中明确写清边界：仅指音频与视频压缩码流不重新编码，容器、元数据与封面 JPEG 会重新生成。
 
 ## 去掉封面挑选与起点滑块、原理页过场、字体预加载（2026-12-17 晚增量）
 
@@ -122,3 +122,9 @@
 - 用 Playwright 测「点时间轴改起点」时，样本时长必须大于默认片段长度（3 秒），否则 `maxStart = duration - length = 0`，点了也不会动，测试会假失败。10 秒样本点 70% 处会得到「已对齐到关键帧：从 5.00 秒开始」。
 - 时间轴是抽一帧画一帧，`.timeline.has-thumbs` 在第一帧就加上了，要等图片数量稳定后再断言帧数；直接 `waitForSelector('.timeline.has-thumbs')` 会数到 1–2 帧。
 - 改完文案一定重跑字体子集核对：原理页新增的「预热解码器」「合计」「铺满」这类词里的字不一定在 woff2 子集里，缺字会回退到系统字体，视觉上就是「字体不统一」。
+
+## 错误码、诊断信息与 v0.3.0 规范（2026-12-18 增量）
+
+- 对外版本号统一采用语义化格式（如 `v0.3.0`），同步保持 `web/js/app.js` 的 `APP_VERSION`、`web/sw.js` 的 `CACHE_VERSION`（`livephoto-shell-v0.3.0-20261218`）与 `web/paper.html` 说明一致。
+- 诊断信息复制（`buildDiagnostics()`）只记录错误码、阶段、应用版本、目标格式、文件类型/扩展名/大小、视频参数、UA 与缓存状态，严禁包含文件名、路径或文件内容。
+- 系统分享优先携带 `assets/share-card.png`（`livephoto-share-card.png`），不支持带文件时自动降级为纯文本分享或剪贴板复制。

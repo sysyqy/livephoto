@@ -37,7 +37,7 @@ export async function copyText(value) {
 export function initShare(button, toast, opts = {}) {
   if (!button) return;
   const title = opts.title || '视频转实况照片 · LivePhoto';
-  const text = opts.text || '视频转实况照片：免登录、无广告、免费，本地处理不上传服务器，三步搞定，iPhone 和安卓都能用。';
+  const text = opts.text || '视频转实况照片：免登录、无广告、真无损、免费使用，本地处理不上传服务器，三步搞定，iPhone 和安卓都能用。';
   const copiedMsg = opts.copiedMsg || '链接和介绍已复制，可以发给朋友了';
   const logoUrl = opts.logo || 'assets/share-card.png';
   if (!logoStarted) { logoStarted = true; preloadLogo(logoUrl); }
