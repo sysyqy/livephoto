@@ -38,7 +38,7 @@
 
 ## 缓存与发布
 
-- 修改任意被 `web/sw.js` 预缓存的静态资源、字体子集或预缓存列表后，提升 `CACHE_VERSION`（当前 `livephoto-shell-v0.3.0-20261218`，预缓存 39 项），并同步 `web/paper.html` 中展示的版本号；修改 ffmpeg 引擎文件才提升 `ENGINE_CACHE`（当前 `livephoto-engine-v2`）。不要预缓存 31 MB 的 `ffmpeg-core.wasm`。
+- 修改任意被 `web/sw.js` 预缓存的静态资源、字体子集或预缓存列表后，提升 `CACHE_VERSION`（当前 `livephoto-shell-v0.3.0-2-20261218`，预缓存 39 项），并同步 `web/paper.html` 中展示的版本号；修改 ffmpeg 引擎文件才提升 `ENGINE_CACHE`（当前 `livephoto-engine-v2`）。不要预缓存 31 MB 的 `ffmpeg-core.wasm`。
 - 查询 Cache Storage 状态时先用 `caches.has()`，避免创建空缓存。
 - 改页面文案后重跑字体子集脚本，覆盖新增的 HTML / CSS / JS 文件；新字缺字会回退系统字体。
 - 提交前检查 `git status`、`git diff`、`git diff --check` 和隐私扫描；只暂存明确改动的文件，不用 `git add -A`，不强推、不改提交历史。提交信息用中性的 `feat:` / `fix:` / `chore:`，不写 AI 工具名或 `Co-Authored-By`。
@@ -125,6 +125,6 @@
 
 ## 错误码、诊断信息与 v0.3.0 规范（2026-12-18 增量）
 
-- 对外版本号统一采用语义化格式（如 `v0.3.0`），同步保持 `web/js/app.js` 的 `APP_VERSION`、`web/sw.js` 的 `CACHE_VERSION`（`livephoto-shell-v0.3.0-20261218`）与 `web/paper.html` 说明一致。
+- 对外版本号统一采用语义化格式（如 `v0.3.0`），同步保持 `web/js/app.js` 的 `APP_VERSION`、`web/sw.js` 的 `CACHE_VERSION`（`livephoto-shell-v0.3.0-2-20261218`）与 `web/paper.html` 说明一致。
 - 诊断信息复制（`buildDiagnostics()`）只记录错误码、阶段、应用版本、目标格式、文件类型/扩展名/大小、视频参数、UA 与缓存状态，严禁包含文件名、路径或文件内容。
 - 系统分享优先携带 `assets/share-card.png`（`livephoto-share-card.png`），不支持带文件时自动降级为纯文本分享或剪贴板复制。

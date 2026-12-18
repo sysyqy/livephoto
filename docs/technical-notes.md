@@ -437,7 +437,7 @@
 
 **改动**：
 - `web/index.html`、`web/js/share.js`、`web/js/poster.js`：宣传语与海报统一改为「真无损」；Apple 按钮副标改为 `iPhone / iPad · 直存 / .pvt.zip`；介绍海报与步骤海报同步体现 iPhone 相册直存与 `.pvt.zip` 备用路径。
-- `web/js/app.js`、`web/sw.js`、`web/paper.html`、`web/sitemap.xml`：`APP_VERSION` 更新为 `v0.3.0`；Service Worker 外壳缓存升至 `livephoto-shell-v0.3.0-20261218` 并同步 `paper.html` 与 `sitemap.xml`。
+- `web/js/app.js`、`web/sw.js`、`web/paper.html`、`web/sitemap.xml`：`APP_VERSION` 更新为 `v0.3.0`；Service Worker 外壳缓存升至 `livephoto-shell-v0.3.0-2-20261218` 并同步 `paper.html` 与 `sitemap.xml`；原理页同步改为逐块内容过场（`.reveal-item`）与左侧目录平滑滑块（`.toc-indicator`）。
 - `web/assets/share-card.png`、`web/assets/og-cover.png`、`docs/assets/repo-social-preview.png`、`docs/assets/livephoto-flow.gif`：沿用蓝白视觉与月牙曲线重绘三张预览图，并按新版流程重录 GIF。
 
 **验证结果**：Playwright Edge headless 1440 / 390 / 320 无横向溢出、字形检查无缺字回退、桌面 / iPhone UA / Android UA 转换与分享载荷、错误码 `E107` 诊断版本号 `v0.3.0`、海报页与 Service Worker 缓存全部通过；线上推送与 Actions 部署后复核通过。仍无 iPhone / Android 真机实测。

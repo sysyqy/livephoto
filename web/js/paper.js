@@ -7,6 +7,13 @@ const readBar = $('#readBar');
 const tocPercent = $('#tocPercent');
 const tocNav = $('#tocNav');
 const tocLinks = tocNav ? [...tocNav.querySelectorAll('a')] : [];
+let tocIndicator = null;
+if (tocNav && tocLinks.length) {
+  tocIndicator = document.createElement('span');
+  tocIndicator.className = 'toc-indicator';
+  tocIndicator.setAttribute('aria-hidden', 'true');
+  tocNav.prepend(tocIndicator);
+}
 const sections = tocLinks
   .map((a) => document.querySelector(a.getAttribute('href')))
   .filter(Boolean);
@@ -105,20 +112,35 @@ function centerTocLink(id, behavior) {
   tocNav.scrollTo({ left: Math.min(maxLeft, Math.max(0, raw)), behavior: reduceMotion() ? 'auto' : behavior });
 }
 
+function syncTocIndicator(id = activeId) {
+  if (!tocNav || !tocIndicator) return;
+  const horizontal = getComputedStyle(tocNav).flexDirection === 'row';
+  if (horizontal) {
+    tocNav.classList.remove('has-indicator');
+    tocIndicator.style.opacity = '0';
+    return;
+  }
+  tocNav.classList.add('has-indicator');
+  const link = tocLinks.find((a) => a.getAttribute('href') === `#${id}`) || tocLinks[0];
+  if (!link) return;
+  tocIndicator.style.transform = `translateY(${link.offsetTop}px)`;
+  tocIndicator.style.height = `${link.offsetHeight}px`;
+  tocIndicator.style.opacity = '1';
+}
+
 function setActive(id, options = {}) {
-  const changed = id !== activeId;
   activeId = id;
   for (const a of tocLinks) {
     const on = a.getAttribute('href') === `#${id}`;
     if (on) {
-      if (changed) a.classList.add('active');
-      else a.classList.add('active');
+      a.classList.add('active');
       a.setAttribute('aria-current', 'true');
     } else {
       a.classList.remove('active');
       a.removeAttribute('aria-current');
     }
   }
+  syncTocIndicator(id);
   if (options.center) centerTocLink(id, options.behavior || 'smooth');
 }
 
@@ -145,12 +167,14 @@ function scrollToId(id, animate = true) {
       if (lockId !== id) return;
       lockId = '';
       updateReading();
+      syncVisibleReveals();
     });
   } else {
     animateScrollTo(top, () => {
       if (lockId !== id) return;
       lockId = '';
       updateReading();
+      syncVisibleReveals();
     });
   }
   return true;
@@ -167,15 +191,19 @@ function updateReading() {
   if (lockId) return;
   if (!sections.length) return;
 
-  // 当前阅读到的小节：动态参考线取固定导航底部，移动端再加上吸顶目录高度
+  // 当前阅读到的小节：触发线设在视口中上部（不低于固定导航与吸顶目录下方）
   const offset = anchorOffset();
-  const line = offset + 12;
+  const line = Math.max(offset + 24, Math.round(window.innerHeight * 0.28));
   let current = sections[0];
-  for (const s of sections) {
-    if (s.getBoundingClientRect().top <= line) current = s;
+  if (y <= 16) {
+    current = sections[0];
+  } else if (y >= max - 2) {
+    current = sections[sections.length - 1];
+  } else {
+    for (const s of sections) {
+      if (s.getBoundingClientRect().top <= line) current = s;
+    }
   }
-  // 滑到底部时高亮最后一节
-  if (y >= max - 2) current = sections[sections.length - 1];
   const id = current.id;
   const changed = id !== activeId;
   if (!changed) return;
@@ -213,6 +241,7 @@ function applyHashTarget(id) {
     if (lockId !== id) return;
     lockId = '';
     updateReading();
+    syncVisibleReveals();
   });
 }
 
@@ -265,6 +294,14 @@ window.addEventListener('hashchange', handleLocationChange);
 // 用户主动滚轮、触摸或键盘翻页时立即解除目录点击锁定，避免高亮停在旧小节
 window.addEventListener('wheel', () => { if (lockId) { cancelScrollAnim(); clearTimeout(settleTimer); lockId = ''; updateReading(); } }, { passive: true });
 window.addEventListener('touchstart', () => { if (lockId) { cancelScrollAnim(); clearTimeout(settleTimer); lockId = ''; updateReading(); } }, { passive: true });
+window.addEventListener('pointerdown', (e) => {
+  if (lockId && (!tocNav || !tocNav.contains(e.target))) {
+    cancelScrollAnim();
+    clearTimeout(settleTimer);
+    lockId = '';
+    updateReading();
+  }
+}, { passive: true });
 window.addEventListener('keydown', (e) => {
   if (!lockId) return;
   if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(e.key)) {
@@ -278,11 +315,15 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('scroll', onScroll, { passive: true });
 window.addEventListener('resize', () => {
   anchorOffset();
+  syncTocIndicator(activeId);
   onScroll();
 }, { passive: true });
 syncNav();
 anchorOffset();
 updateReading();
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => syncTocIndicator(activeId));
+}
 
 // 初始带 hash 打开或刷新：布局与字体稳定后再次按实际偏移定位
 const initialHash = location.hash;
@@ -300,38 +341,76 @@ if (initialHash && hashTargetId(initialHash)) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => alignInitial());
 }
 
-// 段落过场：进入视口时子元素淡入并上浮，完全离开视口后复位。
-// 只动子元素，章节盒子不动，目录点击定位不受动画影响。
+let revealItems = [];
+let revealIdleTimer = 0;
+
+function syncVisibleReveals() {
+  if (!revealItems.length) return;
+  const vh = window.innerHeight;
+  let batchIdx = 0;
+  for (const el of revealItems) {
+    const r = el.getBoundingClientRect();
+    if (r.top < vh * 0.94 && r.bottom > 0) {
+      if (!el.classList.contains('in')) {
+        el.style.setProperty('--reveal-delay', `${Math.min(batchIdx, 5) * 45}ms`);
+        el.classList.add('in');
+        batchIdx++;
+      }
+    }
+  }
+}
+
+// 段落过场：逐块观察章节直系内容块，进入视口时淡入上浮，离开视口后复位。
+// 只动内容块，章节盒子不动，目录点击定位不受动画影响。
 function initReveal() {
   const body = $('.paper-body');
   if (!body) return;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce || !('IntersectionObserver' in window)) return;
+  revealItems = [...body.querySelectorAll('section > *')];
+  for (const el of revealItems) el.classList.add('reveal-item');
   body.classList.add('reveal-on');
-  const sections = [...body.querySelectorAll('section')];
-  for (const s of sections) {
-    [...s.children].forEach((child, i) => {
-      child.style.setProperty('--reveal-delay', `${Math.min(i, 6) * 55}ms`);
-    });
-  }
-  // 进入：越过视口底部 16% 的参考线才算进场，避免内容才露头就播完动画
-  const enter = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) entry.target.classList.add('in');
+
+  const vh = window.innerHeight;
+  let initIdx = 0;
+  for (const el of revealItems) {
+    const r = el.getBoundingClientRect();
+    if (r.top < vh * 0.94 && r.bottom > 0) {
+      el.style.setProperty('--reveal-delay', `${Math.min(initIdx, 5) * 45}ms`);
+      el.classList.add('in');
+      initIdx++;
     }
-  }, { rootMargin: '0px 0px -16% 0px', threshold: 0.05 });
-  // 离开：整个章节滚出视口后复位，往回滚时会重新播一次进场
+  }
+
+  const enter = new IntersectionObserver((entries) => {
+    let batchIdx = 0;
+    for (const entry of entries) {
+      if (entry.isIntersecting && !entry.target.classList.contains('in')) {
+        entry.target.style.setProperty('--reveal-delay', `${Math.min(batchIdx, 5) * 45}ms`);
+        entry.target.classList.add('in');
+        batchIdx++;
+      }
+    }
+  }, { rootMargin: '0px 0px -6% 0px', threshold: 0.01 });
+
   const leave = new IntersectionObserver((entries) => {
     for (const entry of entries) {
-      if (!entry.isIntersecting) entry.target.classList.remove('in');
+      if (!entry.isIntersecting) {
+        entry.target.classList.remove('in');
+        entry.target.style.setProperty('--reveal-delay', '0ms');
+      }
     }
   }, { threshold: 0 });
-  const vh = window.innerHeight;
-  for (const s of sections) {
-    if (s.getBoundingClientRect().top < vh * 0.84) s.classList.add('in');
-    enter.observe(s);
-    leave.observe(s);
+
+  for (const el of revealItems) {
+    enter.observe(el);
+    leave.observe(el);
   }
+
+  window.addEventListener('scroll', () => {
+    clearTimeout(revealIdleTimer);
+    revealIdleTimer = setTimeout(syncVisibleReveals, 140);
+  }, { passive: true });
 }
 
 initReveal();

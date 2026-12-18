@@ -103,8 +103,10 @@ html { scroll-padding-top: 0; }
   letter-spacing: 0.08em;
   color: var(--ink-2);
 }
-#tocNav { display: flex; flex-direction: column; gap: 2px; }
+#tocNav { position: relative; display: flex; flex-direction: column; gap: 2px; }
 #tocNav a {
+  position: relative;
+  z-index: 1;
   display: block;
   padding: 7px 10px;
   border-radius: 9px;
@@ -124,6 +126,27 @@ html { scroll-padding-top: 0; }
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.01em;
+}
+#tocNav.has-indicator a.active {
+  background: transparent;
+  border-left-color: transparent;
+}
+.toc-indicator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  opacity: 0;
+  border-radius: 9px;
+  background: var(--accent-pale);
+  border-left: 2.5px solid var(--accent-2);
+  pointer-events: none;
+  z-index: 0;
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
 }
 .toc-progress {
   display: flex;
@@ -376,18 +399,18 @@ html { scroll-padding-top: 0; }
 
 /* 入场 */
 
-/* 过场：只动章节的子元素，章节自身的盒子不动，目录点击定位不受动画影响。
+/* 过场：逐块观察章节直系内容块，章节自身的盒子不动，目录点击定位不受动画影响。
    进入视口时淡入并上浮，完全离开视口后复位，往返滚动都能看到过渡。 */
-.paper-body.reveal-on section > * {
+.paper-body.reveal-on .reveal-item {
   opacity: 0;
-  transform: translateY(18px);
+  transform: translateY(22px);
   transition:
-    opacity 0.62s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
-    transform 0.72s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+    opacity 0.56s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+    transform 0.64s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
 }
-.paper-body.reveal-on section.in > * {
+.paper-body.reveal-on .reveal-item.in {
   opacity: 1;
-  transform: none;
+  transform: translateY(0);
 }
 
 /* ---------- 响应式 ---------- */
@@ -428,6 +451,11 @@ html { scroll-padding-top: 0; }
     font-size: 13px;
   }
   #tocNav a.active { border-color: rgba(37, 99, 217, 0.35); }
+  .toc-indicator { display: none; }
+  #tocNav.has-indicator a.active {
+    background: var(--accent-pale);
+    border-color: rgba(37, 99, 217, 0.35);
+  }
   .paper-body { max-width: none; }
   .paper-body section { scroll-margin-top: var(--paper-anchor-offset, 112px); }
 }
@@ -452,6 +480,7 @@ html { scroll-padding-top: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .paper-hero h1, .paper-dek, .paper-meta { animation: none; }
-  .paper-body.reveal-on section > * { opacity: 1; transform: none; transition: none; }
+  .paper-body.reveal-on .reveal-item { opacity: 1; transform: none; transition: none; }
+  .toc-indicator { transition: none; }
   html { scroll-behavior: auto; }
 }
