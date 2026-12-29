@@ -141,13 +141,22 @@ html { scroll-padding-top: 0; }
   opacity: 0;
   border-radius: 9px;
   background: var(--accent-pale);
-  border-left: 2.5px solid var(--accent-2);
   pointer-events: none;
   z-index: 0;
   transition:
     transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
     height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.2s ease;
+}
+.toc-indicator::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 99px;
+  background: var(--accent-2);
 }
 .toc-progress {
   display: flex;

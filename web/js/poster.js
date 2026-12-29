@@ -154,7 +154,7 @@ function drawIntro(canvas, logo) {
   const items = [
     { no: '01', title: '选平台与视频', lines: ['先选 iPhone 或 Android，', '再选 MP4 / MOV；可以一次选多个。'] },
     { no: '02', title: '自动转换', lines: ['自动留 3 秒并转换；', '音视频码流不重新编码。'] },
-    { no: '03', title: '保存到手机', lines: ['iPhone 支持相册直存或 .pvt.zip，', 'Android 保存 MP.jpg（实验）。'] },
+    { no: '03', title: '保存到手机', lines: ['iPhone 相册直存或 .pvt.zip，', 'Android 保存 MP.jpg（实验）。'] },
   ];
   items.forEach((item, i) => {
     const x = M + i * colW;
